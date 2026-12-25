@@ -27,3 +27,6 @@ Standard draft v0.1 in this repository.
 
 ## Author
 Tu Caiyao （涂财铫）, 2026-12-25.
+
+## Attribution
+IPIN was created by Tu Caiyao in 2026. If this work, its idea, or its protocol helps your project, please keep this attribution and the NOTICE file, as required by the Apache 2.0 license.
