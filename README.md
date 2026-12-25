@@ -4,6 +4,15 @@
 
 **Every device becomes a server. Information is processed, interconnected, and managed as one network.**
 
+## Vision
+> 让世界数据互联调用，让世界全部成为 AI 知识库。
+>
+> Let the world's data interconnect and be callable. Let the whole world become an AI knowledge base.
+>
+> — Tu Caiyao, 2026-12-25
+
+Devices become servers so data has a home. The protocol interconnects them so data can find and call each other. Unified management with retrieval AI turns the whole network into one knowledge base that AI can query.
+
 ## Idea
 - Any device (old phone, laptop, PC) installs a small node and becomes a server.
 - Devices report information in a unified format to a headquarters.
@@ -21,9 +30,14 @@
 The underlying protocol (identity / interconnection / reporting) is frozen and versioned.
 Upper-layer applications are free to build. Modified protocols lose compatibility certification and network access, so all devices stay interconnected.
 
+## Architecture
+Native C core, no GUI, no runtime environment. The core does only basic computation (identity, protocol, storage, retrieval) and never touches the operating system. Windows / macOS / Android / Linux each get a thin shell that adapts the system and feeds the core; the core is one copy, unchanged. Compatibility first, stability second, speed and lightness next.
+
 ## Status
-Early prototype. Headquarters + device nodes + keyword retrieval loop verified locally on 2026-12-25.
-Standard draft v0.1 in this repository.
+- 2026-12-25: headquarters + device nodes + keyword retrieval prototype loop verified locally.
+- 2026-12-25: native C identity core verified — seed generates permanent `ipin1` ID, signing and verification pass, forged messages rejected.
+- 2026-12-25: protocol v1 verified — signed frames for REGISTER / REPORT / HEARTBEAT / QUERY / RESULT; tampered payload and tampered type both rejected.
+- Standard draft v0.1 in this repository. Real-device loop is next.
 
 ## Author
 Tu Caiyao （涂财铫）, 2026-12-25.
