@@ -123,4 +123,4 @@ Ordinary users install and use IPIN in one click; if they do not trust it, they 
 
 IPIN is honestly open source under the Apache License 2.0. No patent is claimed; reputation comes first.
 
-IPIN was created by **Tu Caiyao** in 2026. If this work, its idea, or its protocol helps your project, please keep this attribution and the NOTICE file, as required by the Apache 2.0 license.
+IPIN was created by **Tu Caiyao (涂财铫)** in 2026. If this work, its idea, or its protocol helps your project, please keep this attribution and the NOTICE file, as required by the Apache 2.0 license.
