@@ -20,6 +20,24 @@ A heartbeat is the node's status: alive, battery, charging, online time, and whe
 
 Reachability order: LAN direct, hole-punch direct, relay fallback with offline queueing, backup registry takeover. Relay uses IPIN's own signals only; it never jams, cracks, or attacks other networks.
 
+**Node Mesh.** After install, a node announces itself to the whole
+area — identity and capability only, never data; the strong
+signature and encryption mechanism is why announcing is safe.
+Nodes discover the devices around them and form a clear network:
+every device is a router. A node the AI or middle layer cannot
+reach directly is reached by hop-by-hop relay through other
+nodes; Bluetooth, infrared, or radio-only devices ride the same
+relay through a neighbour that speaks IP. Relay forwards the
+inner encrypted frame byte for byte, so relay nodes see
+ciphertext only and tampering is rejected at the destination.
+Permission is the existing three levels, no new tier: level 1
+presence (announce/discover), level 2 read (default), level 3
+modify. Relay work may be metered (count and bytes) for owner-visible
+status only; there are no points and no settlement mechanism. Frame types ANNOUNCE=23 and MESH_RELAY=24 are
+appended under the freeze rule. Measured 2026-12-26: five nodes,
+two-hop encrypted fetch, three-level refusals, tamper rejection,
+relay metering; real radio transport not yet verified (partial).
+
 ### 3. Permission
 Two kinds:
 
@@ -35,17 +53,31 @@ Two kinds:
 
 The owner is above level 3, has full control of their own devices, and may downgrade or revoke at any time. Other people's devices follow the three levels; there is no unrestricted control over them. Tokens are bound to a level, and all three interfaces share the same permission checks.
 
+**Private store and public store.** No new permission level is
+added. Everything starts in the private store, controlled by the
+owner's private key with all three calling levels; uninstall and
+permission changes belong to the owner alone. The owner may copy
+selected data or capability declarations one way into a physically
+separate public store. The public store holds no private key, is
+fixed at level 2 read-only, and lets AI use shared node data and
+capabilities without entering a password each time. Withdrawing an
+item deletes its public copy. Public access never opens the
+private store, and tampering with public data or markers cannot
+reach private data. There are no points.
+
 ### 4. Security
 Locked inside, easy to connect outside, rules extremely simple:
 
 - Fixed identity, every frame signed, three key layers, encrypted transport, seed backup and recovery to the same ID.
-- The local database is strictly encapsulated and encrypted at rest; other programs see ciphertext. Only IPIN opens it, according to permission.
+- The private local store is strictly encapsulated; only IPIN opens it, according to permission. The optional public store is a separate read-only copy with no private key, so a public-side compromise does not become a private-side compromise.
 - A sandbox is integrated into the deployment tool: test in isolation, see what it does and sends, then convert to a formal deployment or delete it cleanly.
 - Resistance to deletion applies to everyone except the owner. Uninstall is a dedicated owner-verified action that cleans all layers at once; generic uninstall is not allowed, or the protection would be pointless. An owner who cannot uninstall is forbidden by design.
 - Silent daily running: no window, no popups, low background use, local logs only. Silent for daily use, never hidden from the owner, who can always see status and stop or uninstall it.
 
 ### 5. Entry
-One integrated tool: sandbox test, one-click deployment with layer probing, status, permission levels, interface switches, identity backup/restore, and dedicated uninstall. Numbered menus, few words, one-sentence results, English only.
+One integrated tool outside the base system: sandbox test, one-click install with layer probing, status, permission levels, interface switches, public sharing, identity backup/restore, and dedicated uninstall. It may be larger than the base. No graphical interface: a clear bilingual numbered menu, few words, one-sentence results. The base product surface remains English and command-line only.
+
+The tool bundles the universal mini edition and common system builds, detects the target system and architecture, verifies the bundled build, and installs the matching one in one click. It can install on its own device or on another device: a computer or phone discovers a target, pushes the matching build, and then verifies the three deployment truths — real reporting, a real local store, and a real query from another device. Unknown systems fall back to the mini edition guidance instead of a forced wrong install.
 
 One interface definition, three native forms in parallel, same data and same permission rules:
 
@@ -64,6 +96,10 @@ Tiny devices may open only the native frame form; strong nodes open all three, p
 - **Top layer — AI brain.** A super AI understands and answers from retrieval results and fetched originals. Its pressure is large, but large-scale AI compute is exactly what AI providers are building; IPIN's job is accurate, complete, permission-checked navigation for that brain.
 
 This differs from the web in three ways: data carries identity and permission, devices are alive and report current state, and originals stay on nodes instead of being copied into a central index.
+
+**Reference system sample.** The three layers also ship as a reference sample: one command starts the registry, middle-layer tag index, gateway, and private/public stores, and generates MCP configuration for AI clients with level-2 read-only as the default. The sample proves the layers work together; it is partial, and ordinary-user validation is still pending.
+
+**Universal mini edition.** The mini edition is for any constrained device, not one vendor or chip: pure native C, no runtime, identity, protocol, reporting, and permission kept, retrieval left to stronger nodes. Low-end Bluetooth chips, ESP32-class boards, and old devices are examples. Mini and full nodes speak the same frozen protocol and can announce, relay, and query across the Node Mesh. Real low-end-chip and ESP32 hardware runs remain unverified.
 
 ## Identity (frozen)
 

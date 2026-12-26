@@ -18,10 +18,10 @@ IPIN is a device-data interconnection protocol plus a world knowledge-base syste
 ## The five blocks
 
 1. **Core** — a native C core, as small and simple as possible: identity, protocol, storage, and classification. It recognizes device capabilities (sensors, Bluetooth, microphone, camera, GPS, battery, and more), declares them honestly, and reads data only within permission. Sensitive data is not read by default.
-2. **Connection** — multi-signal relay: internet, cellular, Wi-Fi Direct / LAN, Bluetooth LE, LoRa, and other last-resort signals. Speed may be slow; the connection must not break. A heartbeat is the node's status: alive, battery, online time, and whether its data changed.
-3. **Permission** — a deployment capability declaration plus three calling levels. Level 1 can only sense that a device exists. Level 2 is read-only and is the default. Level 3 may modify data (move, copy, delete). The owner is above level 3 and may downgrade or revoke at any time.
+2. **Connection** — multi-signal relay: internet, cellular, Wi-Fi Direct / LAN, Bluetooth LE, infrared, LoRa, and other last-resort signals. Speed may be slow; the connection must not break. A heartbeat is the node's status: alive, battery, online time, and whether its data changed. In the **Node Mesh**, a node announces only its identity and capabilities, never its data; neighbours discover each other, and an unreachable node is reached hop by hop through other nodes. Relay nodes forward ciphertext only and cannot read the payload.
+3. **Permission** — a deployment capability declaration plus three calling levels. Level 1 can only sense that a device exists. Level 2 is read-only and is the default. Level 3 may modify data (move, copy, delete). The owner is above level 3 and may downgrade or revoke at any time. Data is split into two physically separate stores: a **private store** under the owner's key with all three levels, and an optional **public store** with no private key and fixed level-2 read-only access, so AI can use owner-shared data and capabilities without a password each time. Everything starts private; the owner copies selected items one way into the public store and can withdraw the copy at any time. Tampering with the public store cannot reach the private store.
 4. **Security** — signed frames, encryption, a strictly encapsulated local database, resistance to deletion by anyone except the owner, a dedicated owner-verified uninstall, and silent daily running that is never hidden from the owner.
-5. **Entry** — one integrated tool (sandbox test, one-click deployment, status, permission, identity backup/restore, dedicated uninstall) and three native interfaces in parallel: the native frame protocol for devices, MCP for AI tools, and HTTP API + Token for programmers and websites. One interface definition, one data set, one permission rule set.
+5. **Entry** — one integrated tool outside the base system (sandbox test, one-click install, status, permission, public sharing, identity backup/restore, dedicated uninstall) and three native interfaces in parallel: the native frame protocol for devices, MCP for AI tools, and HTTP API + Token for programmers and websites. One interface definition, one data set, one permission rule set. The tool has no graphical interface; it uses a clear bilingual numbered menu. It bundles the mini edition and common system builds, detects the target system and architecture, and installs the matching build in one click. A computer or phone running the tool can also discover another device, push the matching build to it, and verify that it really reports, really creates its local store, and can really be queried.
 
 ## The three-layer system
 
@@ -30,6 +30,12 @@ IPIN is a device-data interconnection protocol plus a world knowledge-base syste
 - **Top layer — AI brain.** A large AI understands and answers from retrieval results. Compute belongs to AI providers; IPIN makes sure the brain can perceive real devices.
 
 In short: IPIN is the senses and nervous system for a super AI, not the brain itself.
+
+A reference system sample starts the registry, middle-layer tag index, gateway, and private/public stores with one command and generates MCP configuration for AI clients, defaulting to level-2 read-only. It is a working sample of the three layers, still partial and not yet validated by ordinary users.
+
+## Universal mini edition
+
+The base is not tied to one chip or operating system. A universal **mini** edition keeps identity, protocol, reporting, and permission in pure native C with no runtime, for low-end Bluetooth chips, ESP32-class boards, old devices, and other constrained hardware; ESP32 is only one example. Stronger devices run the fuller build. The same frozen protocol lets mini and full nodes announce, relay, and query each other. Real low-end-chip and ESP32 runs are not yet verified.
 
 ## Identity and core rule
 
