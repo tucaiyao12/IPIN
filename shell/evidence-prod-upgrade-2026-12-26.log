@@ -1,0 +1,111 @@
+IPIN production upgrade: layered join approval final (2026-12-26 14:49-14:55 CST, PARTIAL, not published, no GitHub push)
+Scope: Aliyun HQ + gateway upgrade with grandfather migration of existing 18 nodes;
+Azure Japan node upgrade + real report/search. Meizu APK/node untouched
+(24h survival segment expires 2026-12-27 11:03 CST; only HQ restart gap, node auto-recovered).
+
+[1] Local regression + build
+- shell/test_join_approval.py 31/31; gateway test_gateway.py 50/50;
+  test_collect.py 21 ok/0 fail; test_public.py (dual db) 26/26; py_compile ok.
+- New-binary smoke (isolated): unapproved node pending -> owner approve ->
+  registered/reported/alive, search hits index=mid join=approved;
+  stranger search "err pending join approval level=1", no content.
+- zig cc musl static -Oz -flto -s (shell/linux/ipin.c + core incl. ipin_join.c):
+  x86_64 HQ 201072B sha256 123d1dd57fd6ab070a84817e6d09a048b51dea0c7a60258d1509eee1457f2139
+  aarch64 Azure 194928B sha256 c3dcf922f644345757d4e11ea04408e4d6cf41b124c1db8f4786d6efec735452
+  Repo artifacts updated: shell/linux/ipin-hq-static, shell/linux/ipin-azure-static (same hashes).
+- Gateway shell/gateway/ipin_gateway.py 102478B sha256
+  22b16e5da31f10ab65096ef78a26c143aaa752a10cae794cd5521b71b59998e7;
+  ipin_collect.py unchanged a2ff02bb... (already in prod since collect batch).
+
+[2] Aliyun baseline (pre, 14:50-14:53 CST)
+- ipin-hq/ipin-gateway/ipin-collect/nginx all active.
+- Old HQ 161784B sha256 7a30fe3a..., old gateway 70011B sha256 1ae92ff2...
+- nodes=18; entries=52 at 14:50, 53 at deploy moment 14:53 (a grandfathered
+  node reported +1 in between, TUCAIYAO-pc in hq.log; not from this upgrade).
+- Public baseline: ipin health 200, devices no-token 401;
+  Yeshu apex 200/14434, web 200/2654.
+
+[3] Aliyun deploy (14:53:18 CST restart, health ok first try ~2s)
+- Backup /opt/ipin/backup-20261226-145318-pre-join-approval (0700):
+  old ipin, gateway ipin_gateway.py+ipin_collect.py+tokens.json,
+  home store.txt+seen.txt+name, units ipin-hq/ipin-gateway/ipin-collect,
+  nginx sha256 file. No join.state existed pre-upgrade.
+  Rollback: cp backup/ipin /opt/ipin/ipin;
+  cp backup/gateway/ipin_gateway.py /opt/ipin/gateway/;
+  cp backup/units/ipin-gateway.service /etc/systemd/system/;
+  systemctl daemon-reload; systemctl restart ipin-hq ipin-gateway.
+  (Deploy script auto-rollback on health failure; not triggered.)
+- Gateway unit: added --collect /opt/ipin/gateway/collect.db so gateway and
+  standalone ipin-collect share one collect.db (no split empty db beside store).
+  Write path unchanged: store-file-legacy (no --hq; adding it would create a
+  19th gateway node identity needing its own approval - not in this scope).
+- Grandfather migration: /opt/ipin/home/join.state created, 18 lines,
+  approved=18, grandfathered=18, pending=0, all node->mid
+  (tutu-pc, samsung-s21, matepad-air, samsung-sm-g9900-apk, ali-b,
+  meizu20-flyme, meizu-meizu-20-apk, TUCAIYAO-pc, meizu-meizu-20-apk-sandbox,
+  paper-probe-aliyun/azure/windows, azure-jp, hq14-probe, midframe-node,
+  install-test-win, matepad-air-remote, aliyun-remote).
+- Post: nodes=18 entries=53, 4 services active, prod hashes == local builds.
+- Grandfathered nodes auto-recovered after HQ restart without re-approval:
+  matepad-air, meizu-meizu-20-apk, azure-jp (old binary), samsung-sm-g9900-apk
+  re-registered + re-reported dedup, heartbeats ~30s. Meizu pre last_seen
+  1798267971, re-register/report/heartbeat in hq.log after 14:53:18 restart,
+  last_seen 1798268011 then 1798268072 at 14:55 check (store save throttled
+  <=30s). Meizu APK/node not touched, not upgraded, no data clear.
+- Entries kept growing from real grandfathered nodes during checks:
+  53 -> 54 (matepad-air +1) -> 55 (another node +1) -> 56 (Azure new marker +1).
+
+[4] Stranger level-2 denial on production HQ
+- Fresh identity on Aliyun localhost -> search 127.0.0.1:8093 known marker:
+  "err pending join approval level=1 id=ipin12rjdm...", zero content returned;
+  hq.log "join gate DENY type=4". join.state stayed 18 lines, pending=0
+  (query gate adds no join record; test identity deleted after).
+- Note: same search from this VM direct TCP got "no valid result" (VM egress
+  cannot reach 8093); localhost-on-Aliyun result above is the valid evidence.
+
+[5] Public 443 + collect + shared pool + Yeshu (server-side owner token, value not printed)
+- https://ipin.yaoyaoai.top/health 200 {"status":"ok","service":"ipin-gateway"}
+- /devices no-token 401, bad-token 401, owner 200 count=18
+- /search owner q=azurejp20261226infra hits=1 total=1
+- WS owner HTTP/1.1 101 Switching Protocols; WS no-token 401
+- Shared pool stays OFF: gateway health public_pool enabled=false entries=0
+  devices=0 caps_shared=false; /opt/ipin/home/public.db absent;
+  /public/devices no-token 401 (nginx token gate).
+- /collect: stats owner before total=0; POST deploy linux/x86_64 200
+  recorded id=2; stats owner after total=1 success_rate=1.0 by_system linux=1;
+  extra field location 400; stats no-token 401.
+  Test row deleted after, collect.db back to total=0 (no fake user data),
+  gateway health collect_reports=0.
+- Yeshu zero impact: apex 200/14434, web 200/2654 (same as baseline);
+  nginx yaoyaoai sha256 9ea4d74f... unchanged, ipin block d6c93164... unchanged;
+  nginx not reloaded/touched.
+
+[6] Azure Japan node upgrade (vm-jp-arm aarch64, 14:54:51 CST restart)
+- Before: ipin 152464B sha256 e8f00578..., ipin-node+xray active.
+- Backup /opt/ipin/ipin.bak-20261226-065451-pre-join-approval (152464B e8f00578...);
+  rollback: cp backup /opt/ipin/ipin; systemctl restart ipin-node.
+- New ipin 194928B sha256 c3dcf922... == local aarch64 build; ipin-node active,
+  xray active untouched, Memory 260K.
+- Real report: ok registered; reported +0 dedup=1, +1 dedup=0 (new marker
+  azure-join-20261226.txt), +0 dedup=1, total=56; outbox flushed 3 pending 0;
+  ok caps; ok alive. Identity unchanged azure-jp ipin12bilw...yb2kya
+  (grandfathered, no re-approval needed).
+- Search from Azure: hits=1 nodes=18 entries=56 role=mid index=mid
+  join=approved [azure-jp] azure-join-20261226.txt marker azurejoin20261226prod.
+- Aliyun store contains the new azure-jp entry; azure last_seen 1798268091
+  at 14:55:10 CST check.
+
+[7] Final state 14:55 CST
+- Aliyun ipin-hq/ipin-gateway/ipin-collect/nginx active; health nodes=18
+  entries=56 public_pool enabled=false collect_reports=0.
+- Azure ipin-node/xray active. Meizu heartbeat continuing (bat=36 in hq.log).
+
+Unverified / PARTIAL: ordinary-person approval/pre-approval comprehension;
+APK join UI (Meizu/other APKs not upgraded in this batch, by instruction);
+mid->high production multi-instance approval consistency (prod HQ role=mid only);
+gateway native-frame write path (still store-file-legacy by design, see [3]);
+long-run survival after this restart incl. Meizu 24h segment outcome
+(expires 2026-12-27 11:03 CST, HQ restart gap seconds, clock call is parent's);
+other nodes (PC/tablet/Samsung/Windows) not upgraded to join-aware builds
+(they run grandfathered on old builds, verified re-register/heartbeat only).
+Not published, not pushed to GitHub.

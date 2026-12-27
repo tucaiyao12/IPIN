@@ -1,0 +1,49 @@
+IPIN mid-layer navigation index evidence 2026-12-26 (PARTIAL, not published, no GitHub push)
+host: Linux 7.0.0-58-generic x86_64 python: Python 3.12.3 sqlite: 3.45.1
+vector backend check: sqlite_vec/onnxruntime not installed on this host -> tfidf-sparse (existing gateway ranker idea)
+files: shell/midlayer/ipin_midlayer.py shell/midlayer/test_midlayer.py shell/midlayer/README.md
+--- test_midlayer.py ---
+tmp=/tmp/ipin-mid-9y8oet9z vector_backend=tfidf-sparse
+OK   fts5 available 
+OK   first sync adds all added=31 sync_ms=10.8
+OK   category accuracy 30/30=1.000
+OK   expected keyword in tags 30/30=1.000
+OK   no body text in catalog db leaked=[] db_bytes=208896
+OK   private body not in catalog db 
+  miss q='sleep heart doctor' top=['check', 'doctor', 'early', 'health', 'heart', 'sleep', 'visit']
+OK   query hit@1 9/10
+OK   query returns labels only (no title/body) 
+  query latency ms p50=1.367 max=2.226
+OK   fetch original matches node body fetch_ms=0.150
+OK   level2 cannot see level3 entry in catalog hits=5
+OK   level3 sees level3 entry 
+OK   owner sees level3 entry 
+OK   level1 query denied 
+OK   level1 fetch denied 
+OK   level2 fetch level3 denied 
+OK   level2 sync denied 
+OK   level1 graph denied 
+OK   level3 fetch private ok 
+OK   level1 stats presence only {'status': 'ok', 'level': 1, 'nodes': 2}
+  stats level2: {"status": "ok", "level": 2, "owner": false, "nodes": 2, "entries": 31, "categories": {"device": 5, "file": 5, "health": 5, "money": 6, "other": 5, "study": 5}, "tags": 217, "tag_edges": 870, "vector_terms": 205, "vector_backend": "tfidf-sparse", "fts5": true, "db_bytes": 208896}
+OK   tag graph neighbors top=[{'tag': 'cat:study', 'weight': 3}, {'tag': 'kw:math', 'weight': 3}, {'tag': 'kw:study', 'weight': 3}]
+OK   category tag in graph neighbors=20
+OK   resync unchanged reports no changes {'added': [], 'changed': [], 'removed': [], 'unchanged': 31, 'catalog_entries': 31, 'nodes': 2, 'source_entries': 31}
+OK   fetch after body change returns new body + stale 
+OK   incremental one change only {'added': [], 'changed': ['a42ad0c18d62346b'], 'removed': [], 'unchanged': 30, 'catalog_entries': 31, 'nodes': 2, 'source_entries': 31}
+OK   fetch fresh after resync 
+OK   incremental one removal only {'added': [], 'changed': [], 'removed': ['bd2405248fa37d8e'], 'unchanged': 30, 'catalog_entries': 30, 'nodes': 2, 'source_entries': 30}
+OK   removed entry fetch denied/unknown 
+OK   label packet ingest + query 
+  node: ['outbox: flushed 3 entries, pending 0', 'hq: ok alive st2 [st2:unknown]']
+  hq store nodes=1 entries=3 titles=['midlive-study.txt', 'midlive-health.txt', 'device']
+OK   live HQ sync + query hit added=3 hits=1
+OK   live fetch original from HQ store midlive-study.txt
+OK   gateway search agrees with mid-layer fetch gateway_hits=1 ranker=tfidf
+OK   live HQ/gateway completed 
+OK   scale sync 2000 sync_s=0.77 db_bytes=5832704
+  scale query n=60 hit@1=60/60 p50=2.28ms p95=3.59ms max=3.94ms fetch p50=3.10ms p95=4.91ms
+OK   scale query hit@1 60/60
+OK   scale incremental 1/2000 inc_sync_ms=24.5 (unchanged skipped, 1 reindex)
+RESULT 35/35 ok, failed=[] (PARTIAL sample)
+exit=0

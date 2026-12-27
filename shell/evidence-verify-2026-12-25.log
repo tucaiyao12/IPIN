@@ -1,0 +1,34 @@
+IPIN verify-group evidence 2026-12-25 CST (PARTIAL, no PASS claimed)
+
+[1] Samsung SM-G9900 lock-screen survival, extended
+node: shell pid 29977, /data/local/tmp/ipin node 192.168.137.1:4711 /data/local/tmp/ipin-files (adb shell background, NOT apk foreground service)
+lock start 2026-12-25 20:49:51 CST (evening group), mWakefulness=Dozing at every check
+checks: 21:10:26 heartbeats=35 (evening) | 21:17:28 pid alive Dozing | 21:23:06 hb=57 last=21:22:53 | 21:35:21 hb=77 last=21:34:51 | 21:39:05 hb=84 last=21:39:02 | 21:44:16 hb=92 last=21:44:04 | 21:51:24 hb=103 last=21:50:53 pid 29977 alive Dozing
+heartbeat count source: E:\yaoyao-work\projects\IPIN\hq.log (PC HQ; apk org.ipin.node heartbeats go to Aliyun HQ, not counted here)
+result: lock duration 20:49:51-21:51:24 = 61m33s (>1h), connection never dropped, pid unchanged
+note: avg heartbeat interval ~36s vs 30s nominal (doze stretching); gaps between individual beats not timestamped in hq.log, so max single gap unverified
+unverified: 8h/24h, apk-form survival (org.ipin.node pid 4780 + libipin.so pid 4863 seen running on Samsung from 21:23, installed by shell group, not measured by verify group), battery drain
+
+[2] MatePad Air root node -> Aliyun HQ hq.example.com:8093
+adb 192.168.137.75:42275 (found connected; mdns only listed Samsung), model=MatePad Air, su -c id => uid=0(root) context=u:r:magisk:s0
+push E:\yaoyao-work\projects\IPIN\ipin-android (133384 bytes) -> /data/local/tmp/ipin
+init matepad-air (root) id ipin1fmmnxszy27vovtua3r7nii3xczjqak3xnk73bqjl3kyhfewf6afa ; seed/name files owned by root in /data/local/tmp/ipin-home
+node --once hq.example.com:8093 /data/local/tmp/ipin-files => hq: ok registered / ok reported / ok alive
+search padnote20261225 from tablet and from PC ipin.exe => hits=1 nodes=3 entries=6 [matepad-air] padnote.txt: IPIN matepad tablet padnote20261225 knowledge (score 1)
+long-running root node started: root pid 4632, log first line ok registered
+unverified: tablet adb channel dropped ~21:22 (offline, reconnect refused, mdns stale entries refused; ping 192.168.137.75 ok TTL=64) so long-node liveness after that is unverified; foreground/music untouched (shell only)
+
+[3] Meizu 20 Flyme node (added 21:51, shell only, main screen untouched, no data clear / language / account change)
+push shell/android/ipin-android-s (133104 bytes, rebuilt by shell group) -> /data/local/tmp/ipin
+init meizu20-flyme id ipin13p7wqixd526ykb62krww3vhnnhcrnaiqijwggfpvihbyec2kmlca
+node --once hq.example.com:8093 => ok registered / ok reported / ok alive
+search meizunote20261225 => hits=1 nodes=6 entries=10 [meizu20-flyme] meizunote.txt (score 1)
+long node started 21:51:44 CST shell pid 31366, first ok registered/reported/alive; phone mWakefulness=Awake at start (user in use, not locked by us)
+unverified: Flyme lock-screen survival duration (needs natural lock + later ps/heartbeat check), apk-form on Meizu
+
+[4] Ordinary-user install checklist + 4-group acceptance framework
+written to ACCEPTANCE.md section 8 (Windows/Android/Linux/macOS/ESP32, plain language, honest current state: win one-click pkg not made, apk just built unverified, linux cli only, macos/esp32 not made) and section 9 (core -> shell -> interconnect -> verify, slots for other groups)
+
+[5] Flow-tree Space ipin-liu-cheng-bu-zou-shu
+verify-group node updates prepared but NOT applied: artifact invoke/edit tools unavailable to this subagent (only artifact.restore loaded); app.db not hand-edited per space AGENTS.md. Parent to apply via updateNode (see report).
+meizu follow-up: 21:55:54 Awake pid 31366 alive ok-alive-lines=9; 21:58:50 mWakefulness=Dozing (natural lock) pid 31366 alive ok-alive-lines=15; apk org.ipin.node also present (shell group). Flyme 1h lock check due ~22:52 CST, unverified yet.

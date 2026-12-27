@@ -1,0 +1,19 @@
+IPIN public shared pool evidence 2026-12-26 (PARTIAL, not released)
+Design: no new permission level; owner marks entries/caps public (default off); public = level2 read-only, AI no token/password; revoke effective next request. No points, no metering settlement.
+OK   default off: public search empty
+OK   default off: entry refused 403
+OK   default off: no public devices
+OK   marked: no-token search hits marked only
+OK   marked: no-token entry read
+OK   marked caps: device capability public
+OK   unmarked: entry refused 403
+OK   unmarked: search absent
+OK   revoked mark: refused 403
+OK   re-marked: readable again
+OK   pool switched off: search empty
+OK   public pool read-only: POST refused
+OK   MCP public search no token, marked only
+public pool: 13/13 OK
+gateway regression: 50/50 (test_gateway.py, MCP tools list updated for ipin_public_search)
+tool: menu 11 bilingual zh/en + CLI public status/on/off/add/remove/caps-on/caps-off, pyz 53469B opt 41162B rebuilt, menu11 verified in pyz
+unverified: production gateway deployment of pool, APK menu 11, ordinary-user trial, native-frame public mark propagation

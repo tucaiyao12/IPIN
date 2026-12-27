@@ -1,0 +1,157 @@
+== IPIN outbox local test 2026-12-26 01:39:24 CST ==
+workdir /tmp/ipin-outbox-test.kKm4fe
+-rwxrwx--- 1 root root  96176 Dec 25 17:38 /home/hatch/workspace/device-server/shell/linux/ipin-opt
+-rw-rw---- 1 root root 123393 Dec 25 17:38 shell/apk/ipin-opt.apk
+0850ff0301d52690b16ca045e33c7cdfe5ab104e944dfaf3eb1dcba0e1eb327d  /home/hatch/workspace/device-server/shell/linux/ipin-opt
+776a09843af8eb64f6d54f9b993aa20943f1963b4be3a37a27484d9d317b5831  shell/apk/ipin-opt.apk
+name: testhq
+id: ipin1kj4b3g5esi4hdtm7febfaq4vs2ammgpxzy72ootnktjhlhwen3xq
+name: testnode
+id: ipin1mzd5dhn3olx3vgx5g7uomxpusrxk6nyw72ka6g6iiuo32zlbllrq
+-- 1. HQ up, node reports v1
+outbox: 2 report entries, 2 pending in /tmp/ipin-outbox-test.kKm4fe/node/outbox
+hq: ok registered
+hq: ok reported eid=f4fbde8f00860f27e660ea8e375cb949 +1 dedup=0 total=1
+hq: ok reported eid=eb7a883aace1ca37ee9fd02a6758b47e +1 dedup=0 total=2
+outbox: flushed 2 entries, pending 0
+hq: ok alive
+node exit=0
+outbox after ack: 0 files
+hits=1 nodes=1 entries=2
+[testnode] note.txt: note v1 outboxvonetoken alpha  (score 1)
+-- 2. HQ killed, note v2 written while offline, node queues
+outbox: 2 report entries, 2 pending in /tmp/ipin-outbox-test.kKm4fe/node/outbox
+connect hq: Connection refused
+outbox: 2 entries kept for resend on reconnect
+node exit=1 (expect 1)
+outbox while offline:
+total 8
+-rw-rw---- 1 root root 39 Dec 25 17:39 c097402c5ab855083e28537628b9bb65.txt
+-rw-rw---- 1 root root 33 Dec 25 17:39 eb7a883aace1ca37ee9fd02a6758b47e.txt
+note.txt	note v2 outboxvtwotoken beta 
+device	htch-runtime Linux x86_64
+outbox: 2 report entries, 2 pending in /tmp/ipin-outbox-test.kKm4fe/node/outbox
+connect hq: Connection refused
+outbox: 2 entries kept for resend on reconnect
+node exit=1 (expect 1, queue again)
+outbox files after 2nd offline run: 2 (no dup files)
+-- 3. HQ back (same home), node flushes queue
+outbox: 2 report entries, 2 pending in /tmp/ipin-outbox-test.kKm4fe/node/outbox
+hq: ok registered
+hq: ok reported eid=c097402c5ab855083e28537628b9bb65 +1 dedup=0 total=3
+hq: ok reported eid=eb7a883aace1ca37ee9fd02a6758b47e +0 dedup=1 total=3
+outbox: flushed 2 entries, pending 0
+hq: ok alive
+node exit=0
+outbox after flush: 0 files
+hits=1 nodes=1 entries=3
+[testnode] note.txt: note v2 outboxvtwotoken beta  (score 1)
+seen.txt:
+f4fbde8f00860f27e660ea8e375cb949
+eb7a883aace1ca37ee9fd02a6758b47e
+c097402c5ab855083e28537628b9bb65
+-- 4. duplicate resend x2 (same entries re-queued + flushed)
+outbox: 2 report entries, 2 pending in /tmp/ipin-outbox-test.kKm4fe/node/outbox
+hq: ok registered
+hq: ok reported eid=c097402c5ab855083e28537628b9bb65 +0 dedup=1 total=3
+hq: ok reported eid=eb7a883aace1ca37ee9fd02a6758b47e +0 dedup=1 total=3
+outbox: flushed 2 entries, pending 0
+hq: ok alive
+node exit=0
+outbox: 2 report entries, 2 pending in /tmp/ipin-outbox-test.kKm4fe/node/outbox
+hq: ok registered
+hq: ok reported eid=c097402c5ab855083e28537628b9bb65 +0 dedup=1 total=3
+hq: ok reported eid=eb7a883aace1ca37ee9fd02a6758b47e +0 dedup=1 total=3
+outbox: flushed 2 entries, pending 0
+hq: ok alive
+node exit=0
+hits=1 nodes=1 entries=3
+[testnode] note.txt: note v2 outboxvtwotoken beta  (score 1)
+report ipin1mzd5dhn3olx3vgx5g7uomxpusrxk6nyw72ka6g6iiuo32zlbllrq entries+1 dedup=0 total=3
+report ipin1mzd5dhn3olx3vgx5g7uomxpusrxk6nyw72ka6g6iiuo32zlbllrq entries+0 dedup=1 total=3
+report ipin1mzd5dhn3olx3vgx5g7uomxpusrxk6nyw72ka6g6iiuo32zlbllrq entries+0 dedup=1 total=3
+report ipin1mzd5dhn3olx3vgx5g7uomxpusrxk6nyw72ka6g6iiuo32zlbllrq entries+0 dedup=1 total=3
+report ipin1mzd5dhn3olx3vgx5g7uomxpusrxk6nyw72ka6g6iiuo32zlbllrq entries+0 dedup=1 total=3
+report ipin1mzd5dhn3olx3vgx5g7uomxpusrxk6nyw72ka6g6iiuo32zlbllrq entries+0 dedup=1 total=3
+-- 5. HQ restart (seen.txt + store reload), resend again
+outbox: 2 report entries, 2 pending in /tmp/ipin-outbox-test.kKm4fe/node/outbox
+hq: ok registered
+hq: ok reported eid=c097402c5ab855083e28537628b9bb65 +0 dedup=1 total=3
+hq: ok reported eid=eb7a883aace1ca37ee9fd02a6758b47e +0 dedup=1 total=3
+outbox: flushed 2 entries, pending 0
+hq: ok alive
+node exit=0
+hits=1 nodes=1 entries=3
+[testnode] note.txt: note v2 outboxvtwotoken beta  (score 1)
+ipin hq ipin1kj4b3g5esi4hdtm7febfaq4vs2ammgpxzy72ootnktjhlhwen3xq listening 18094 nodes=1 entries=3 backup=-
+discovery udp listening 4712
+discovery udp listening 18095
+punch rendezvous udp listening 18096
+report ipin1mzd5dhn3olx3vgx5g7uomxpusrxk6nyw72ka6g6iiuo32zlbllrq entries+0 dedup=1 total=3
+report ipin1mzd5dhn3olx3vgx5g7uomxpusrxk6nyw72ka6g6iiuo32zlbllrq entries+0 dedup=1 total=3
+-- 6. compat: OLD HQ + NEW node (type14 probe -> REPORT fallback)
+name: oldhq
+id: ipin1blvifrwcyj4embtcpizxtqeaandq2e3a55filruxqi2nwtg6xzca
+name: newnode2
+id: ipin125tihucfgskmm2ddgdrnzb3k2nyxie5djaabko24iflfdi2eqdaq
+outbox: 2 report entries, 2 pending in /tmp/ipin-outbox-test.kKm4fe/node2/outbox
+hq: ok registered
+outbox: no type14 ack (old HQ?), falling back to REPORT
+hq: ok reported +1 total=1
+hq: ok reported +1 total=2
+outbox: flushed 2 entries (legacy REPORT), pending 0
+hq: ok alive
+node exit=0
+outbox after legacy flush: 0 files
+hits=1 nodes=1 entries=2
+[newnode2] note.txt: legacy hq token legacytoken gamma  (score 1)
+outbox: 2 report entries, 2 pending in /tmp/ipin-outbox-test.kKm4fe/node2/outbox
+hq: ok registered
+outbox: no type14 ack (old HQ?), falling back to REPORT
+hq: ok reported +0 total=2
+hq: ok reported +0 total=2
+outbox: flushed 2 entries (legacy REPORT), pending 0
+hq: ok alive
+node exit=0 (dup vs old HQ)
+hits=1 nodes=1 entries=2
+[newnode2] note.txt: legacy hq token legacytoken gamma  (score 1)
+-- 7. compat: NEW HQ + OLD node (plain REPORT, no eid marker)
+name: oldnode3
+id: ipin1u3dh7nborecaer2vadtrfaz7uirgphx367sxw65t2fqziyfnf66a
+hq: ok registered
+hq: ok reported eid=8de07654f85c10185511a6b0324c434d +2 dedup=0 total=5
+hq: ok alive
+old node exit=0
+hq: ok registered
+hq: ok reported eid=8de07654f85c10185511a6b0324c434d +0 dedup=2 total=5
+hq: ok alive
+old node exit=0 (dup)
+hits=1 nodes=2 entries=5
+[oldnode3] note.txt: old node token oldnodetoken delta  (score 1)
+report ipin1mzd5dhn3olx3vgx5g7uomxpusrxk6nyw72ka6g6iiuo32zlbllrq entries+0 dedup=1 total=3
+report ipin1mzd5dhn3olx3vgx5g7uomxpusrxk6nyw72ka6g6iiuo32zlbllrq entries+0 dedup=1 total=3
+report ipin1u3dh7nborecaer2vadtrfaz7uirgphx367sxw65t2fqziyfnf66a entries+2 dedup=0 total=5
+report ipin1u3dh7nborecaer2vadtrfaz7uirgphx367sxw65t2fqziyfnf66a entries+0 dedup=2 total=5
+== done. PARTIAL: local Linux only; APK not run on a real
+device in this task, win/mac/android cross-compiled only, no
+public release. Long-offline queue growth, >8192 seen cap and
+backup-HQ seen sync unverified. ==
+-- build artifacts (build-opt.sh + build-apk-opt.sh, gen_win.py synced)
+-rwxrwx--- 1 root root 142208 Dec 25 17:38 shell/android/ipin-android-opt
+-rw-rw---- 1 root root 123393 Dec 25 17:38 shell/apk/ipin-opt.apk
+-rwxrwx--- 1 root root  96176 Dec 25 17:38 shell/linux/ipin-opt
+-rwxrwx--- 1 root root 148032 Dec 25 17:38 shell/linux/ipin-static-opt
+-rwxrwx--- 1 root root 137032 Dec 25 17:38 shell/macos/ipin-aarch64-macos-opt
+-rwxrwx--- 1 root root 105912 Dec 25 17:38 shell/macos/ipin-x86_64-macos-opt
+-rwxrwx--- 1 root root 150528 Dec 25 17:38 shell/windows/ipin-opt.exe
+0850ff0301d52690b16ca045e33c7cdfe5ab104e944dfaf3eb1dcba0e1eb327d  shell/linux/ipin-opt
+e1e15220181ad227882e856ea05fb18b10ad818538bc48f2a847099af65667d6  shell/linux/ipin-static-opt
+6ee5d4c1c41797cea01aa3fa9e7ffcd3d88d758da2f8f70cdeda9cad4ad21121  shell/android/ipin-android-opt
+0a3b6225fff0034b975583a71acbd78f8155ef627b78ada9d6a7d4cc4965cac3  shell/windows/ipin-opt.exe
+ba142fd7fe75bc86eab5b467d5e67ade505a8bac508a193d369367f08e767804  shell/macos/ipin-aarch64-macos-opt
+555e63672d124982eeb317122fb0fc8902da8e32dc054b6fe68878d2b025e0de  shell/macos/ipin-x86_64-macos-opt
+776a09843af8eb64f6d54f9b993aa20943f1963b4be3a37a27484d9d317b5831  shell/apk/ipin-opt.apk
+package: name='org.ipin.node' versionCode='4' versionName='0.2.2' platformBuildVersionName='14' platformBuildVersionCode='34' compileSdkVersion='34' compileSdkVersionCodename='14'
+Signer #1 certificate SHA-256 digest: cf21678802c7c8df3b7d6d766d8a22576eafe89549413761b16bab10ffbffd43
+signer cert matches existing shell/apk/ipin.apk (same keystore): cf21678802c7c8df3b7d6d766d8a22576eafe89549413761b16bab10ffbffd43
+sizes before: linux ipin-opt 92344, apk ipin-opt.apk 119297 (versionCode 3)

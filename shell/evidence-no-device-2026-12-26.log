@@ -1,0 +1,45 @@
+IPIN no-device test evidence 2026-12-26 CST (PARTIAL, zero cost, no public push)
+Host: Linux x86_64, zig 0.14.1 (~/workspace/tools/zig), gh not logged in,
+no qemu/esp-idf on this VM or user PC (where qemu/idf/zig/clang: not found).
+
+[macOS cross-compile current core]
+aarch64-macos: Mach-O 64-bit arm64 executable 187616B
+x86_64-macos:  Mach-O 64-bit x86_64 executable 164509B
+Runtime on Mac: NOT verified.
+
+[macOS workflow local simulate, same sources on Linux musl]
+init mac-runner-sim id=ipin1crgj6fexvdc5ehyixaxelffp2yw2ex5jra7jtfpeymrzt5uttwuq
+node --once: registered, reported x2, heartbeat ok, exit 0
+search macsmoke20261226: hits=1 nodes=1 entries=2 exit 0
+Logic simulate only, NOT macOS execution.
+
+[iOS targets freestanding compile-only, mini+core 13 objects each]
+aarch64-ios: ok=13 fail=0 Mach-O arm64 object
+aarch64-ios-simulator: ok=13 fail=0 Mach-O arm64 object
+x86_64-ios-simulator: ok=13 fail=0 Mach-O x86_64 object
+Full POSIX example without Apple SDK: FAIL stdio.h/string.h not found (expected).
+iOS Simulator run: NOT verified (needs cloud Mac + Xcode SDK).
+
+[ESP32-C3 riscv32]
+mini+core objects ok=13 fail=0
+bare link harness ELF 32-bit RISC-V 634724B (debug, not stripped)
+classic ESP32 xtensa: zig unknown target triple, needs ESP-IDF xtensa gcc.
+QEMU actual boot: NOT verified (Espressif QEMU/ESP-IDF not installed).
+Wi-Fi/BLE not emulated by Espressif QEMU; HQ report cannot verify in QEMU.
+
+[host harness same mini source]
+harness result=42 exit=0 (identity + signed frame pack/unpack + tamper reject)
+
+[zero-cost cloud routes checked 2026-12-26, none executed]
+- GitHub Actions private repo mac runner: included compute allowance,
+  macOS standard $0.062/min official; manual dispatch + 15min timeout guard.
+  Public repo free but code must not go public. Needs owner-approved private repo.
+- Codemagic personal free: 250 macOS M2 min/month per Dec-2026 sources
+  (older 500), registration + private repo needed.
+- Cloud real-device free tiers/trials exist (TestMu/LambdaTest, TestingBot,
+  BrowserStack, Sauce) but need registration and a signed iOS app first.
+- Wokwi Community free ESP32/C3 + virtual WiFi, but free projects are public;
+  rejected for full source under no-public-code rule.
+Files: shell/no-device/README.md, github-actions-macos-ios.yml,
+mini_harness.c, esp32-qemu/ (CMakeLists, main/CMakeLists, main/app_main.c)
+YAML parse ok: name=ipin-macos-ios jobs=[macos-ios-smoke] on=workflow_dispatch

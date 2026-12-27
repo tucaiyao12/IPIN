@@ -1,0 +1,126 @@
+IPIN 独立复查证据 2026-12-26 PARTIAL（复查者未参与实现；不发布、不部署生产、
+生产共享池未动保持关、未动魅族24h/页书；全部本地隔离 /tmp 测试）
+口径：PARTIAL 不写 PASS；没实测写未验证；不破冻结协议（帧型/备份格式/定级语义
+零改动，FREEZE.md 未改）与定版规则。
+
+== 1 基底体积复杂度/边界 ==
+core ipin_*.c 1237 行（proto603/store213/cap216/keys118/core62/index25），
+core text 83038B（gcc -Oz 对象同法复算；优化批 82996B，复查修复 +42B 全在
+ipin_cap 2848->2890B）。构成：vendored Ed25519 系约65k（约79%）为体积主因；
+身份协议 core1013+proto10245+keys1774；数据索引 store4268+index669；
+能力判定 cap2890；统一接口=proto 帧型1..29+cap 表，无独立接口模块。
+边界实查：core ipin_* 无 OS 调用（grep system/popen/socket/fopen/time/rand
+只有注释命中；include 仅 string/stddef/stdint/limits/stdlib+自有头），执行
+（socket/文件/进程/平台确认）全在 shell，符合定版。classify/backup 在
+shell/common。复杂度风险：linux shell 2590 行单文件、gateway 2274+ 行、
+tool 1995+ 行，shell 层已不小；store 静态结构使 linux 二进制 BSS 4,273,504B
+（256 节点 x 4096 条目固定表，mini 版不含 store/index/keys）。
+构建 stat（复查批）：linux ipin/ipin-opt 138232B、windows ipin.exe 190464B
+（交叉编译，未在 Windows 运行）、静态 musl 192400B、mesh 88192B、
+android-opt 186392B、macos arm64-opt 171560B/x86_64-opt 147916B（交叉编译）、
+tool ipin-tool.pyz 1271930B（opt 1251895B）、wasm 62465B 未重打、
+APK 139777B 未重打（包内原生旧版）。
+
+== 2 安全攻击（实测+修复）==
+通：test_attack 58/58（别名ID/type0/篡改/换sender/信封重放/错收件人/
+issuer 钉住/过期伪造 cert/备份头重复NUL/重名影子/超长查询）、test_aead
+全过、test_keys 52 项、ASan+UBSan test_attack/test_cap/test_aead rc=0。
+修复1（严重，实证）：linux wipe 跟随符号链接删到 HOME 外——修复前
+IPIN_HOME 内 link->/tmp/.../outside，wipe 后 outside/sub/keep.txt 被删；
+修复后 lstat 不跟随、链接只删链接本身，outside 文件保留、home 删净。
+同类：节点上报扫描/code.list/code.read/code.write/code.run/files.list
+全部 lstat 拒符号链接（修复前 code.read evil.txt->/etc/hostname 可读、
+上报扫描跟随链接入 HQ；修复后 evil.txt 拒、上报 4->3 条、files.list
+不列链接）。Windows 分支 stat 回退（链接防护弱于 POSIX，未验证）。
+修复2：wipe 宽目录拒绝（IPIN_HOME=/tmp 或 $HOME 均 rc=2 拒绝，修复前
+无此检查）；pidfile 只杀 cmdline/镜像含 ipin 的进程（防 pid 复用误杀）。
+修复3：core ipin_cap_decide 未知 mode(99) 修复前 ALLOW、池调用
+caller_level=0 修复前 ALLOW、定级解析 "status=3abc"/"status= 3" 修复前
+误读为 3、代码名 ".py"/".hidden.py" 修复前放行；修复后全拒，test_cap
+50/50->54/54（新增 4 项回归）。
+修复4：gateway switch_seen LIKE 通配符（switch_id="%" 修复前误判重放）、
+cap_args_ok ".py" 放行、HTTP body 无上限/非 dict 崩 handler、WS 帧/分片
+无上限/非 dict 崩、call/public_call/write/search 参数类型注入崩溃；
+修复后 LIKE ESCAPE、body/WS 64KB 上限+dict 校验、类型校验。
+修复5：midlayer FETCH_RESULT 任何签名身份可注入 pending eid 结果、
+同 eid 并发 fetch 覆盖 pending、标签包 min_level=bool/vector NaN 放行；
+修复后只认 owning node 回答、同 eid 在途拒绝、bool/非有限 vector 拒。
+修复6：code_run 滴流输出可无限挂住节点（修复前 waited 只计 select 超时）；
+修复后 4s 墙钟截止杀进程；sandbox unshare/prctl 失败修复前继续跑，
+修复后 _exit(126) fail-closed。
+未修（待涂涂拍板，设计项）：原生帧 HQ 开放注册——隔离实证全新身份
+（未注册批准/无白名单）可 QUERY 搜到条目、status/code.read/files.list
+二级直读（light.sim 三级正确拒绝）。与网关令牌分级/双库私人库口径不一致；
+私人 HQ 需物主批准注册/白名单，未实现。另：REPORT/REGISTER 无限速可填满
+4096 条目/抢注名字、relay 队列可被刷、HQ 无连接数上限，未修。
+env 引导项（IPIN_CAP_L3_ENABLED/IPIN_CAP_LEVELS）开关关不掉 env 开的项，
+撤销即时性只对 state 文件项成立，未修（文档口径 bootstrap）。
+
+== 3 权限共享 ==
+通：定级地板只能升不能降（工具 lower below floor 拒、core 测）、三级默认关
+（陌生人 light.sim 拒、test_cap 默认关拒）、池默认关（switches pool_on=False）、
+开池须物主码（错码拒/对码开/关不用码）、永不共享项（code.run/code.write/
+data.*/perm* core+gateway+tool 三层拒，test_cap/test_capability 过）、
+撤销即时（test_capability 撤销后公开拒）、限速/时间窗（core gate 测+
+gateway recent_calls；复查加 public_call/pool_admin 串行锁，修复并发
+全过限速门/switch_id 重放竞态，未做并发压测验证）。
+日常二级不反复验证：隔离 status 直通。开关记录/防重放：test_spec_final
+switch log 链+签名验过。
+
+== 4 抹除恢复 ==
+通：双确认（敲错确认中止且种子保留）、种子备份恢复同 ID（工具 fingerprint
+一致、core backup 往返）、备份文件 0600。
+修复：工具 do_wipe 无种子时修复前拒绝（与忘密码文案"只能抹除"矛盾，
+数据残留删不掉）；修复后认 .ipin-install/app 等 IPIN 标记+双确认可抹除，
+抹后重装新 ID 实测不同；无标记目录仍拒。load_cfg 非 dict config 修复前
+AttributeError 崩、restore 非 dict/坏 base64 崩，修复后干净拒绝；
+restore 不再让备份 config 打开共享（public 强制 False，池状态在 public.db
+restore 不碰）；_shred 不跟随符号链接。
+linux wipe 无种子半删 home 可抹（原有）+本次宽目录/链接修复。
+
+== 5 节点中层高层 ==
+通：隔离 HQ+node 上报查到（reviewmarker hits=1）、中层只标签（catalog 无
+title/body 列、标签包带 title/text 拒、test_midlayer 35/35、frame 30/30）、
+三级条目二级不可见（midlayer min_level 过滤测）、三接口（原生帧
+26/27/28/29、HTTP、MCP 同一判定，test_capability/test_gateway 50/50/
+test_gateway2 15/15；WS 在 test_gateway 内）。
+中层关键词标签本身泄漏主题词（数字 token 已剔除，标签加密未做，论文已标）。
+高层 AI 真调用本批未复测（沿用 evidence-ai-call 历史证据）。
+
+== 6 工具一键 ==
+通：菜单 15 项双语编号（1 沙盒试用/2 一键安装/3 状态/4 定级/5 接口/
+6 备份恢复/7 节点网/8 中层/9 能力/10 抹除/11 共享池/12 跨设备/13 一页
+开关/14 收集同意/15 忘密码）、收集同意默认开可关（关后停记+清队列实测，
+无收集端点只本地排队）、一页开关 9 项（池+收集+7 能力）默认关、
+test_spec_final 39/39、pyz 重打后 --help rc=0。
+普通人亲自操作未验证（菜单理解/一键完成率/种子保存）。
+
+== 7 论文数字一致性 ==
+中英 md 数字集合基本一致（差异仅参考文献 DOI 等）；tex 为压缩版子集。
+逐数核对：延迟表（9.85/6.47/94.58/53.29/337.45/177.92）对
+evidence-paperdata；958 心跳/41s 对 survival-8h-result；体积优化批对
+evidence-optimize；历史体积 129712/173568/170824/92344 对 ACCEPTANCE/
+evidence-opt-volume；1036 req/s 对 evidence-fullchain（本地 bench，
+论文已标非生产）；39/39 对 evidence-spec-final-tool（39 ok）；200k fuzz/
+58/58 对 evidence-core-audit；17/17 mesh、26/26 双库、35/35 中层、
+29/29+25/25 sample、15/15 生态均有日志出处。
+修复后同步：摘要/实现现值改复查批（138232/190464/192400/1271930/
+1237 行/83038B/cap text 2890B/test_cap 54/54），优化批表格保留历史值
+并加复查批说明行；原生 HQ 开放注册未验证项已写入论文三份。
+未同步：paper html/pdf 为旧版（未重生成）；基底功能清单已同步复查批体积。
+
+== 回归（修复后，本地隔离）==
+core: test_core/test_proto/test_keys/test_classify/test_aead/test_attack
+58/58/test_cap 54/54 全 rc=0；ASan+UBSan 三套 rc=0。
+python: test_capability FAILURES none、test_gateway 50/50、test_public
+26/26、test_gateway2 15/15、test_midlayer 35/35、test_midlayer_frame
+30/30、test_spec_final 39/39、test_mesh FAILURES=0。
+隔离 E2E：上报/搜索/陌生人二级读（见未修项）/三级拒/code.read 链接拒/
+工具菜单开关收集备份抹除恢复新 ID 全实测（见上）。
+
+== 未验证/PARTIAL ==
+普通人验证、24h 跑满（未动魅族）、三星永不休眠、平板断网补发闭环、
+BLE GATT/LoRa/ESP32/iOS/mac 真机、公网 UDP 打洞、加密外部审计、
+Windows/macOS/Android 复查批构建真机运行、APK 重打、生产部署新版、
+原生 HQ 注册批准/限速（待拍板）、并发限速压测、生物/推送确认。
+PARTIAL，不写 PASS。

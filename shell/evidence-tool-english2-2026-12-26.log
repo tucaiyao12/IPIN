@@ -1,0 +1,224 @@
+IPIN tool English menu (PARTIAL, not published, not pushed)
+date: 2026-12-26 CST (host log timestamps UTC)
+change: shell/tool/ipin_tool.py menu/prompts/perm meanings/refusal+error prefixes translated to English (27 Chinese lines -> 0); README.md translated; deploy/gateway sources already English.
+rebuild: python3 build_tool.py -> ipin-tool.pyz 31950B; python3 build_tool.py --opt -> ipin-tool-opt.pyz 25061B (note: pre-task pyz on disk was 32224B from caps batch, opt was 23237B; both rebuilt from current sources)
+=== IPIN tool English menu retest 2026-12-25 18:10:29 UTC PARTIAL ===
+-rwxr-xr-x 1 root root 25061 Dec 25 18:10 shell/tool/ipin-tool-opt.pyz
+-rwxr-xr-x 1 root root 31950 Dec 25 18:10 shell/tool/ipin-tool.pyz
+8db527b4b48747af1d5b64b2e70e3d4a4e4e5808fa2134922533abee71712627  shell/tool/ipin-tool.pyz
+f83c0f952f475888a5a6dce1a0d6f850f1d9fbd7729c351d1ab30c414e1431ac  shell/tool/ipin-tool-opt.pyz
+shell/tool/ipin-tool.pyz __main__.py chinese_chars= 0
+shell/tool/ipin-tool.pyz ipin_deploy.py chinese_chars= 0
+shell/tool/ipin-tool.pyz ipin_gateway.py chinese_chars= 0
+shell/tool/ipin-tool-opt.pyz __main__.py chinese_chars= 0
+shell/tool/ipin-tool-opt.pyz ipin_deploy.py chinese_chars= 0
+shell/tool/ipin-tool-opt.pyz ipin_gateway.py chinese_chars= 0
+shell/tool/ipin_tool.py chinese_chars= 0
+shell/deploy/ipin_deploy.py chinese_chars= 0
+shell/gateway/ipin_gateway.py chinese_chars= 0
+note: no classification-keyword/test-corpus Chinese data inside the tool bundle; grep=0 outright, no data exception needed
+root=/tmp/ipin-tool-en.MC9c44
+--- menu (3 status, 4 perm keep, 5 iface keep, 9 bad, 0 exit) ---
+
+IPIN tool (PARTIAL)  root=/tmp/ipin-tool-en.MC9c44
+ 1 Sandbox test (isolated trial, formal data untouched)
+ 2 Deploy (3-layer probe + silent run + anti-delete guard)
+ 3 Status (silent run, owner-visible)
+ 4 Permission (1 presence 2 read-only default 3 modify)
+ 5 Interfaces (native/MCP/API)
+ 6 Identity backup / restore
+ 7 Specialised uninstall (owner-verified; generic uninstall refused)
+ 0 Exit
+Pick a number: {
+  "tool": "tool-0.1-partial",
+  "root": "/tmp/ipin-tool-en.MC9c44",
+  "perm": 2,
+  "iface": {
+    "native": true,
+    "mcp": true,
+    "api": true
+  },
+  "deployed": false,
+  "sandbox": false,
+  "silent": {
+    "running": false,
+    "note": "no status.json (silent worker never started here)"
+  }
+}
+
+IPIN tool (PARTIAL)  root=/tmp/ipin-tool-en.MC9c44
+ 1 Sandbox test (isolated trial, formal data untouched)
+ 2 Deploy (3-layer probe + silent run + anti-delete guard)
+ 3 Status (silent run, owner-visible)
+ 4 Permission (1 presence 2 read-only default 3 modify)
+ 5 Interfaces (native/MCP/API)
+ 6 Identity backup / restore
+ 7 Specialised uninstall (owner-verified; generic uninstall refused)
+ 0 Exit
+Pick a number: Current permission level 2
+Set to 1/2/3 (Enter = keep): {
+  "perm": 2
+}
+
+IPIN tool (PARTIAL)  root=/tmp/ipin-tool-en.MC9c44
+ 1 Sandbox test (isolated trial, formal data untouched)
+ 2 Deploy (3-layer probe + silent run + anti-delete guard)
+ 3 Status (silent run, owner-visible)
+ 4 Permission (1 presence 2 read-only default 3 modify)
+ 5 Interfaces (native/MCP/API)
+ 6 Identity backup / restore
+ 7 Specialised uninstall (owner-verified; generic uninstall refused)
+ 0 Exit
+Pick a number: Current interfaces {'native': True, 'mcp': True, 'api': True}
+native on/off (Enter = keep): mcp on/off (Enter = keep): api on/off (Enter = keep): {
+  "iface": {
+    "native": true,
+    "mcp": true,
+    "api": true
+  }
+}
+
+IPIN tool (PARTIAL)  root=/tmp/ipin-tool-en.MC9c44
+ 1 Sandbox test (isolated trial, formal data untouched)
+ 2 Deploy (3-layer probe + silent run + anti-delete guard)
+ 3 Status (silent run, owner-visible)
+ 4 Permission (1 presence 2 read-only default 3 modify)
+ 5 Interfaces (native/MCP/API)
+ 6 Identity backup / restore
+ 7 Specialised uninstall (owner-verified; generic uninstall refused)
+ 0 Exit
+Pick a number: No such number
+
+IPIN tool (PARTIAL)  root=/tmp/ipin-tool-en.MC9c44
+ 1 Sandbox test (isolated trial, formal data untouched)
+ 2 Deploy (3-layer probe + silent run + anti-delete guard)
+ 3 Status (silent run, owner-visible)
+ 4 Permission (1 presence 2 read-only default 3 modify)
+ 5 Interfaces (native/MCP/API)
+ 6 Identity backup / restore
+ 7 Specialised uninstall (owner-verified; generic uninstall refused)
+ 0 Exit
+Pick a number: Exit
+menu_exit=0
+--- menu EOF ---
+
+IPIN tool (PARTIAL)  root=/tmp/ipin-tool-en.MC9c44
+ 1 Sandbox test (isolated trial, formal data untouched)
+ 2 Deploy (3-layer probe + silent run + anti-delete guard)
+ 3 Status (silent run, owner-visible)
+ 4 Permission (1 presence 2 read-only default 3 modify)
+ 5 Interfaces (native/MCP/API)
+ 6 Identity backup / restore
+ 7 Specialised uninstall (owner-verified; generic uninstall refused)
+ 0 Exit
+Pick a number: Exit
+eof_exit=0
+--- subcommands ---
+{
+  "perm": 2,
+  "meaning": "read-only (default)"
+}
+perm_exit=0
+{
+  "perm": 3,
+  "meaning": "modify"
+}
+{
+  "perm": 2,
+  "meaning": "read-only (default)"
+}
+{
+  "iface": {
+    "native": true,
+    "mcp": true,
+    "api": true
+  }
+}
+{
+  "iface": {
+    "native": true,
+    "mcp": true,
+    "api": false
+  }
+}
+{
+  "iface": {
+    "native": true,
+    "mcp": true,
+    "api": true
+  }
+}
+{
+  "tool": "tool-0.1-partial",
+  "root": "/tmp/ipin-tool-en.MC9c44",
+  "perm": 2,
+  "iface": {
+    "native": true,
+    "mcp": true,
+    "api": true
+  },
+  "deployed": false,
+  "sandbox": false,
+  "silent": {
+    "running": false,
+    "note": "no status.json (silent worker never started here)"
+  }
+}
+{
+  "name": "sandbox-node",
+  "id": "ipin1k5fdhbv4sd4hphsfz6lfilzcbgfbl4vbvixu4rp7izj4glz5i5tq",
+  "id_mode": "C core binary (real Ed25519 wire id)",
+  "created": 1798222230,
+  "layer": "system"
+}
+{
+  "log": "{\"ts\": 1798222230, \"event\": \"init\", \"name\": \"sandbox-node\", \"id\": \"ipin1k5fdhbv4sd4hphsfz6lfilzcbgfbl4vbvixu4rp7izj4glz5i5tq\", \"id_mode\": \"C core binary (real Ed25519 wire id)\", \"files_written\": [\"seed(0600)\", \"name\", \"state.json\", \"report/hello.txt\"]}\n"
+}
+{
+  "discarded": "/tmp/ipin-tool-en.MC9c44/sandbox",
+  "gone": true
+}
+error: [Errno 2] No such file or directory: '/tmp/ipin-tool-en.MC9c44/app/seed'
+uninstall_wrong_exit=2
+{
+  "perm": 2,
+  "meaning": "read-only (default)"
+}
+opt_perm_exit=0
+
+IPIN tool (PARTIAL)  root=/tmp/ipin-tool-en.MC9c44
+ 1 Sandbox test (isolated trial, formal data untouched)
+ 2 Deploy (3-layer probe + silent run + anti-delete guard)
+ 3 Status (silent run, owner-visible)
+ 4 Permission (1 presence 2 read-only default 3 modify)
+ 5 Interfaces (native/MCP/API)
+ 6 Identity backup / restore
+ 7 Specialised uninstall (owner-verified; generic uninstall refused)
+ 0 Exit
+Pick a number: Exit
+opt_menu_exit=0
+usage: ipin-tool [-h] [--root ROOT]
+                 {menu,sandbox,deploy,status,probe,owner-code,perm,iface,backup,restore,uninstall,serve,mcp,_silent-worker,_guard-worker}
+                 ...
+
+IPIN unified tool: ONE entry for sandbox / deploy / status / permission /
+
+positional arguments:
+  {menu,sandbox,deploy,status,probe,owner-code,perm,iface,backup,restore,uninstall,serve,mcp,_silent-worker,_guard-worker}
+    serve               HTTP API gateway (iface api must be on)
+    mcp                 MCP stdio server (iface mcp must be on)
+
+options:
+  -h, --help            show this help message and exit
+  --root ROOT
+--- chinese in captured output check is done by caller grep ---
+OUTPUT chinese_chars=0 (grep over captured menu+subcommand output)
+--- E-drive sync (E:\yaoyao-work\projects\IPIN\tool\, folder 2 untouched) ---
+scp ipin-tool.pyz ipin-tool-opt.pyz ipin_tool.py README.md OK
+windows sizes: ipin-tool.pyz 31950, ipin-tool-opt.pyz 25061, ipin_tool.py 16532, ipin.exe 146432 (untouched, running node not disturbed)
+windows sha256 ipin-tool.pyz 8DB527B4B48747AF1D5B64B2E70E3D4A4E4E5808FA2134922533ABEE71712627 == local
+windows sha256 ipin-tool-opt.pyz F83C0F952F475888A5A6DCE1A0D6F850F1D9FBD7729C351D1AB30C414E1431AC == local
+windows run: perm -> {perm:2, meaning: read-only (default)}; menu 0 -> English menu + Exit
+tool-en-test root was not created on E drive (nothing to clean)
+not verified: deploy/menu-2 and uninstall-with-deployed-identity paths not rerun this batch (earlier 19/19 in evidence-tool-2026-12-26.log); uninstall wrong-code on undeployed root exits 2 with seed-missing error (pre-existing, not a refusal message)
+PARTIAL

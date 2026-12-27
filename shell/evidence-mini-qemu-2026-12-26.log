@@ -1,0 +1,93 @@
+ld.lld: warning: cannot find entry symbol _start; not setting start address
+== sizes (text+data=flash image, bss=RAM excl. stack)
+   text	   data	    bss	    dec	    hex	filename
+  40544	      0	  15168	  55712	   d9a0	build/mini-thumb.elf
+  53832	      0	  15148	  68980	  10d74	build/mini-riscv32.elf
+== QEMU thumb STM32F405-class (netduinoplus2, Cortex-M4)
+IPIN mini QEMU harness (loopback fake HQ, simulated light)
+cycles_keypair=397381
+cycles_sign_x10=7965164
+cycles_sign_avg=796516
+cycles_verify_x10=2813144
+cycles_verify_avg=281314
+PASS sign_verify
+PASS mini_init
+mini_id=ipin1j7ijttgupv4jhx7j5qsectwlbwnviibdfkwtbwi4izn6gpf6mxca
+PASS add_cap_status
+PASS add_cap_light
+PASS l3_enable
+mini: registered
+mini: reported
+mini: cap call ok
+mini: capabilities declared
+mini: cap call denied
+mini: heartbeat ok
+mini: cap call ok
+mini: heartbeat ok
+cycles_mini_run=6799500
+heartbeats=2
+PASS run_heartbeats
+PASS register
+PASS report
+PASS declare
+cap_results=5
+result0=call0001/ok
+result1=call0002/error
+result2=call0003/error
+result3=call0004/ok
+result4=call0004/error
+PASS l2_status_ok
+PASS stranger_refused
+PASS l3_no_proof_refused
+PASS l3_owner_proof_ok
+PASS replay_refused
+PASS exec_counts
+sizeof_ipin_mini=5184
+stack_used_bytes=8796
+stack_region_bytes=115904
+RESULT ALL PASS
+thumb exit=0
+== QEMU riscv32 virt
+IPIN mini QEMU harness (loopback fake HQ, simulated light)
+cycles_keypair=4829564
+cycles_sign_x10=96713297
+cycles_sign_avg=9671329
+cycles_verify_x10=32837968
+cycles_verify_avg=3283796
+PASS sign_verify
+PASS mini_init
+mini_id=ipin1j7ijttgupv4jhx7j5qsectwlbwnviibdfkwtbwi4izn6gpf6mxca
+PASS add_cap_status
+PASS add_cap_light
+PASS l3_enable
+mini: registered
+mini: reported
+mini: cap call ok
+mini: capabilities declared
+mini: cap call denied
+mini: heartbeat ok
+mini: cap call ok
+mini: heartbeat ok
+cycles_mini_run=282828089
+heartbeats=2
+PASS run_heartbeats
+PASS register
+PASS report
+PASS declare
+cap_results=5
+result0=call0001/ok
+result1=call0002/error
+result2=call0003/error
+result3=call0004/ok
+result4=call0004/error
+PASS l2_status_ok
+PASS stranger_refused
+PASS l3_no_proof_refused
+PASS l3_owner_proof_ok
+PASS replay_refused
+PASS exec_counts
+sizeof_ipin_mini=5184
+stack_used_bytes=9456
+stack_region_bytes=65536
+RESULT ALL PASS
+riscv32 exit=0

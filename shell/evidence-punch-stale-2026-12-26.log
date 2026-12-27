@@ -1,0 +1,76 @@
+IPIN punch stale-port bug fix evidence 2026-12-26 11:23-11:31 Asia/Shanghai (PARTIAL, not PASS, not published, no GitHub push)
+
+Bug (from evidence-udp-2026-12-26.log sec.5): cmd_punch queried peer addr once;
+have_peer=1 stopped re-querying, so the early starter kept the peer's old NAT
+port from a previous run. Rendezvous entries (PUNCHEP.last) never expired.
+
+Fix (shell/linux/ipin.c, windows/ipin_win.c regenerated via gen_win.py):
+1. Client: PUNCH_QUERY repeats every 1s for the whole punch window, even after
+   a peer addr is known. Changed addr -> "punch peer X moved OLD -> NEW,
+   retargeting HELLO". "none" reply -> clears stale addr ("entry
+   gone/expired, clearing stale addr"). Peer reply now carries entry age
+   ("peer IP:port id age"); old clients parse first two fields, unaffected.
+   FAILED line names peer addr + HQ relay fallback.
+2. Rendezvous (punch_thread): entries expire after PUNCH_TTL_SEC=30 without a
+   fresh PUNCH_REG (env IPIN_PUNCH_TTL_SEC overrides; active punchers
+   re-register ~300ms). Expired entries purged on REG and on QUERY (query then
+   answers "none"). Full table (256 live) evicts oldest instead of silently
+   dropping the new registration.
+3. Same function: payload copy capped to 255B (was plen up to 65535 into a
+   256B stack buffer). Reg log now prints only on addr change (two alternating
+   nodes used to spam hq.log every loop; visible in prod log pre-fix).
+
+Builds: linux ipin 120984B sha256 30b6444e...; static musl ipin-hq-static
+161784B sha256 7a30fe3a320f3ae24694bee2d51bfad04771b6ef950ad41282dfb302c1780e9d;
+windows ipin.exe 162816B sha256 f052f3dcad3879efcefc696fade4d56d1e4d1f2f44989a9e0200c3e1410b4fe1.
+opt/android/macos binaries NOT rebuilt (stale, unchanged).
+
+== Local dual-node (VM sandbox blocks unconnected UDP sendto=EPERM, so ran on
+   Aliyun host loopback, isolated HQ 18193/18293, killed after) ==
+A2 stale-port, TTL=60 (only re-query can save): node-b registered 127.0.0.1:37366
+   and exited; node-a learned it age=2s; node-b restarted at :57354;
+   node-a: "punch peer node-b moved 127.0.0.1:37366 -> 127.0.0.1:57354 age=0s,
+   retargeting HELLO" then DIRECT ack verified=1, both exit 0.
+   (First variant where B also HELLO'd A: DIRECT arrived via B's hello before
+   A's re-query - localhost has no NAT filtering, so that variant cannot
+   discriminate old/new client; A2's moved line is the regression signal.)
+B  TTL=3: node-b registered+exited, wait 4s, node-a query got none:
+   HQ "punch expire node-b age=4s"; node-a FAILED have_peer=0 peer=-.
+C2 TTL=3 clear-stale: node-a learned node-b :38047, entry expired mid-punch:
+   "punch peer node-b entry gone/expired, clearing stale addr 127.0.0.1:38047",
+   FAILED have_peer=0. HQ "punch expire node-b age=4s".
+D  Relay fallback same HQ: listen node-a + send node-b ->
+   "RELAY from=... verified=1 payload=node-a / relay-fallback-ok", exit 0/0.
+
+== Prod deploy (Aliyun hq.example.com, HQ 8093 / discovery 8094 / punch 8095) ==
+Backup /opt/ipin/backup-20261226-112814-pre-punchfix/ipin (old sha256 71c1ff04...).
+Swapped /opt/ipin/ipin to 7a30fe3a... (== repo ipin-hq-static), restarted
+ipin-hq only. After: ipin-hq/ipin-gateway/nginx active; ss TCP 8093, UDP
+8094/8095 listening; https://ipin.yaoyaoai.top/health 200; yaoyaoai.top 200.
+Rollback: cp backup ipin /opt/ipin/ipin; systemctl restart ipin-hq.
+Prod hq.log during tests: single reg line per addr (no spam), and
+"punch expire punchfix-a age=37s" -> default 30s TTL live on prod.
+
+== Public rendezvous 8095 ==
+Server-host clients via hq.example.com:8093 (hairpin): punchfix-a learned stale
+hq.example.com:50974 age=2s, then "moved hq.example.com:50974 ->
+hq.example.com:34257 age=0s, retargeting HELLO". DIRECT failed (host UFW drops
+inbound ephemeral UDP; hairpin, not a NAT result) -> relay fallback line.
+PC (Windows, NAT/CGNAT, new ipin.exe at E:\yaoyao-work\tmp\punchfix\, identity
+punchfix-pc) vs server-host peer punchfix-b:
+  punch observed=223.68.153.54:49848 (as seen by HQ)
+  punch peer punchfix-b at hq.example.com:50398 age=6s, sending HELLO direct
+  punch peer punchfix-b moved hq.example.com:50398 -> hq.example.com:38974 age=0s, retargeting HELLO
+  punch FAILED: no direct hello in 25s (have_peer=1 peer=hq.example.com:38974);
+  use HQ relay fallback (symmetric NAT / filtered UDP)
+  => stale-port fix verified end-to-end from a real NAT client on public 8095.
+  DIRECT still fails: peer ephemeral UDP inbound blocked by server UFW and PC
+  path is symmetric/CGNAT (observed IP changed vs earlier runs); relay
+  fallback is the working path for this pair, as designed.
+  (pc exit-code echo was a cmd %errorlevel% parse-time artifact; FAILED line
+  is the result.)
+
+UNVERIFIED / PARTIAL: NAT DIRECT bidirectional hello between two real NAT
+clients (needs cone-NAT pair or Azure NSG UDP open; not done); symmetric NAT
+direct remains impossible by design -> HQ relay fallback; Android/macOS/opt
+binaries not rebuilt with fix; ordinary-user validation not done. Not published.

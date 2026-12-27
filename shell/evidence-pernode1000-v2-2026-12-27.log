@@ -1,0 +1,72 @@
+IPIN per-node 1000 live v2 (2026-12-27 00:29 CST) PARTIAL
+Topology: Tu computer loopback, 1 high (127.0.0.1:1099) + 256 mid
+shards + 1000 LIVE nodes (512 existing + 488 added, own identity +
+own connection + signed declare + answers call/fetch).
+65,536 = directory nodes, NOT live, never counted as live.
+
+Fixes applied before retest (owner approved rebuild):
+1. Existing 512 live nodes had no fetch_handler (fetch 0/512
+   timeout). test_256_common.py patched (patch_v2.py, backup
+   test_256_common.py.pre-v2): every live node fetch_handler +
+   status=2/light.sim=3 declare + per-node simulated light.
+2. Only 1/1000 declared light.sim=3 (999 denials were
+   'capability not declared'). Added-488 host
+   (test_all_live_scale.py) now declares status:2 + light.sim:3
+   and re-verifies confirm=1 node-side before executing.
+3. Stranger calls: 518/1000 bare 'connection closed' (high-layer
+   max_conns=256 silently closed over-limit connections).
+   FederationServer._reject_busy now reads one frame and replies
+   structured busy denial in matching reply type (cap/query/
+   fetch, isolated test 3/3); holding high layer also raised to
+   IPIN_FED_MAX_CONNS=1024. Probe pool replaces dead conns and
+   records it (replaced=0 this run).
+Also synced current midlayer/federation to computer shell
+(hashes verified), federation cap suite 10/10 on computer.
+Rebuild: STOP1000 -> STOP256 -> ipin256hold (13/13, setup 82.3s,
+join+approve 256/256, common query count=65536) -> ipin1000hold
+(added 488/488 dead=0, call-all 1000/1000 0.61s 1629/s,
+fetch-added 488/488). Real node ipin.exe pid21636 untouched
+(command line checked before/after).
+
+Per-node probe probe_pernode1000_v2.py 00:29:42-00:29:58,
+64 conns/pool (ai/owner/stranger), protocol only:
+unique_query shards_ok=256/256 nodes_hit=1000 eid_match=1000
+  hits_with_title_or_text=0 avg_shards_queried=4.12
+  p50=19.0ms p95=27.7ms
+common_query n=10 count=65536 shards_queried=256 failed=[]
+  p50=255.0ms p95=290.5ms
+stranger_query shards_zero=256/256 shards_queried={0:256}
+  p50=0.8ms
+status_call ok=1000/1000 wall=0.64s rate=1569/s p50=38.8ms
+replay denied=1000/1000 reason='replay call_id refused' x1000
+  wall=0.61s p50=37.0ms
+l2_light denied=1000/1000 level3_reason=1000/1000
+  reason='denied level-3 capability needs level-3 caller and
+  owner_confirm=1' wall=0.53s p50=31.6ms
+owner_light_noconfirm denied=1000/1000 level3_reason=1000/1000
+  wall=0.52s p50=31.3ms
+owner_light_on ok=1000/1000 result='simulated light=on' x1000
+  wall=0.62s p50=37.8ms
+owner_light_off ok=1000/1000 result='simulated light=off' x1000
+  wall=0.61s p50=37.3ms
+stranger_status denied=1000/1000 structured_deny=1000/1000
+  reason='denied level 1 may not call capabilities' x1000
+  wall=0.32s p50=16.4ms
+stranger_light denied=1000/1000 structured_deny=1000/1000
+  wall=0.32s p50=15.8ms
+fetch ok=1000/1000 (existing512 512/512, added488 488/488)
+  title/text/node_id/source=live-node checked per node
+  wall=0.85s rate=1170/s p50=52.2ms p95=74.7ms
+nodes_all_expected=1000/1000 pool_replaced_dead_conns=0/0/0
+
+Post-check: added declared=488/488 dead=0 restarts=0,
+host light_on=0/0 (all simulated lights off), avail_phys
+4567MiB (00:30:20), 261 python procs, tasks ipin256hold +
+ipin1000hold running, network left holding.
+Data: computer E:\yaoyao-work\ipin-commoncall128\
+pernode1000-v2.jsonl (1000 lines, 1,506,795 B) +
+pernode1000-v2-summary.json + pernode1000-v2.log;
+old pernode1000.jsonl untouched.
+Boundary: loopback single computer, simulated light/status,
+no WAN, no real actuator, long-hold stability unmeasured,
+ordinary-person validation pending. Project PARTIAL, not PASS.

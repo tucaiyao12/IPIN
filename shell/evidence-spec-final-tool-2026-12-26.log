@@ -1,0 +1,127 @@
+IPIN tool/system final-spec evidence 2026-12-26 CST (PARTIAL, not released, not deployed to production, production shared pool untouched/off, Meizu 24h and Yeshu untouched)
+
+Scope touched only: shell/tool/, shell/ecosystem/, shell/sample/, this log.
+Existing shell/tool/ipin_tool.py, ecosystem pack and system sample were
+extended, not overwritten. evidence-capability-levels / ai-call already
+passed before this task and were not re-run as production checks.
+
+WHAT WAS MISSING AND NOW ADDED (tool, bilingual zh/en, no GUI)
+- Menu 4: per capability/code grading synced with core floors
+  (code.list L1, status/files.list/code.read L2,
+  light.sim/code.run/code.write L3); owner may raise, never lower;
+  changing a grade or opening level 3 needs owner confirmation;
+  daily level 2 needs no repeated verification.
+- Menu 11: shared pool item by item. Default off. Owner opens
+  data/capability/code items one by one; level-3 capability
+  item-by-item (whitelist/rate/window in gateway/core); level-3 data,
+  code.run/code.write, data modification and permission changes
+  never enter the pool. Opening needs owner confirmation, closing/
+  revoking does not and is immediate.
+- Menu 13: one-page switches - data / capability / code / pool /
+  sharing levels 1-3 / telemetry, every item with state, safe-off
+  by default (telemetry consent is the one default-on).
+- Menu 14: collection consent. Default consent, can turn off.
+  Only deployment success/failure + device system + survival;
+  no content, no identity; explanation mentions no paper.
+  PARTIAL: no collection endpoint exists yet, events queue locally
+  in telemetry.jsonl; turning off stops recording and clears queue.
+- Owner confirmation implemented: seed code (offline, every
+  platform). Platform differences stated in tool/README: Android/iOS
+  unlock/biometric is in the app shell and not wired in this tool;
+  Windows Hello/macOS Touch ID not wired here; push approval needs
+  an online channel this tool does not have.
+- Switch commands: owner-key Ed25519 signature (gateway Identity on
+  app seed; HMAC fallback labelled), monotonic seq + nonce +
+  hash-chain record in switch-log.jsonl; replay/forged/stale refused.
+- Menu 10 wipe (like reinstalling the system): no ordinary
+  uninstall; owner verification + second confirmation (type WIPE /
+  抹除) erases identity key (shredded), private DB, shared pool,
+  all deployed layers, guard, config/telemetry/switch log.
+  Honest layer note in tool: at the app layer the OS can always
+  delete app+data and the tool does not pretend otherwise; guard
+  respawn only while its processes/files remain; system/firmware
+  only where actually deployed with permission.
+- Menu 15 forgot password/seed: seed backup restores identity;
+  identity on device -> owner-code from on-device seed; no seed and
+  no backup -> no backdoor, only wipe + reinstall new identity.
+  Install/deploy output and menu 2 remind to save the seed backup
+  (bilingual).
+- Runtime form wording corrected everywhere in tool/ecosystem/
+  sample: after deployment IPIN runs natively and resident on the
+  machine, NOT a sandbox runtime; sandbox is only an optional tool
+  trial plus safe execution of untrusted shared code; owner's own
+  code runs natively after level-3 confirmation. Menu 1 renamed
+  sandbox trial (optional); status carries runtime=native-resident.
+
+SYSTEM SAMPLE (shell/sample/)
+- One command starts HQ + sample-node capability node + mid-layer +
+  gateway (HTTP/WS/MCP) + dual DB and generates AI configs.
+  Level-3 items off by default; sample owner enables light.sim only.
+- Sample now prefers the current native build shell/linux/ipin;
+  older ipin-static-opt predates graded capabilities (fallback only).
+- Adapted to current gateway: pool opening needs owner token +
+  confirm + fresh switch_id (replay refused).
+
+MEASURED 2026-12-26 (isolated temp dirs, loopback only)
+- python3 shell/tool/test_spec_final.py -> 39 ok, 0 fail:
+  menu zh/en items 13/14/15 + wipe wording, no paper mention;
+  switches default safe off, telemetry default on, grading floors;
+  mistaken opens refused (pool/L3 cap/grading change, no code and
+  wrong code, state unchanged); never-pool code.run/data.delete
+  refused even with owner code; owner raise/reset grading, lower
+  below floor refused; L3 item shared shown by level on one page,
+  close without code immediate; data item copy/revoke;
+  telemetry whitelist fields {ts,event,ok,system,machine},
+  off clears queue and stops recording, on resumes;
+  signed switch command applies, replay/forged/stale refused,
+  switch log chain+signatures verify;
+  forgot explain backdoor=false; wipe without second confirmation
+  refused, wrong code refused nothing deleted, wipe erases
+  identity/data/pool; restore from seed backup = same identity;
+  wipe again + reinstall = new identity, old owner code invalid;
+  deploy seed reminder bilingual + deploy/survival telemetry,
+  deploy root wiped clean.
+- python3 shell/sample/ipin_sample.py demo -> 29/29 OK:
+  HQ+node+gateway+mid-layer+dual DB one command; AI reader L2
+  search + status/code.read capability calls; L3 light non-owner
+  denied, owner-confirmed ok; pool cap default off denied,
+  code.run never, non-owner open denied, open without confirmation
+  refused, owner opens L3 item, switch_id replay refused, public
+  call with whitelist args ok, bad parameter refused, revoke
+  immediate; MCP from generated config: search/public-search/
+  capabilities/call; mid-layer labels only + fetch + label frame.
+- python3 shell/sample/test_sample.py -> 25/25 OK
+  (detached start, independent HTTP/MCP checks, stop, ports closed,
+  pack, extract elsewhere, demo 29/29 from extracted bundle).
+- python3 shell/ecosystem/test_ecosystem.py -> 15 ok, 0 fail, 0 skip
+  (public-pool demo now 9/9 incl. per-item L3 listing/revoke and
+  code.run never).
+- Tool pyz rebuilt and menu smoke-tested from the bundle.
+
+BASELINE (before later optimisation pass; optimisation not done here)
+- shell/tool/ipin_tool.py 100669 bytes
+- shell/tool/ipin-tool.pyz 1978094 bytes; ipin-tool-opt.pyz 1958527
+- shell/sample/dist/ipin-sample.tar.gz 150035 bytes
+  sha256 f262c1790129f7536f3176c22a892f81e3c5b256a7eac3b7b75aa11ff688eba2
+- Tool menu start (this VM, 3 runs): .py 136/269/317 ms,
+  .pyz 424/261/261 ms; switches CLI 132-133 ms
+- Sample demo full run about 7.8 s wall (start+29 checks+stop)
+- Tool spec test about 6.3 s wall
+
+REAL DEVICE
+- adb scan (read-only getprop) found only MEIZU 20 reachable;
+  excluded by task (24h survival), not touched/installed.
+  Samsung/tablet isolated devices were not reachable in this run,
+  so no isolated real-device test this time (unverified here;
+  earlier cross-device evidence stands separately).
+
+PARTIAL / NOT VERIFIED
+- Ordinary-user validation not done; macOS/Windows tool menu,
+  Android/iOS biometric or device-unlock confirmation, Windows
+  Hello/macOS Touch ID, push approval: not wired in this tool.
+- No collection endpoint: telemetry queues locally only.
+- Sample bundle HQ is Linux x86-64 native build only; specific AI
+  hosts not tested (MCP verified via generated config stdio).
+- Shredding is best-effort overwrite; SSD/flash wear-levelling is
+  not a forensic guarantee.
+- Not released, not pushed, production shared pool stays off.

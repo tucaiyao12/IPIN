@@ -1,0 +1,239 @@
+== IPIN loadtest native 2026-12-26 14:58:59 CST tmp=/tmp/ipin-loadtest-20261226
+host: cpu=4 memavail=178MiB (VM balloon: total 7.8GiB, available is the real budget)
+target 10000 nodes / 100000 entries; native caps IPIN_MAX_NODES=256 IPIN_MAX_ENTRIES=4096 JOIN table=512 RATE table=512 ONLINE=256 SEEN_MAX=8192 STORE_BUF=8MiB
+/home/hatch/workspace/device-server/shell/linux/ipin.c: In function ‘code_run’:
+/home/hatch/workspace/device-server/shell/linux/ipin.c:2083:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+ 2083 |         if(r<=0) break; o+=(size_t)r; result[o]=0;
+      |         ^~
+/home/hatch/workspace/device-server/shell/linux/ipin.c:2083:25: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+ 2083 |         if(r<=0) break; o+=(size_t)r; result[o]=0;
+      |                         ^
+/home/hatch/workspace/device-server/shell/linux/ipin.c: In function ‘cmd_call’:
+/home/hatch/workspace/device-server/shell/linux/ipin.c:2479:7: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+ 2479 |       if(f) fclose(f); return 1; }
+      |       ^~
+/home/hatch/workspace/device-server/shell/linux/ipin.c:2479:24: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+ 2479 |       if(f) fclose(f); return 1; }
+      |                        ^~~~~~
+/home/hatch/workspace/device-server/shell/linux/ipin.c: In function ‘cmd_switch’:
+/home/hatch/workspace/device-server/shell/linux/ipin.c:2528:7: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+ 2528 |       if(f) fclose(f); return 1; }
+      |       ^~
+/home/hatch/workspace/device-server/shell/linux/ipin.c:2528:24: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+ 2528 |       if(f) fclose(f); return 1; }
+      |                        ^~~~~~
+/home/hatch/workspace/device-server/shell/linux/ipin.c: In function ‘main’:
+/home/hatch/workspace/device-server/shell/linux/ipin.c:2911:5: warning: this ‘else’ clause does not guard... [-Wmisleading-indentation]
+ 2911 |     else printf("not initialized\n"); return 0; }
+      |     ^~~~
+/home/hatch/workspace/device-server/shell/linux/ipin.c:2911:39: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘else’
+ 2911 |     else printf("not initialized\n"); return 0; }
+      |                                       ^~~~~~
+/home/hatch/workspace/device-server/shell/linux/ipin.c: In function ‘cmd_punch’:
+/home/hatch/workspace/device-server/shell/linux/ipin.c:2863:76: warning: ‘%s’ directive output may be truncated writing up to 502 bytes into a region of size 80 [-Wformat-truncation=]
+ 2863 |         if(strcmp(last_obs,payload+9)){ snprintf(last_obs,sizeof last_obs,"%s",payload+9);
+      |                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~
+In file included from /usr/include/stdio.h:980,
+                 from /home/hatch/workspace/device-server/shell/linux/ipin.c:6:
+In function ‘snprintf’,
+    inlined from ‘cmd_punch’ at /home/hatch/workspace/device-server/shell/linux/ipin.c:2863:41:
+/usr/include/x86_64-linux-gnu/bits/stdio2.h:54:10: note: ‘__builtin_snprintf’ output between 1 and 503 bytes into a destination of size 80
+   54 |   return __builtin___snprintf_chk (__s, __n, __USE_FORTIFY_LEVEL - 1,
+      |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   55 |                                    __glibc_objsize (__s), __fmt,
+      |                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   56 |                                    __va_arg_pack ());
+      |                                    ~~~~~~~~~~~~~~~~~
+/home/hatch/workspace/device-server/shell/linux/ipin.c: In function ‘punch_thread’:
+/home/hatch/workspace/device-server/shell/linux/ipin.c:953:44: warning: ‘%s’ directive output may be truncated writing up to 255 bytes into a region of size 64 [-Wformat-truncation=]
+  953 |           snprintf(PUNCHEP[found].name,64,"%s",payload);
+      |                                            ^~  ~~~~~~~
+In function ‘snprintf’,
+    inlined from ‘punch_thread’ at /home/hatch/workspace/device-server/shell/linux/ipin.c:953:11:
+/usr/include/x86_64-linux-gnu/bits/stdio2.h:54:10: note: ‘__builtin_snprintf’ output between 1 and 256 bytes into a destination of size 64
+   54 |   return __builtin___snprintf_chk (__s, __n, __USE_FORTIFY_LEVEL - 1,
+      |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   55 |                                    __glibc_objsize (__s), __fmt,
+      |                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   56 |                                    __va_arg_pack ());
+      |                                    ~~~~~~~~~~~~~~~~~
+/home/hatch/workspace/device-server/shell/linux/ipin.c: In function ‘punch_thread’:
+/home/hatch/workspace/device-server/shell/linux/ipin.c:953:44: warning: ‘%s’ directive output may be truncated writing up to 255 bytes into a region of size 64 [-Wformat-truncation=]
+  953 |           snprintf(PUNCHEP[found].name,64,"%s",payload);
+      |                                            ^~  ~~~~~~~
+In function ‘snprintf’,
+    inlined from ‘punch_thread’ at /home/hatch/workspace/device-server/shell/linux/ipin.c:953:11:
+/usr/include/x86_64-linux-gnu/bits/stdio2.h:54:10: note: ‘__builtin_snprintf’ output between 1 and 256 bytes into a destination of size 64
+   54 |   return __builtin___snprintf_chk (__s, __n, __USE_FORTIFY_LEVEL - 1,
+      |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   55 |                                    __glibc_objsize (__s), __fmt,
+      |                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   56 |                                    __va_arg_pack ());
+      |                                    ~~~~~~~~~~~~~~~~~
+/home/hatch/workspace/device-server/shell/linux/ipin.c: In function ‘cmd_node’:
+/home/hatch/workspace/device-server/shell/linux/ipin.c:377:31: warning: ‘%s’ directive output may be truncated writing up to 10239 bytes into a region of size between 100 and 699 [-Wformat-truncation=]
+  377 |       snprintf(p,sizeof p,"%s/%s",dir,names[i]);
+      |                               ^~
+In function ‘snprintf’,
+    inlined from ‘outbox_flush’ at /home/hatch/workspace/device-server/shell/linux/ipin.c:377:7,
+    inlined from ‘cmd_node’ at /home/hatch/workspace/device-server/shell/linux/ipin.c:2389:7:
+/usr/include/x86_64-linux-gnu/bits/stdio2.h:54:10: note: ‘__builtin___snprintf_chk’ output between 2 and 10840 bytes into a destination of size 700
+   54 |   return __builtin___snprintf_chk (__s, __n, __USE_FORTIFY_LEVEL - 1,
+      |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   55 |                                    __glibc_objsize (__s), __fmt,
+      |                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   56 |                                    __va_arg_pack ());
+      |                                    ~~~~~~~~~~~~~~~~~
+/home/hatch/workspace/device-server/shell/linux/ipin.c: In function ‘client_thread’:
+/home/hatch/workspace/device-server/shell/linux/ipin.c:1342:47: warning: ‘;act1:’ directive output may be truncated writing 6 bytes into a region of size between 1 and 320 [-Wformat-truncation=]
+ 1342 |           } else snprintf(caps,sizeof caps,"%s;act1:%s",nd->caps,act);
+      |                                               ^~~~~~
+In function ‘snprintf’,
+    inlined from ‘client_thread’ at /home/hatch/workspace/device-server/shell/linux/ipin.c:1342:18:
+/usr/include/x86_64-linux-gnu/bits/stdio2.h:54:10: note: ‘__builtin___snprintf_chk’ output 7 or more bytes (assuming 326) into a destination of size 320
+   54 |   return __builtin___snprintf_chk (__s, __n, __USE_FORTIFY_LEVEL - 1,
+      |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   55 |                                    __glibc_objsize (__s), __fmt,
+      |                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   56 |                                    __va_arg_pack ());
+      |                                    ~~~~~~~~~~~~~~~~~
+/home/hatch/workspace/device-server/core/ipin_store.c: In function ‘putc_’:
+/home/hatch/workspace/device-server/core/ipin_store.c:120:3: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  120 |   if(o+1>=cap) return 0; out[o++]=c; return o;
+      |   ^~
+/home/hatch/workspace/device-server/core/ipin_store.c:120:26: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  120 |   if(o+1>=cap) return 0; out[o++]=c; return o;
+      |                          ^~~
+build HQ from current source: 229136B in 11.1s sha256=2b750afcfeca2d3d
+client prep: 600 identities generated in 0.5s (excluded from throughput)
+default-rate HQ start 11ms: ipin hq ipin1svtsjp7hzqsqukybd6yivxkipdoh7jg5mscitpqsbdz3wjjevyaq role=mid listening 48467 nodes=0 entries=0 backup=-
+N0 REGISTER x320 default rate (global cap 300/min): n=320 mean=29.71ms p50=4.61 p95=100.60 max=168.15
+N0 REGISTER x320 default rate (global cap 300/min): wall=0.41s throughput=787.3 req/s errors=0 []
+N0 replies: {'ok registered': 300, 'err rate limited register retry later': 20}
+main HQ (rate env raised, isolated) start 11ms: ipin hq ipin1t3v7fjneigbdnwtqfx5vstaszm4lrrnw2avr3ikwfqerulxkxndq role=mid listening 55961 nodes=0 entries=0 backup=-
+main HQ RSS empty: 5MiB
+N1 REGISTER x256 (to cap): n=256 mean=29.56ms p50=12.80 p95=106.95 max=180.88
+N1 REGISTER x256 (to cap): wall=0.49s throughput=518.6 req/s errors=0 []
+N1 replies: {'ok registered': 256}
+N2 REGISTER x256 overflow approved (257..512): n=256 mean=23.95ms p50=11.78 p95=84.06 max=111.71
+N2 REGISTER x256 overflow approved (257..512): wall=0.22s throughput=1170.9 req/s errors=0 []
+N2 replies: {'ok registered': 256}
+N3 REGISTER x88 beyond JOIN table 512: n=88 mean=2.49ms p50=1.49 p95=5.35 max=50.59
+N3 REGISTER x88 beyond JOIN table 512: wall=0.09s throughput=1001.6 req/s errors=0 []
+N3 replies: {'err rate limited register retry later': 88}
+N-check query after registers: hits=0 nodes=256 entries=0 role=mid index=mid join=approved
+main HQ RSS after 600 register attempts: 6MiB
+N4 REPORT 128 frames x32 entries =4096 (to cap): n=128 mean=43.85ms p50=45.76 p95=70.46 max=113.30
+N4 REPORT 128 frames x32 entries =4096 (to cap): wall=0.39s throughput=328.3 req/s errors=0 []
+N4 entries throughput=10504 entries/s sample reply: ok reported eid=8dfdacc224147772093026144a1187bf +32 dedup=0 total=32
+N5 REPORT overflow 10 frames x32 =320 entries: n=10 mean=11.42ms p50=12.23 p95=19.55 max=19.55
+N5 REPORT overflow 10 frames x32 =320 entries: wall=0.02s throughput=401.3 req/s errors=0 []
+N5 sample replies: ['ok reported eid=d978744c50e4b6ce33d3e175abf0d7c6 +0 dedup=32 total=4096', 'ok reported eid=27c9f4cec3fd74fe6f516961e9619be6 +0 dedup=32 total=4096', 'ok reported eid=8ed4ea7f20c5acb0204574c47c2b836f +0 dedup=32 total=4096']
+N6 QUERY common 'study math' 20conn x10 at 256/4096: n=200 mean=40.29ms p50=41.60 p95=45.35 max=46.24
+N6 common 'study math': throughput=466 req/s first reply: hits=50 nodes=256 entries=4096 role=mid index=mid join=approved
+N6 QUERY rare 'uniquetok1234' 20conn x10 at 256/4096: n=200 mean=74.38ms p50=82.34 p95=162.14 max=205.80
+N6 rare 'uniquetok1234': throughput=236 req/s first reply: hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+N7 on-disk: store.txt=1104572B nodes=256 entries=4096 seen.txt=145728B join.state=48420B HQ RSS=7MiB
+N8 HQ restart recovery to listening: 111ms: ipin hq ipin1t3v7fjneigbdnwtqfx5vstaszm4lrrnw2avr3ikwfqerulxkxndq role=mid listening 55961 nodes=256 entries=4096 backup=-
+N8 first query after restart 397.5ms: hits=1 nodes=256 entries=4096 role=mid index=mid join=approved RSS=6MiB
+== native phase done
+== IPIN loadtest gateway/storage 2026-12-26 14:59:20 CST
+memavail=413MiB
+G1 batch 1/10 append+fsync 0.07s cumulative nodes=1000 entries=10000 store.txt=2520780B
+G2 gateway Store parse at 1000 nodes/10000 entries: 23ms self RSS=33MiB memavail=406MiB
+G1 batch 2/10 append+fsync 0.07s cumulative nodes=2000 entries=20000 store.txt=5063780B
+G1 batch 3/10 append+fsync 0.07s cumulative nodes=3000 entries=30000 store.txt=7606780B
+G1 batch 4/10 append+fsync 0.07s cumulative nodes=4000 entries=40000 store.txt=10149780B
+G1 batch 5/10 append+fsync 0.08s cumulative nodes=5000 entries=50000 store.txt=12692780B
+G2 gateway Store parse at 5000 nodes/50000 entries: 136ms self RSS=66MiB memavail=402MiB
+G1 batch 6/10 append+fsync 0.08s cumulative nodes=6000 entries=60000 store.txt=15235780B
+G1 batch 7/10 append+fsync 0.10s cumulative nodes=7000 entries=70000 store.txt=17778780B
+G1 batch 8/10 append+fsync 0.10s cumulative nodes=8000 entries=80000 store.txt=20321780B
+G1 batch 9/10 append+fsync 0.13s cumulative nodes=9000 entries=90000 store.txt=22864780B
+G1 batch 10/10 append+fsync 0.36s cumulative nodes=10000 entries=100000 store.txt=25407780B
+G2 gateway Store parse at 10000 nodes/100000 entries: 1028ms self RSS=108MiB memavail=322MiB
+G3 gateway start to /health 200: 493ms RSS=92MiB
+G4 first tfidf common (index build): 9157ms status=200 count=50 total=65000 nodes=10000 entries=100000 resp=16222B RSS=586MiB
+G4 first rule common: 726ms status=200 count=50 total=55000 nodes=10000 entries=100000 resp=15971B RSS=615MiB
+G5 HTTP search tfidf common 10x5: n=50 mean=4572.58ms p50=4420.76 p95=6889.75 max=8404.59
+G5 HTTP search tfidf common 10x5: throughput=2.1 req/s resp~16222B errs=[]
+G5 HTTP search rule common 10x5: n=50 mean=1475.73ms p50=1291.56 p95=2996.13 max=3232.61
+G5 HTTP search rule common 10x5: throughput=6.2 req/s resp~15971B errs=[]
+G5 HTTP search tfidf rare 10x5: n=50 mean=1468.58ms p50=1329.99 p95=3273.78 max=3688.43
+G5 HTTP search tfidf rare 10x5: throughput=6.2 req/s resp~497B errs=[]
+G5 HTTP search rule rare 10x5: n=50 mean=2254.41ms p50=2198.04 p95=3866.59 max=4788.88
+G5 HTTP search rule rare 10x5: throughput=4.2 req/s resp~491B errs=[]
+G6 HTTP /devices (10000 nodes): 93ms status=200 resp=1910064B RSS=749MiB
+G7 on-disk store.txt=25407780B gateway RSS=749MiB memavail=295MiB
+G8 gateway restart to /health 200: 930ms RSS=93MiB
+G8 first tfidf rare search after restart: 16674ms count=1 total=1 entries=100000 RSS=587MiB
+== gateway phase done
+== IPIN loadtest midlayer 2026-12-26 15:00:49 CST scale_entries=100000
+memavail=937MiB self RSS=23MiB
+Traceback (most recent call last):
+  File "/home/hatch/workspace/device-server/shell/loadtest-2026-12-26.py", line 584, in <module>
+    phase_midlayer(int(sys.argv[2]) if len(sys.argv) > 2 else 100000)
+  File "/home/hatch/workspace/device-server/shell/loadtest-2026-12-26.py", line 482, in phase_midlayer
+    delta = ml.sync_store(store)
+            ^^^^^^^^^^^^^^^^^^^^
+  File "/home/hatch/workspace/device-server/shell/midlayer/ipin_midlayer.py", line 528, in sync_store
+    delta = self.sync_packets(packets, level=level,
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/hatch/workspace/device-server/shell/midlayer/ipin_midlayer.py", line 458, in sync_packets
+    self._index_entry(pkt)
+  File "/home/hatch/workspace/device-server/shell/midlayer/ipin_midlayer.py", line 413, in _index_entry
+    self.db.executemany(
+sqlite3.OperationalError: database or disk is full
+M-note: first midlayer attempt failed 'database or disk is full' at ~120s; root cause checked: /tmp is 512M tmpfs at 100% (48K avail), workspace disk 139G avail. Environment limit, not product. Failed mid-100000.db was 182M in /tmp; deleted, rerun with db on workspace disk.
+== IPIN loadtest midlayer 2026-12-26 15:03:04 CST scale_entries=100000
+memavail=662MiB self RSS=23MiB
+M0 mid db path=/home/hatch/workspace/.ipin-loadtest-scratch/mid-100000.db
+M1 midlayer sync_store: 150.5s (664 entries/s) nodes=10000 source_entries=100000 catalog=100000 added=100000
+M1 self RSS now=231MiB peak(sampled 2s)=288MiB memavail=3612MiB
+M2 mid.db on-disk=304058368B
+M2 table catalog: 100000 rows
+M2 table entry_tags: 1600000 rows
+M2 table vectors: 1200000 rows
+M2 table term_df: 26 rows
+M3 midlayer query common 'study math' in-process x20: n=20 mean=662.66ms p50=567.29 p95=1444.72 max=1444.72
+M3 common 'study math': hits_returned=10 count=541
+M3 midlayer query rare 'uniquetok54321' in-process x20: n=20 mean=1.35ms p50=1.30 p95=2.03 max=2.03
+M3 rare 'uniquetok54321': hits_returned=0 count=0
+M4 midlayer reopen (restart recovery): 1ms RSS=231MiB
+M4 first query after reopen: 5ms count=0
+Traceback (most recent call last):
+  File "/home/hatch/workspace/device-server/shell/loadtest-2026-12-26.py", line 589, in <module>
+    phase_midlayer(int(sys.argv[2]) if len(sys.argv) > 2 else 100000)
+  File "/home/hatch/workspace/device-server/shell/loadtest-2026-12-26.py", line 528, in phase_midlayer
+    f"unchanged={len(delta.get('unchanged', []))} "
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: object of type 'int' has no len()
+== IPIN loadtest midlayer-resync 2026-12-26 15:06:05 CST
+M4b fresh-process reopen: 1ms RSS=24MiB db=304058368B
+M4b first common query fresh process: 548ms count=541 RSS=26MiB
+M5 midlayer re-sync unchanged 100000 entries: 1.9s unchanged=100000 added=0 catalog=100000 RSS=52MiB
+== midlayer-resync phase done
+== IPIN loadtest oversize-store into native HQ 2026-12-26 15:06:10 CST
+O1 HQ with 300 nodes/5000 entries store.txt=1242280B start 11ms: ipin hq ipin1hmtvqgctjtsttf5ejoizkboxw2a72fsrtg5nvgpsnoygoqhds33a role=mid listening 45949 nodes=0 entries=0 backup=-
+O1 query: hits=0 nodes=0 entries=0 role=mid index=mid join=approved
+O2 after 1 register reply='ok registered' store.txt 1242280B -> 100B (overwrite shrink = 1242180B lost on this copy)
+O1 HQ with 10000 nodes/100000 entries store.txt=25407780B start 21ms: ipin hq ipin1jhr26ysbbstoblmffxacjfgftsfhi2gaw5oqhlw4nq6o2yqxxfka role=mid listening 43839 nodes=0 entries=0 backup=-
+O1 query: hits=0 nodes=0 entries=0 role=mid index=mid join=approved
+O2 after 1 register reply='ok registered' store.txt 25407780B -> 100B (overwrite shrink = 25407680B lost on this copy)
+== oversize phase done
+== IPIN loadtest gateway-write 2026-12-26 15:06:18 CST
+G9 copy store.txt=25407780B
+G9 initial load 10000 nodes/100000 entries 372ms RSS=107MiB
+G9 write_entry #0: 455ms added=True total=100001 file=25408039B
+G9 write_entry #1: 309ms added=True total=100002 file=25408299B
+G9 write_entry #2: 418ms added=True total=100003 file=25408559B
+G9 write_entry #3: 569ms added=True total=100004 file=25408818B
+G9 write_entry #4: 300ms added=True total=100005 file=25409078B
+G9 gateway legacy write_entry x5 at 100k entries: n=5 mean=410.20ms p50=418.09 p95=568.82 max=568.82
+G9 RSS=120MiB
+== gateway-write phase done
+== loadtest summary / method / caveats (2026-12-26 CST, PARTIAL)
+method: shell/loadtest-2026-12-26.py phases native|gateway|midlayer|midlayer-resync|oversize|gateway-write; isolated /tmp/ipin-loadtest-20261226 + ~/workspace/.ipin-loadtest-scratch (mid db only, /tmp tmpfs 512M); localhost random ports; production HQ/gateway/nodes not touched; HQ built from current source (229136B); entry text ~180B synthetic (12 vocab words + unique token + filler); gateway/midlayer node ids synthetic (gateway does not verify ids in store.txt); native identities real Ed25519, frames pre-signed (client signing excluded); main HQ rate limits raised via env (isolated only), default-rate measured separately (N0).
+caveats: shared VM, MemAvailable fluctuated 178MiB..3.6GiB during run (balloon + parallel agents), so latencies/RSS are this-host-at-this-time, not clean-room numbers; single run per phase, no repeats; loopback only, no WAN/TLS/mesh/relay; text length fixed ~180B (512B cap not tested at scale); gateway search concurrency 10, native query 20 conns, register 32 workers.
+unverified: 10000 real signed nodes end-to-end (impossible under current 256/512 caps, not attempted beyond 600); production Aliyun 2C2G numbers; multi-HQ/mid-high sharding at scale; heartbeat storm at 10k; crash/power-loss durability (only clean terminate+restart); long soak.
+cleanup done 2026-12-26 15:06:27 CST: /tmp/ipin-loadtest-20261226 and ~/workspace/.ipin-loadtest-scratch removed; no loadtest HQ/gateway processes left (checked ps)

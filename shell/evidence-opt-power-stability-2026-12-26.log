@@ -1,0 +1,44 @@
+IPIN optimization batch C: power + stability evidence 2026-12-26 (PARTIAL)
+Scope: shell/deploy/ only (ipin_heartbeat.py new, ipin_deploy.py wiring, test_power_stability.py new).
+No real device, no port 443, no DNS touched; loopback TCP + temp dirs only. Not published, not pushed.
+Command: cd shell/deploy && python3 test_power_stability.py
+---
+ok   state charging_active  state=charging_active interval=15s
+ok   state charging_idle  state=charging_idle interval=30s
+ok   state active  state=active interval=30s
+ok   state active_low_battery  state=active_low_battery interval=60s
+ok   state idle  state=idle interval=120s
+ok   state locked  state=locked interval=300s
+ok   nat cap  locked interval capped to 96s
+ok   flap hysteresis  600s screen flap: max interval=30s transitions=0
+ok   sparse walk  transitions at [(0.0, 'active'), (105.0, 'idle'), (645.0, 'locked')]
+ok   immediate denser (pickup)  active 30s
+ok   immediate denser (charger)  charging_active 15s
+ok   backoff cap  attempt0=0.5s cap=60.0s
+ok   estimate typical  fixed=2880/day adaptive=1464/day reduction=49.2% illustrative_saved_wh=[0.197, 0.393, 0.787] (assumed 0.5/1/2 J per heartbeat, NOT measured)
+ok   estimate mostly_locked  fixed=2880/day adaptive=540/day reduction=81.2% illustrative_saved_wh=[0.325, 0.65, 1.3] (assumed 0.5/1/2 J per heartbeat, NOT measured)
+ok   estimate heavy_use  fixed=2880/day adaptive=2316/day reduction=19.6% illustrative_saved_wh=[0.078, 0.157, 0.313] (assumed 0.5/1/2 J per heartbeat, NOT measured)
+ok   reconnect x20  rounds=20/20 sent=40 acked=40 lost=0 recovery_s avg=0.166 max=0.204 (incl. 0.05s forced outage, loopback)
+ok   guard kill respawn x5  respawned=5/5 avg=0.73s max=1.14s owner_stop_clean=True
+ok   outbox offline store + recovery flush x50  offline_depth=25->50 delivered=50 link=ble fifo=True duplicates=0 lost=0 depth_after=0 flush_s=0.003 (simulated sink, not a real radio)
+ok   silent --adaptive wiring  locked=300s at start, pickup -> active=30s within 0.2s (device-state.json simulated, no real device)
+
+SUMMARY PARTIAL: 19/19 checks ok, failed=[], elapsed=14.5s
+Unverified: real-device power draw, real NAT/carrier timeouts, Android/iOS battery+screen state wiring, real radio links.
+---
+Notes:
+- Bug found+fixed in deploy: pid_alive() treated a zombie child as alive
+  (kill(pid,0) succeeds), so the guard would never respawn a killed worker
+  whose parent had not reaped it. Now checks /proc/<pid>/stat state Z.
+- Product surface: ipin_deploy.py / ipin_heartbeat.py / test file contain
+  0 non-ASCII characters and no GUI imports (checked by script). CLI help
+  and output are English. (shell/deploy/README.md is a pre-existing
+  internal Chinese doc, not touched in this batch.)
+- Power numbers are arithmetic for stated scenarios + an assumed
+  0.5/1/2 J per heartbeat for scale. NOT real-device measurement.
+- Suggestions only (not done, outside scope): platform shells
+  (android/apk/linux) should write device-state.json from real
+  battery/screen APIs and pass nat_timeout_s for UDP transports;
+  core/gateway heartbeat senders should adopt the same interval policy
+  and reconnect_backoff_s cap instead of fixed timers.
+Status: PARTIAL. Unverified on real devices / real networks.

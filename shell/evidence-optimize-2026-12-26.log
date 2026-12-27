@@ -1,0 +1,107 @@
+IPIN 优化检查证据 2026-12-26 PARTIAL（不发布、不部署生产、生产共享池保持关、未动魅族24h/页书）
+口径（涂涂定，别弄复杂）：调用/数据/唯一接口集成基底原生C简单极小；基底只做
+身份协议/数据索引查询/能力分级判定/统一接口定义，执行适配 shell，超标砍回 shell。
+不破冻结协议与定版规则：帧型/备份格式/定级语义零改动，FREEZE.md 未改。
+
+== 砍了什么（待砍清单逐项） ==
+1 classify 关键词表 2402B：core/ipin_classify.{c,h} -> shell/common/。
+   core 只留 ipin_index 查询接口。linux/windows/wasm/midlayer 引用已改，
+   test_classify 32 项仍过。产品逻辑归 shell，协议不变。
+2 cap 参数白名单（约 cap 1/3）：判定不外移——定版规则「安全判定在基底 C
+   ipin_cap.c，shell 只执行或镜像」，移走白名单即破定版且 shell 漏镜像就能
+   越级。改为 core 内压缩实现，留 ipin_cap_args_ok 复核接口（decide 调用）：
+   never_pool 前缀规则去重、扩展名/灯参数改 NUL-blob 表、能力描述文本
+   （shell 展示数据）移 linux shell，core 能力表只剩 name+floor。
+   新旧逻辑等价实测：567 组 cap×args/pool 组合 diff=0。
+   ASan 抓到并修掉 blob 终止符越界读（末项后须显式 \0），test_cap 50/50。
+3 keys 备份文本约80行：export/import 移 shell/common/ipin_backup.{c,h}，
+   冻结文本格式（FREEZE 1.4）一字未改；core ipin_keys 只留证书/会话判定
+   225->118 行。备份->抹除->恢复同 ID 本地实测过（见下）。
+4 proto 旧 type6：冻结只能标弃用——枚举处加 DEPRECATED 注释（发送用
+   type25，type6 只解密兼容），发送端早已全切 type25（grep 实证
+   linux/mesh 只调 ipin_pack_encrypted2），解密兼容保留。
+顺带：删 linux shell 未用 cap_l3_enabled/未用变量；修 android/macos/wasm/
+bench/CI 构建清单漏 ipin_cap.c（此前链接必断）与 classify 新路径；
+tool 打包跨架构 strip 修复（见体积表）。
+
+== 体积对比（真测 stat，2026-12-26） ==
+linux ipin        146096 -> 137224  -8872  -6.1%  clang+lld LTO/ICF -Oz
+mesh ipin-mesh    104968 ->  88192 -16776 -16.0%  同上
+windows ipin.exe  189440 -> 189440      0   0%    PE 段对齐-bound；
+                  LTO 实测 190976 更大不用；-s strip 已加
+静态 musl         194192 -> 191056  -3136  -1.6%  zig musl -Oz LTO -s
+                  (shell/linux/ipin-static-opt)
+tool ipin-tool.pyz 1978094 -> 1267662 -710432 -35.9%
+  主因：跨架构 payload strip 此前全失败（host strip 读不了 riscv64/
+  aarch64/arm，zig objcopy 对 riscv64 报错），riscv64 载荷带 debug_info
+  2167512B 原样进包；改 llvm-objcopy --strip-all -> 113448B，
+  aarch64 1346784->114184B；mini .o 只 strip-debug（符号保留可链接，
+  fe-riscv32.o 329656->81824B 实测符号在）。opt 版 pyz 1248089B。
+  注：android/macos payload 比旧包大（185232/171560B），因定版 cap+
+  backup 是旧 opt 包之后加的功能，非优化回退；APK payload 未重打。
+wasm ipin.wasm     62465 ->  62465      0        classify 移动不改变链接
+拒绝项：-z norelro 只 -200B 且弱 RELRO，不用；ge 预计算表运行时生成
+  是最大剩余杠杆但动密码学速度/风险，未做。
+
+== 基底构成/复杂度（-Oz 目标文件 text，同法复算） ==
+core text 88024 -> 82996B (-5028)：classify -2402、backup -2358
+  (ipin_keys 4132->1774)、cap -268 (3116->2848，data 256->112)。
+core ipin_*.c 1625 -> 1231 行（proto603/store213/cap210/keys118/
+  core62/index25）；shell/common classify103+backup115 行。
+构成（改后）：密码学 vendored 约65k（ge37207/fe9592/sc8980/sha512 3032/
+  verify996/key_exchange901/add_scalar584/sign448/keypair244/seed195，
+  占 core text 约79%，是基底体积主因）；身份协议 ipin_core1013+
+  ipin_proto10245+ipin_keys1774；数据索引查询 ipin_store4268+
+  ipin_index669；能力分级 ipin_cap2848；统一接口定义=proto 帧型1..29+
+  cap 表，无独立接口模块。纯计算无 OS 调用，执行适配全在 shell。
+
+== 速度/内存（同 harness 改前/改后各两轮，本地隔离 HQ+node） ==
+CLI status 调用 median：改前 2.85/3.01ms -> 改后 2.88/2.86ms（n=15，
+  含进程启动；任务基线 2.6ms 同量级，噪声内无回归）
+CLI classify median 1.06/1.18 -> 1.18/1.18ms；id 1.14/1.24 -> 1.39/1.11ms
+RSS HQ 5144/5296 -> 5276/5248kB；node 1940/2088 -> 2076/2116kB（噪声内）
+结论：体积降，速度/内存未测出回归；不报虚假提升。
+
+== 安全复查（越级/伪造/共享池/抹除/恢复） ==
+越级：test_cap 50/50（地板/只能升不能降/L3默认关/确认+白名单/参数
+  白名单/池永不/限速窗/重放/开关伪造重放降级拒）；隔离真机 L3 默认关拒、
+  伪造开关 verdict10（见下）。
+伪造：test_attack 58/58（别名ID/type0/篡改/换sender/信封重放/错收件人/
+  issuer钉住/过期伪造cert/备份头重复NUL/重名影子/超长查询等）；
+  test_aead 43项+RESULT（type25 AEAD/重放/小阶/S+L 拒，旧 type6 解密兼容）。
+共享池：生产池全程未开未动；test_public 26/26（池关时公开搜空、
+  双库隔离）；test_capability 池无确认拒/确认开/永不池/撤销立即拒。
+抹除/恢复：本地隔离实测——wipe 敲错确认中止且种子保留；双确认后
+  wiped seed exists=0；restore 备份同 ID。备份格式未改，旧备份可读
+  （test_keys/test_attack 备份往返+攻击用例过）。
+全 core 测试 ASan+UBSan（fno-sanitize-recover）：test_core/test_proto/
+  test_keys 52/test_classify 32/test_aead/test_attack 58/test_cap 50 全 rc=0。
+
+== 六套+cap 回归（改后二进制） ==
+1 core/test_cap 50/50
+2 shell/gateway/test_capability FAILURES none
+3 shell/gateway/test_gateway RESULT 50/50
+4 shell/gateway/test_public dual database 26/26
+5 shell/mesh/test_mesh FAILURES=0
+6 shell/midlayer/test_midlayer RESULT 35/35
+补充：test_midlayer_frame checks=30 failed=0；wasm node test 全过；
+tool pyz --help rc=0。
+
+== 电脑+服务器隔离真机（测后全清理） ==
+拓扑：阿里云隔离 HQ 18491（新静态 musl 二进制）+ 服务器节点 opt-server
++ 电脑 Windows 节点 opt-pc（新 ipin.exe，E:\yaoyao-work\ipin-opt-iso，
+计划任务启动）；临时 UFW 只放电脑 Tailscale IP 100.x.x.x->18491。
+生产 HQ 8093 pid3466759 与电脑生产节点（hq.example.com:8093）全程未动。
+实测：两节点注册/上报/能力声明；status 二级免反复验证——服务器节点
+  13/6/7/7/6ms median7ms，电脑节点 45/84/41/38/39ms median41ms
+  （基线 服务器HTTP8.8ms/电脑41ms 同量级）；opt-pc 三级 light.sim
+  默认关拒；陌生人伪造 switch l3-on 拒 verdict10；search 命中电脑
+  节点条目 hits=1 nodes=2。服务器 RSS：隔离 HQ 3320kB、节点 280kB
+  （生产 HQ 3456kB 未动）。
+清理：电脑隔离进程/计划任务/目录删净（生产节点仍在）；服务器隔离
+  进程/目录/UFW 规则删净，18491 关闭，8093 仍 LISTEN pid 不变。
+
+== 未验证/PARTIAL ==
+未发布、未部署生产（生产仍旧二进制）、生产共享池未开；APK 未重打
+（包内 android 原生为旧版）；macOS/iOS/ESP32 真机未验（交叉编译+格式验）；
+Windows 体积未降（PE 对齐）；普通人验证未做。PARTIAL，不写 PASS。

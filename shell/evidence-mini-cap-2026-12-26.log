@@ -1,0 +1,19 @@
+IPIN mini capability serving evidence 2026-12-26 PARTIAL
+test: python3 shell/mini/test_mini_cap.py (isolated HQ+mini+CLI, loopback)
+ok   mini registered+reported+CAP_DECLARE ok 
+ok   level-2 search finds mini report 
+ok   level-2 status call ok 
+ok   stranger (unapproved) refused 
+ok   HQ-approved but not mini-approved refused by mini 
+ok   level-3 non-owner proof refused 
+ok   level-3 owner without confirm refused 
+ok   level-3 owner-confirmed light.sim ok (simulated) 
+ok   level-2 status reflects L3 change 
+ok   replay call_id refused 
+ok   shared-pool confirm=2 refused (pool off) 
+mini cap: 11/11
+core test_cap: 92/92 (rebuilt+run)
+build-verify: hosted x86_64/aarch64/riscv64/armhf musl + macos arm64/x86_64 link ok; windows-gnu/riscv32/arm/thumb freestanding compile-only ok; xtensa unsupported by zig
+size x86_64 musl stripped: 127584 -> 148032 (+20448, +16%)
+source ipin_mini.c 2821 -> 11955, ipin_mini.h 1854 -> 5312; sizeof(ipin_mini)=5192 fixed, no malloc
+unverified: ESP32 real device, esp-idf build, remote CAP_SWITCH, real actuator (light.sim simulated), replay persistence across restart, tool pyz repack

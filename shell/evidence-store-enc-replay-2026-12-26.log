@@ -1,0 +1,125 @@
+IPIN fix A: HQ store encryption at rest + persistent anti-replay (2026-12-26, PARTIAL, isolated only, production untouched)
+date: 2026-12-26T07:04:48Z
+
+== E2E shell/test_store_enc_replay.py ==
+ok   build linux shell 
+ok   legacy node report outbox: 2 report entries, 2 pending in /tmp/ipin-fixA-4djzyo_3/node/outbox
+caps: store,report;dev2:os=linux,arch=x86_64,bat=0,wifi=0,bt=?,gps=?,mic=?,cam=0,sens=?
+hq: ok registered
+hq: ok reported eid=0776d2833cce04b0b9eadb842f126b8e +1 dedup=0 total=1
+hq: ok reported eid=a395a004eb43fae8883d6187a72d6b61 +1 dedup=0 total=2
+outbox: flushed 2 entries, pending 0
+hq: ok caps act1:code.list=1,status=2,files.list=2,code.read=2,light.sim=3,code.run=3,code.write=3
+hq: ok alive st2 [st2:unknown]
+
+ok   legacy search hits hits=1 nodes=1 entries=2 role=mid index=mid join=approved
+[node] note.txt: PRIVATE-MARKER-fixA-20261226 diary  (score 1)
+
+ok   legacy HQ warns plaintext 
+ok   baseline store.txt has marker (plaintext) 
+ok   store-migrate rc0 backup: /tmp/ipin-fixA-4djzyo_3/hq/store.txt.bak-20261226-070458 (459 bytes, PLAINTEXT - delete after verifying)
+migrated: store.enc 515 bytes sealed+verified, store.txt removed, backup kept at /tmp/ipin-fixA-4djzyo_3/hq/store.txt.bak-20261226-070458
+note: gateway/midlayer plaintext readers cannot read store.enc yet; do not migrate production until they read via HQ frames or gain sealed-store support
+
+ok   migration backup kept ['store.txt.bak-20261226-070458']
+ok   store.txt removed after migrate 
+ok   store.enc magic 
+ok   store.enc has no plaintext marker 
+ok   store.enc has no seed bytes 
+ok   store.enc mode 0600 0o600
+ok   store-status readable encrypted owner ipin15zgfmjrvltgt6cto32p6nolqozxe5mz6ptwssehrvaqi33vbqfrq home=/tmp/ipin-fixA-4djzyo_3/hq
+store.enc present 515 bytes mode=600 (encrypted, authoritative)
+store.txt absent
+store: encrypted store.enc loaded nodes=1 entries=2
+store readable: nodes=1 entries=2 encrypted_mode=1
+
+ok   re-migrate is no-op rc0 already encrypted: store.enc exists, nothing done
+
+ok   encrypted restart: search old marker hits hits=1 nodes=1 entries=2 role=mid index=mid join=approved
+[node] note.txt: PRIVATE-MARKER-fixA-20261226 diary  (score 1)
+
+ok   encrypted HQ node report outbox: 3 report entries, 3 pending in /tmp/ipin-fixA-4djzyo_3/node/outbox
+caps: store,report;dev2:os=linux,arch=x86_64,bat=0,wifi=0,bt=?,gps=?,mic=?,cam=0,sens=?
+hq: ok registered
+hq: ok reported eid=0776d2833cce04b0b9eadb842f126b8e +0 dedup=1 total=2
+hq: ok reported eid=5ddd23d2ac94e7259fc9d5d9eb32f414 +1 dedup=0 total=3
+hq: ok reported eid=a395a004eb43fae8883d6187a72d6b61 +0 dedup=1 total=3
+outbox: flushed 3 entries, pending 0
+hq: ok caps act1:code.list=1,status=2,files.list=2,code.read=2,light.sim=3,code.run=3,code.write=3
+hq: ok alive st2 [st2:unknown]
+
+ok   HQ log says encrypted store loaded 
+ok   after writes: no marker1/marker2 plaintext on disk 
+ok   after writes: no store.txt recreated 
+ok   wrong seed store-status rc2 owner ipin1a73etqxtylozyo3stu5q7ksxy2zujuctr7gagnnjtyp3bihljwuq home=/tmp/ipin-fixA-4djzyo_3/wronghq
+store.enc present 623 bytes mode=600 (encrypted, authoritative)
+store.txt absent
+store.enc decrypt failed (wrong owner seed or tampered): refusing to start, file untouched
+store: UNREADABLE with this seed
+
+ok   wrong seed HQ refuses to start rc2 store.enc decrypt failed (wrong owner seed or tampered): refusing to start, file untouched
+
+ok   wrong seed: store.enc untouched 
+ok   tampered store.enc rc2 owner ipin15zgfmjrvltgt6cto32p6nolqozxe5mz6ptwssehrvaqi33vbqfrq home=/tmp/ipin-fixA-4djzyo_3/tamphq
+store.enc present 623 bytes mode=600 (encrypted, authoritative)
+store.txt absent
+store.enc decrypt failed (wrong owner seed or tampered): refusing to start, file untouched
+store: UNREADABLE with this seed
+
+ok   store-rollback rc0 backup: /tmp/ipin-fixA-4djzyo_3/hq/store.enc.bak-20261226-070458 (623 bytes, sealed)
+rolled back: store.txt 567 bytes restored, store.enc removed, sealed backup kept at /tmp/ipin-fixA-4djzyo_3/hq/store.enc.bak-20261226-070458
+
+ok   rollback restores plaintext store.txt with markers 
+ok   rollback removes store.enc, keeps sealed backup 
+ok   after rollback HQ search hits hits=1 nodes=1 entries=3 role=mid index=mid join=approved
+[node] note2.txt: PRIVATE-MARKER2-fixA-20261226 second  (score 1)
+
+ok   migrate again after rollback rc0 backup: /tmp/ipin-fixA-4djzyo_3/hq/store.txt.bak-20261226-070458 (567 bytes, PLAINTEXT - delete after verifying)
+migrated: store.enc 623 bytes sealed+verified, store.txt removed, backup kept at /tmp/ipin-fixA-4djzyo_3/hq/store.txt.bak-20261226-070458
+note: gateway/midlayer plaintext readers cannot read store.enc yet; do not migrate production until they read via HQ frames or gain sealed-store support
+
+ok   re-migrated store.enc has no marker 
+ok   captured signed relay frame bytes=410
+ok   first delivery decrypts rc0 enc-listening as recipient ipin1b4nlobldls65a4tnjr3m4j552pnjyxikwc75dkhrixotn5f4vg2a via 127.0.0.1:38285 for 8s
+hq: ok registered
+ENC from=ipin1zmnspqbjdunt2grkonl2cgupkc532glgengswgz7g2d3s3jmct2q verified=1 inner_type=2 text=replay-probe-fixA
+
+ok   replay state persisted 0600 
+ok   replay after restart rejected rc2 enc-listening as recipient ipin1b4nlobldls65a4tnjr3m4j552pnjyxikwc75dkhrixotn5f4vg2a via 127.0.0.1:38285 for 8s
+hq: ok registered
+ENC REJECT tampered/not-for-me relay_from=ipin1zmnspqbjdunt2grkonl2cgupkc532glgengswgz7g2d3s3jmct2q
+
+ok   corrupt replay state fails closed rc2 replay-enc.state corrupt: refusing to run with an empty guard (fail closed)
+
+HQ log tail: store: encrypted store.enc loaded nodes=1 entries=3
+ipin hq ipin15zgfmjrvltgt6cto32p6nolqozxe5mz6ptwssehrvaqi33vbqfrq role=mid listening 38285 nodes=1 entries=3 backup=-
+discovery udp listening 4712
+discovery udp listening 38286
+punch rendezvous udp listening 38287
+relay ipin1zmnspqbjdunt2grkonl2cgupkc532glgengswgz7g2d3s3jmct2q -> ipin1b4nlobldls65a4tnjr3m4j552pnjyxikwc75dkhrixotn5f4vg2a queued (target offline)
+register recipient ipin1b4nlobldls65a4tnjr3m4j552pnjyxikwc75dkhrixotn5f4vg2a
+relay queued delivered to recipient
+relay ipin1zmnspqbjdunt2grkonl2cgupkc532glgengswgz7g2d3s3jmct2q -> ipin1b4nlobldls65a4tnjr3m4j552pnjyxikwc75dkhrixotn5f4vg2a queued (target offline)
+register recipient ipin1b4nlobldls65a4tnjr3m4j552pnjyxikwc75dkhrixotn5f4vg2a
+relay queued delivered to recipient
+
+RESULT: 34/34 ok, failures=[]
+tmp kept for inspection: /tmp/ipin-fixA-4djzyo_3
+e2e_rc=0
+
+== core regression (gcc -O2, all core srcs) ==
+test_core rc=0
+test_attack rc=0
+test_cap rc=0
+test_join rc=0
+test_keys rc=0
+test_aead rc=0
+test_proto rc=0
+test_classify rc=0
+test_attack: 58/58 ok
+cap policy: 54/54 ok
+join approval: 63/63 ok
+keys ok lines: 48
+
+== mesh regression (binary built to /tmp, test copy BIN patched) ==
+test_mesh FAILURES=0 (see run 2026-12-26, relay_count=17)

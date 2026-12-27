@@ -1,0 +1,388 @@
+IPIN production deploy: overflow/fs/store.enc batch (2026-12-26 15:33-15:41 CST, PARTIAL, not published, no GitHub push)
+Scope: Aliyun HQ + gateway only. Meizu node/APK untouched (only HQ restart gaps
+15:38:50 + UMask restart ~15:39, node auto re-registered/heartbeat, see phase3);
+Yeshu untouched; shared pool stays OFF.
+Local verified before deploy: shell/linux/ipin-hq-static 236272B sha256
+7185cd6f3007c96fe05716a031d7d8e7caba92f81644a585cad5e0f817fec1dc;
+shell/gateway/ipin_gateway.py 129952B sha256 7b49bbbc56ea09c9db5ce67fc48dbb7ac57ea0f7a7df1071ab6f40352fef63d4;
+ipin_ranker.py 22138B 5c8df6e209c83ee473d32e13ceea753a1acdb741f795ad4c9a354682d030fc3e;
+ipin_collect.py 11747B a2ff02bb0e37f0ee115c158156eaf47f7ccac53dbcc51d16290bbc60fc85b30b.
+Baseline matched task: prod HQ 201072B 123d1dd5..., gateway 102478B 22b16e5d...,
+nodes18 entries56, store.txt 644 home755 seed600, no store.enc/public.db,
+gateway unit --store store.txt --collect collect.db, HQ IPIN_HOME=/opt/ipin/home hq 8093.
+NOTE collect_reports baseline was 2 (survival/android rows id3,4), not 0:
+test row id5 deleted after, restored to 2; real rows NOT deleted to force zero.
+store.enc MIGRATED in production (rehearsal passed first, isolated netns).
+Rollback: /opt/ipin/backup-20261226-153729-pre-overflow-fs (0700) holds old ipin,
+gateway ipin_gateway.py+ipin_collect.py (ipin_ranker.py absent pre-deploy, noted),
+collect.db, home store.txt/seen.txt/join.state/name (seed NOT copied), 3 units,
+nginx-sha256.txt. Manual rollback: stop ipin-gateway/ipin-collect/ipin-hq;
+cp backup/ipin /opt/ipin/ipin; cp backup/gateway/ipin_gateway.py ipin_collect.py
+/opt/ipin/gateway/; rm /opt/ipin/gateway/ipin_ranker.py;
+cp backup/units/*.service /etc/systemd/system/; rm /opt/ipin/home/store.enc;
+restore store.txt from backup/home (or first run new ipin store-rollback to unseal
+current store.enc); chmod 755 home 644 store/seen/join; daemon-reload;
+start ipin-hq ipin-gateway ipin-collect. Deploy script had this auto-rollback
+on health failure; not triggered (health ok try2).
+Extra unit change: ipin-hq.service UMask=0077 added, because HQ join_save()
+rewrites join.state 0644 on every start; with UMask join.state stays 0600
+(verified after restart). ipin.pid remains 0644 inside home 0700.
+Migrate plaintext backup store.txt.bak-20261226-153850 deleted after health ok
+(sha256 in phase2 output); pre-existing store.txt.bak-20261225 and
+store.txt.bak-20261226-pre-type14 kept, chmod 0600 (still plaintext, inside home 0700).
+RISKS / PARTIAL:
+- Gateway write path regression by design of enc migration: gateway has no --hq,
+  so POST /entries write/delete now refuse 503 "encrypted store: writes must go
+  through --hq signed frames" (probed, no entry added). Reads/search/devices/WS/
+  collect work. Fix needs gateway native identity + join approval as 19th node
+  (not in this scope, would change nodes/join counts) or another frame-read/write design.
+- Gateway process now reads HQ owner seed via --store-seed /opt/ipin/home/seed
+  (0600, root): full-identity material in gateway memory; no frame-based
+  full-store read exists yet. Midlayer/other plaintext store readers still
+  cannot read store.enc (HQ migrate note).
+- health write_path still reports "store-file-legacy" even on store.enc.
+- Ordinary-person verification, long-run survival after restart (incl. Meizu 24h
+  segment), other nodes on old builds: not verified here. PARTIAL, no PASS for whole.
+
+== phase1 backup + isolated store.enc rehearsal ==
+TS=20261226-153729
+STAGE=/opt/ipin/staging-overflow-fs-20261226-153729
+BACKUP=/opt/ipin/backup-20261226-153729-pre-overflow-fs
+REH=/opt/ipin/rehearsal-overflow-fs-20261226-153729
+== staging hashes ==
+7185cd6f3007c96fe05716a031d7d8e7caba92f81644a585cad5e0f817fec1dc  /opt/ipin/staging-overflow-fs-20261226-153729/ipin
+7b49bbbc56ea09c9db5ce67fc48dbb7ac57ea0f7a7df1071ab6f40352fef63d4  /opt/ipin/staging-overflow-fs-20261226-153729/ipin_gateway.py
+5c8df6e209c83ee473d32e13ceea753a1acdb741f795ad4c9a354682d030fc3e  /opt/ipin/staging-overflow-fs-20261226-153729/ipin_ranker.py
+a2ff02bb0e37f0ee115c158156eaf47f7ccac53dbcc51d16290bbc60fc85b30b  /opt/ipin/staging-overflow-fs-20261226-153729/ipin_collect.py
+/opt/ipin/staging-overflow-fs-20261226-153729/ipin 236272 700
+/opt/ipin/staging-overflow-fs-20261226-153729/ipin_collect.py 11747 600
+/opt/ipin/staging-overflow-fs-20261226-153729/ipin_gateway.py 129952 600
+/opt/ipin/staging-overflow-fs-20261226-153729/ipin_ranker.py 22138 600
+/opt/ipin/staging-overflow-fs-20261226-153729/rehearsal.py 5464 600
+== baseline ==
+active
+active
+active
+active
+{"status": "ok", "level": 2, "owner": false, "nodes": 18, "entries": 56, "store": "/opt/ipin/home/store.txt", "write_path": "store-file-legacy", "ranker_default": "auto", "public_pool": {"enabled": false, "entries": 0, "devices": 0, "marked_titles": 0, "caps_shared": false, "level": 2, "token_required": false, "database": "public.db (separate copy)", "private_access": false, "legacy_marks_ignored": false}, "collect_reports": 2, "rankers": {}}
+store nodes 18 entries 56
+join lines 18 approved 18 pending 0
+collect rows [(3, 1798268409, 'survival', 1, 'android', 'arm64-v8a'), (4, 1798268496, 'survival', 1, 'android', 'arm64-v8a')]
+/opt/ipin/ipin 201072 755
+/opt/ipin/home 4096 755
+/opt/ipin/home/store.txt 10415 644
+/opt/ipin/home/seen.txt 957 644
+/opt/ipin/home/join.state 1892 644
+/opt/ipin/home/seed 32 600
+/opt/ipin/gateway/ipin_gateway.py 102478 750
+/opt/ipin/gateway/ipin_collect.py 11747 640
+ls: cannot access '/opt/ipin/home/store.enc': No such file or directory
+ls: cannot access '/opt/ipin/home/public.db': No such file or directory
+ls: cannot access '/opt/ipin/gateway/public.db': No such file or directory
+https://yaoyaoai.top/ code=200 bytes=14434
+https://web.yaoyaoai.top/ code=200 bytes=2654
+https://ipin.yaoyaoai.top/health code=200 bytes=40
+== backup ==
+700 4096 /opt/ipin/backup-20261226-153729-pre-overflow-fs
+700 4096 /opt/ipin/backup-20261226-153729-pre-overflow-fs/gateway
+600 20480 /opt/ipin/backup-20261226-153729-pre-overflow-fs/gateway/collect.db
+600 11747 /opt/ipin/backup-20261226-153729-pre-overflow-fs/gateway/ipin_collect.py
+600 102478 /opt/ipin/backup-20261226-153729-pre-overflow-fs/gateway/ipin_gateway.py
+600 52 /opt/ipin/backup-20261226-153729-pre-overflow-fs/gateway/ipin_ranker.py.ABSENT
+700 4096 /opt/ipin/backup-20261226-153729-pre-overflow-fs/home
+600 1892 /opt/ipin/backup-20261226-153729-pre-overflow-fs/home/join.state
+600 10 /opt/ipin/backup-20261226-153729-pre-overflow-fs/home/name
+600 957 /opt/ipin/backup-20261226-153729-pre-overflow-fs/home/seen.txt
+600 10415 /opt/ipin/backup-20261226-153729-pre-overflow-fs/home/store.txt
+700 201072 /opt/ipin/backup-20261226-153729-pre-overflow-fs/ipin
+600 1470 /opt/ipin/backup-20261226-153729-pre-overflow-fs/nginx-sha256.txt
+700 4096 /opt/ipin/backup-20261226-153729-pre-overflow-fs/units
+600 463 /opt/ipin/backup-20261226-153729-pre-overflow-fs/units/ipin-collect.service
+600 505 /opt/ipin/backup-20261226-153729-pre-overflow-fs/units/ipin-gateway.service
+600 257 /opt/ipin/backup-20261226-153729-pre-overflow-fs/units/ipin-hq.service
+123d1dd57fd6ab070a84817e6d09a048b51dea0c7a60258d1509eee1457f2139  /opt/ipin/backup-20261226-153729-pre-overflow-fs/ipin
+22b16e5da31f10ab65096ef78a26c143aaa752a10cae794cd5521b71b59998e7  /opt/ipin/backup-20261226-153729-pre-overflow-fs/gateway/ipin_gateway.py
+a2ff02bb0e37f0ee115c158156eaf47f7ccac53dbcc51d16290bbc60fc85b30b  /opt/ipin/backup-20261226-153729-pre-overflow-fs/gateway/ipin_collect.py
+== rehearsal ==
+rehearsal netns=unshare
+reh_before nodes=18 entries=56 join_lines=18 approved=18 pending=0
+store-migrate rc 0
+backup: /opt/ipin/rehearsal-overflow-fs-20261226-153729/home/store.txt.bak-20261226-153729 (10415 bytes, PLAINTEXT - delete after verifying)
+migrated: store.enc 10471 bytes sealed+verified, store.txt removed, backup kept at /opt/ipin/rehearsal-overflow-fs-20261226-153729/home/store.txt.bak-20261226-153729
+note: gateway/midlayer plaintext readers cannot read store.enc yet; do not migrate production until they read via HQ frames or gain sealed-store support
+store.enc bytes 10471 mode 0o600
+store-status rc 0
+owner ipin15h7yijyuapews7fense5kxpnx3vng7ou33lpi3e2dkwm2ius2ykq home=/opt/ipin/rehearsal-overflow-fs-20261226-153729/home
+store.enc present 10471 bytes mode=600 (encrypted, authoritative)
+store.txt absent
+store: encrypted store.enc loaded nodes=18 entries=56
+store readable: nodes=18 entries=56 encrypted_mode=1
+reh_health code 200 nodes 18 entries 56 store_encrypted True write_path store-file-legacy public_pool_enabled False
+reh_devices_owner code 200 count 18
+reh_search_owner code 200 hits 1 total 1
+reh_wrong_seed_gateway_devices code 503 body_has_marker False err_snippet {"error": "/opt/ipin/rehearsal-overflow-fs-20261226-153729/home/store.enc: store.enc decrypt failed (wrong owner seed or tampered file); file untouched, refusin
+reh_wrong_seed_hq_store_status rc 2 store: UNREADABLE with this seed
+REHEARSAL_OK
+rehearsal_rc=0
+rehearsal_dir_deleted=yes
+prod_health_after_rehearsal:
+{"status": "ok", "level": 2, "owner": false, "nodes": 18, "entries": 56, "store": "/opt/ipin/home/store.txt", "write_path": "store-file-legacy", "ranker_default": "auto", "public_pool": {"enabled": false, "entries": 0, "devices": 0, "marked_titles": 0, "caps_shared": false, "level": 2, "token_required": false, "database": "public.db (separate copy)", "private_access": false, "legacy_marks_ignored": false}, "collect_reports": 2, "rankers": {}}
+
+== phase2 production deploy ==
+deploy TS=20261226-153729 STAGE=/opt/ipin/staging-overflow-fs-20261226-153729 BACKUP=/opt/ipin/backup-20261226-153729-pre-overflow-fs
+hqlog_offset=2384180
+== stop ==
+inactive
+inactive
+inactive
+pre_stop_counts nodes=18 entries=56
+== install code ==
+7185cd6f3007c96fe05716a031d7d8e7caba92f81644a585cad5e0f817fec1dc  /opt/ipin/ipin
+7b49bbbc56ea09c9db5ce67fc48dbb7ac57ea0f7a7df1071ab6f40352fef63d4  /opt/ipin/gateway/ipin_gateway.py
+5c8df6e209c83ee473d32e13ceea753a1acdb741f795ad4c9a354682d030fc3e  /opt/ipin/gateway/ipin_ranker.py
+a2ff02bb0e37f0ee115c158156eaf47f7ccac53dbcc51d16290bbc60fc85b30b  /opt/ipin/gateway/ipin_collect.py
+== migrate store.enc (prod) ==
+backup: /opt/ipin/home/store.txt.bak-20261226-153850 (10415 bytes, PLAINTEXT - delete after verifying)
+migrated: store.enc 10471 bytes sealed+verified, store.txt removed, backup kept at /opt/ipin/home/store.txt.bak-20261226-153850
+note: gateway/midlayer plaintext readers cannot read store.enc yet; do not migrate production until they read via HQ frames or gain sealed-store support
+store-migrate rc=0
+owner ipin15h7yijyuapews7fense5kxpnx3vng7ou33lpi3e2dkwm2ius2ykq home=/opt/ipin/home
+store.enc present 10471 bytes mode=600 (encrypted, authoritative)
+store.txt absent
+store: encrypted store.enc loaded nodes=18 entries=56
+store readable: nodes=18 entries=56 encrypted_mode=1
+== perms + unit ==
+ExecStart=/usr/bin/python3 /opt/ipin/gateway/ipin_gateway.py serve --host 127.0.0.1 --port 8443 --store /opt/ipin/home/store.enc --store-seed /opt/ipin/home/seed --tokens /opt/ipin/gateway/tokens.json --collect /opt/ipin/gateway/collect.db
+== start ==
+restart_time 2026-12-26 15:38:50 CST
+health_try1 
+health_try2 {"status": "ok", "level": 2, "owner": false, "nodes": 18, "entries": 56, "store": "/opt/ipin/home/store.enc", "write_path": "store-file-legacy", "store_encrypted": true, "tfidf_index": null, "ranker_default": "auto", "public_pool": {"enabled": false, "entries": 0, "devices": 0, "marked_titles": 0, "caps_shared": false, "level": 2, "token_required": false, "database": "public.db (separate copy)", "private_access": false, "legacy_marks_ignored": false}, "collect_reports": 2, "rankers": {"rule": {"available": true}, "tfidf": {"available": true}, "onnx": {"available": false, "why": "no --embed-model / $IPIN_EMBED_MODEL configured"}, "http": {"available": false, "why": "IPIN_EMBED_API_BASE/KEY/MODEL not configured (no key = not used, never faked)"}}}
+active
+active
+active
+active
+keep preexisting /opt/ipin/home/store.txt.bak-20261225 1511 600
+delete migrate plaintext backup /opt/ipin/home/store.txt.bak-20261226-153850 10415 600 sha256=295fcc6a11ebedb94f6a5f4649109f5d6866be894a455ed770223e2f2269d4af
+keep preexisting /opt/ipin/home/store.txt.bak-20261226-pre-type14 6868 600
+total 56
+drwx------  2 root root  4096 Dec 26 15:38 .
+drwxr-xr-x 11 root root  4096 Dec 26 15:38 ..
+-rw-------  1 root root   681 Dec 26 15:38 fs.state
+-rw-------  1 root root     0 Dec 26 15:38 fs.state.lock
+-rw-r--r--  1 root root     8 Dec 26 15:38 ipin.pid
+-rw-r--r--  1 root root  1892 Dec 26 15:38 join.state
+-rw-------  1 root root    10 Dec 25 20:52 name
+-rw-------  1 root root    32 Dec 25 20:52 seed
+-rw-------  1 root root   957 Dec 26 14:54 seen.txt
+-rw-------  1 root root 10471 Dec 26 15:38 store.enc
+-rw-------  1 root root  1511 Dec 25 21:25 store.txt.bak-20261225
+-rw-------  1 root root  6868 Dec 26 02:12 store.txt.bak-20261226-pre-type14
+/opt/ipin/home 4096 700
+/opt/ipin/home/store.enc 10471 600
+/opt/ipin/home/seen.txt 957 600
+/opt/ipin/home/join.state 1892 644
+/opt/ipin/home/seed 32 600
+DEPLOY_OK pre_nodes=18 pre_entries=56
+
+== UMask fix + HQ restart ==
+# /etc/systemd/system/ipin-hq.service
+[Unit]
+Description=IPIN HQ
+After=network.target
+[Service]
+UMask=0077
+Environment=IPIN_HOME=/opt/ipin/home
+ExecStart=/opt/ipin/ipin hq 8093
+Restart=always
+StandardOutput=append:/opt/ipin/hq.log
+StandardError=append:/opt/ipin/hq.log
+[Install]
+WantedBy=multi-user.target
+# Warning: ipin-hq.service changed on disk, the version systemd has loaded is outdated.
+# This output shows the current version of the unit's original fragment and drop-in files.
+# If fragments or drop-ins were added or removed, they are not properly reflected in this output.
+# Run 'systemctl daemon-reload' to reload units.
+active
+active
+active
+active
+/opt/ipin/home 4096 700
+/opt/ipin/home/store.enc 10471 600
+/opt/ipin/home/seen.txt 957 600
+/opt/ipin/home/join.state 1892 600
+/opt/ipin/home/seed 32 600
+/opt/ipin/home/ipin.pid 8 644
+{"status": "ok", "level": 2, "owner": false, "nodes": 18, "entries": 56, "store": "/opt/ipin/home/store.enc", "write_path": "store-file-legacy", "store_encrypted": true, "tfidf_index": null, "ranker_default": "auto", "public_pool": {"enabled": false, "entries": 0, "devices": 0, "marked_titles": 0, "caps_shared": false, "level": 2, "token_required": false, "database": "public.db (separate copy)", "private_access": false, "legacy_marks_ignored": false}, "collect_reports": 2, "rankers": {"rule": {"available": true}, "tfidf": {"available": true}, "onnx": {"available": false, "why": "no --embed-model / $IPIN_EMBED_MODEL configured"}, "http": {"available": false, "why": "IPIN_EMBED_API_BASE/KEY/MODEL not configured (no key = not used, never faked)"}}}
+
+== phase3 verification (after ~75s node recovery) ==
+== services/hashes/perms ==
+active
+active
+active
+active
+7185cd6f3007c96fe05716a031d7d8e7caba92f81644a585cad5e0f817fec1dc  /opt/ipin/ipin
+7b49bbbc56ea09c9db5ce67fc48dbb7ac57ea0f7a7df1071ab6f40352fef63d4  /opt/ipin/gateway/ipin_gateway.py
+5c8df6e209c83ee473d32e13ceea753a1acdb741f795ad4c9a354682d030fc3e  /opt/ipin/gateway/ipin_ranker.py
+a2ff02bb0e37f0ee115c158156eaf47f7ccac53dbcc51d16290bbc60fc85b30b  /opt/ipin/gateway/ipin_collect.py
+/opt/ipin/ipin 236272 755
+/opt/ipin/home 4096 700
+/opt/ipin/home/store.enc 10471 600
+/opt/ipin/home/seen.txt 957 600
+/opt/ipin/home/join.state 1892 600
+/opt/ipin/home/seed 32 600
+/opt/ipin/gateway/ipin_gateway.py 129952 750
+/opt/ipin/gateway/ipin_ranker.py 22138 640
+/opt/ipin/gateway/ipin_collect.py 11747 640
+total 56
+drwx------  2 root root  4096 Dec 26 15:40 .
+drwxr-xr-x 11 root root  4096 Dec 26 15:38 ..
+-rw-------  1 root root   681 Dec 26 15:38 fs.state
+-rw-------  1 root root     0 Dec 26 15:38 fs.state.lock
+-rw-r--r--  1 root root     8 Dec 26 15:39 ipin.pid
+-rw-------  1 root root  1892 Dec 26 15:39 join.state
+-rw-------  1 root root    10 Dec 25 20:52 name
+-rw-------  1 root root    32 Dec 25 20:52 seed
+-rw-------  1 root root   957 Dec 26 14:54 seen.txt
+-rw-------  1 root root 10471 Dec 26 15:40 store.enc
+-rw-------  1 root root  1511 Dec 25 21:25 store.txt.bak-20261225
+-rw-------  1 root root  6868 Dec 26 02:12 store.txt.bak-20261226-pre-type14
+store.txt exists False public.db home False public.db gw False tfidf beside enc False
+join lines 18 approved 18 pending 0
+owner ipin15h7yijyuapews7fense5kxpnx3vng7ou33lpi3e2dkwm2ius2ykq home=/opt/ipin/home
+store.enc present 10471 bytes mode=600 (encrypted, authoritative)
+store.txt absent
+store: encrypted store.enc loaded nodes=18 entries=56
+store readable: nodes=18 entries=56 encrypted_mode=1
+== hq.log since restart ==
+log_lines_since 67 register_lines 7 heartbeat_lines 15 distinct_heartbeat_ids 4
+REG register azure-jp ipin12bilwzfv7zccyu2gtrqrjyxs22zclqksesz4lihrdt6lskyb2kya
+REG register TUCAIYAO-pc ipin1b5s235uhb2ytzk3dwjaoxycpk7x7wzgtlu5e6khlm3txvojb7zqa
+REG register matepad-air ipin1fmmnxszy27vovtua3r7nii3xczjqak3xnk73bqjl3kyhfewf6afa
+REG register azure-jp ipin12bilwzfv7zccyu2gtrqrjyxs22zclqksesz4lihrdt6lskyb2kya
+REG register meizu-meizu-20-apk ipin16dukj445udrnhbruu6dm3idzytgknc4zir7nyqblqbiimtd2hnba
+REG register TUCAIYAO-pc ipin1b5s235uhb2ytzk3dwjaoxycpk7x7wzgtlu5e6khlm3txvojb7zqa
+REG register matepad-air ipin1fmmnxszy27vovtua3r7nii3xczjqak3xnk73bqjl3kyhfewf6afa
+deny_lines 0
+== stranger search (fresh identity, localhost HQ) ==
+stranger_rc 0 out err pending join approval level=1 id=ipin1ciqwj6x7wh2yemxzobwwzte7l2qcs3zj7bkfkqyhminc3i3s3xua
+stranger_has_content_title False
+join_after_stranger lines 18 approved 18 pending 0
+== 443 ==
+health code 200 bytes 40 {"status":"ok","service":"ipin-gateway"}
+devices_notoken code 401 bytes 26 {"error":"token required"}
+devices_owner code 200 bytes 6179 count=18 devices_len=18 last_seen_within_300s=4
+search_owner code 200 bytes 388 hits=1 total=1
+public_devices_notoken code 401 bytes 26 {"error":"token required"}
+ws_owner HTTP/2 400
+ws_notoken HTTP/2 401
+== gateway write probe (expect refuse on enc, no entry added) ==
+gateway_write code 503 {"error": "encrypted store: writes must go through --hq signed frames; refusing direct rewrite", "code": "store_error"}
+health_local 200 {"status": "ok", "level": 2, "owner": false, "nodes": 18, "entries": 56, "store": "/opt/ipin/home/store.enc", "write_path": "store-file-legacy", "store_encrypted": true, "tfidf_index": null, "ranker_default": "auto", "public_pool": {"enabled": false, "entries": 0, "devices": 0, "marked_titles": 0, "caps_shared": false, "level": 2, "token_required": false, "database": "public.db (separate copy)", "
+== collect ==
+collect_before 200 {'total': 2, 'by_event': {'survival': {'ok': 2, 'fail': 0, 'total': 2, 'success_rate': 1.0}}, 'by_system': {'android': 2}, 'by_machine': {'arm64-v8a': 2}, 'last_received_ts': 1798268496, 'fields_collected': ['deploy ok/fail', 'device system', 'survival'], 'content_collected': False, 'account_collected': False, 'location_collected': False, 'ip_stored': False}
+collect_post 200 {"recorded": true, "id": 5}
+collect_after 200 {'total': 3, 'by_event': {'deploy': {'ok': 1, 'fail': 0, 'total': 1, 'success_rate': 1.0}, 'survival': {'ok': 2, 'fail': 0, 'total': 2, 'success_rate': 1.0}}, 'by_system': {'android': 2, 'linux': 1}, 'by_machine': {'arm64-v8a': 2, 'x86_64': 1}, 'last_received_ts': 1798270835, 'fields_collected': ['deploy ok/fail', 'device system', 'survival'], 'content_collected': False, 'account_collected': False, 'location_collected': False, 'ip_stored': False}
+collect_deleted_test_id 5 rows_now [(3, 'survival', 1, 'android', 'arm64-v8a'), (4, 'survival', 1, 'android', 'arm64-v8a')]
+collect_restored 200 {'total': 2, 'by_event': {'survival': {'ok': 2, 'fail': 0, 'total': 2, 'success_rate': 1.0}}, 'by_system': {'android': 2}, 'by_machine': {'arm64-v8a': 2}, 'last_received_ts': 1798268496, 'fields_collected': ['deploy ok/fail', 'device system', 'survival'], 'content_collected': False, 'account_collected': False, 'location_collected': False, 'ip_stored': False}
+== yeshu + nginx ==
+https://yaoyaoai.top/ 200 14434
+https://web.yaoyaoai.top/ 200 2654
+/etc/nginx/sites-available/xuetong.bak_20261111_183840: OK
+/etc/nginx/sites-available/xuetong-site: OK
+/etc/nginx/sites-available/zuoye-carousel: OK
+/etc/nginx/sites-enabled/ipin-yaoyaoai: OK
+/etc/nginx/sites-enabled/yaoyaoai: OK
+nginx_check_rc=0
+/etc/systemd/system/ipin-gateway.service:ExecStart=/usr/bin/python3 /opt/ipin/gateway/ipin_gateway.py serve --host 127.0.0.1 --port 8443 --store /opt/ipin/home/store.enc --store-seed /opt/ipin/home/seed --tokens /opt/ipin/gateway/tokens.json --collect /opt/ipin/gateway/collect.db
+/etc/systemd/system/ipin-hq.service:ExecStart=/opt/ipin/ipin hq 8093
+/etc/systemd/system/ipin-collect.service:ExecStart=/usr/bin/python3 /opt/ipin/gateway/ipin_collect.py serve --host 127.0.0.1 --port 8444 --db /opt/ipin/gateway/collect.db --tokens /opt/ipin/gateway/tokens.json
+
+== WS http1.1 recheck (phase3 curl negotiated HTTP/2 -> 400) ==
+ws_owner:
+HTTP/1.1 101 Switching Protocols
+ws_notoken:
+HTTP/1.1 401 Unauthorized
+Sat 26 Dec 2026 03:40:46 PM CST
+{"status": "ok", "level": 2, "owner": false, "nodes": 18, "entries": 56, "store": "/opt/ipin/home/store.enc", "write_path": "store-file-legacy", "store_encrypted": true, "tfidf_index": null, "ranker_default": "auto", "public_pool": {"enabled": false, "entries": 0, "devices": 0, "marked_titles": 0, "caps_shared": false, "level": 2, "token_required": false, "database": "public.db (separate copy)", "private_access": false, "legacy_marks_ignored": false}, "collect_reports": 2, "rankers": {"rule": {"available": true}, "tfidf": {"available": true}, "onnx": {"available": false, "why": "no --embed-model / $IPIN_EMBED_MODEL configured"}, "http": {"available": false, "why": "IPIN_EMBED_API_BASE/KEY/MODEL not configured (no key = not used, never faked)"}}}
+
+== cleanup ==
+cleaned_stage=/opt/ipin/staging-overflow-fs-20261226-153729
+drwx------ 5 root root 4096 Dec 26 15:37 /opt/ipin/backup-20261226-153729-pre-overflow-fs
+active
+active
+active
+active
+{"status":"ok","service":"ipin-gateway"}
+/opt/ipin/home 700
+/opt/ipin/home/store.enc 600
+/opt/ipin/home/join.state 600
+
+== gateway --hq native identity write-path fix (2026-12-26 15:41-15:45 CST, PARTIAL) ==
+Assessment (code = prod hashes: gateway 7b49bbbc..., HQ 7185cd6f...; no code change):
+- NativeHQ: gateway own Ed25519 Identity(seed file, O_EXCL urandom 32B, chmod
+  0600 on every load), signed REGISTER/REPORT(type2)/DELETE(type13)/HEARTBEAT
+  frames to HQ; write/delete HTTP level>=3 token only, caller node_id ignored,
+  HQ stamps verified sender and deletes only sender's own entries.
+- New identity REGISTER is pending until approved; NativeHQ requires
+  "ok registered", so unapproved gateway writes fail 502 pending (isolation
+  verified, entries unchanged). Owner approval = signed type-31 decision by
+  HQ owner identity (IPIN_HOME=/opt/ipin/home ipin approve ... --yes),
+  replay-guarded; pre-approve before gateway start avoids pending window.
+- health write_path = configured mode ("native-frame" iff --hq set), NOT live
+  approval/HQ reachability: unapproved isolation gateway reported
+  native-frame while writes 502 pending. After approve+register+write/delete
+  verified in prod it is truthful; if HQ later down, writes 502 but field
+  still says native-frame (pre-existing, not fixed here, no code change).
+- Residual risks unchanged/new: gateway still reads HQ owner seed via
+  --store-seed for store.enc decrypt (full identity in gateway memory);
+  new gateway.seed is a separate approved-node identity (leak = QUERY private
+  + report/delete own entries; no cap level-3 env on HQ unit), 0600 root,
+  gateway runs as root. Seed backup/rotation unverified. Gateway device addr
+  shows HQ addr 127.0.0.1:8093 (pre-existing cosmetic). Node record/join row
+  are permanent (no node-delete path): unit rollback restores legacy mode
+  (enc writes 503 again) but nodes stays 19; approval can be revoked by owner
+  decision revoke with same join_id. Probe eid stays in seen.txt after delete
+  (same exact title+text would dedup, entries count restored regardless).
+Isolation (local, prod-shape: ipin-hq-static default mid role, store.enc
+migrated, gateway --store store.enc --store-seed HQseed --hq 127.0.0.1:port
+--seed gateway.seed): RESULT 29/29 checks ok. Owner pre-approve node+gateway,
+approve replay denied, stranger native search pending/no content, stranger
+self-approve denied, unapproved gateway write 502 pending entries unchanged,
+seed 0600/32B, health native-frame+gateway_id match, nodes 1->2, pool off,
+collect 0, level2/no-token write 403, POST write added via native-frame,
+search hit, entries+1, delete other node entry removed=0 (still present),
+DELETE own removed=1, entries restored, HQ restart reconnect write+delete ok,
+join.state gateway approved. Tmp (seeds/tokens) deleted.
+Production deploy 15:43:07 CST: baseline nodes18 entries56 write_path
+store-file-legacy enc=true pool off collect2, all services active, no
+gateway.seed, unit had no --hq, no device named gateway.
+Backup /opt/ipin/backup-20261226-154307-pre-gateway-hq (0700): 3 units,
+join.state, code-sha256.txt (no seeds/tokens copied).
+Generated /opt/ipin/gateway/gateway.seed 32B mode600,
+gateway_id=ipin1qllecmpxnasalhixetqnwnqjovieogtyfblqrrftnsswti3mih3a.
+Owner approve: ok join approve <gw_id> node->mid index=mid
+(join_id=join-gateway-prod-20261226); join.state lines 18->20
+(19 approved + 1 decided replay row), pending 0.
+Unit ExecStart appended: --hq 127.0.0.1:8093 --seed /opt/ipin/gateway/gateway.seed
+(only ipin-gateway restarted; HQ/collect/nginx untouched, all active).
+Verify: health nodes19 entries56 write_path=native-frame gateway_id match
+hq=127.0.0.1:8093 pool off collect2; devices 19, gateway online caps
+gateway,report; POST /entries gw-hq-probe-20261226-154307 added=true
+via=native-frame entries57; search count1; DELETE /entries own removed=1
+via=native-frame; search count0 entries restored 56 nodes19; collect stats
+total2 unchanged; 443 health notoken 200, devices notoken 401, devices owner
+count19; WS owner 101 / notoken 401; yeshu yaoyaoai.top 200/14434B,
+web.yaoyaoai.top 200/2654B (same as baseline); public.db absent home+gateway;
+perms gateway.seed/home seed/store.enc/join.state/tokens.json all 0600.
+Delayed recheck 15:44:30: nodes19 write_path=native-frame gateway online,
+collect2 pool off, services active; entries57 because TUCAIYAO-pc node
+reported +1 legit entry after probe delete (hq.log report total57), probe
+search still count0 (not resurrected by HQ save).
+Rollback: cp backup units/ipin-gateway.service to /etc/systemd/system/,
+daemon-reload, restart ipin-gateway (writes back to 503 legacy-on-enc,
+reads keep working; nodes/join stay 19, gateway.seed can stay 0600 or be
+removed only with approval revoked first). Auto-rollback on verify failure
+was armed, not triggered.
+PARTIAL: ordinary-person verification, long-run survival, gateway seed
+backup/rotation, write_path live-status semantics: not verified/fixed.
+Shared pool stays OFF, no GitHub push, Yeshu untouched.

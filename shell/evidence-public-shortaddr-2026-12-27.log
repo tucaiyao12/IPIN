@@ -1,0 +1,81 @@
+IPIN Grid user-face simplification, isolated only, PARTIAL (2026-12-27)
+No production deploy, no GitHub push, no promotion, mounted
+256+1000 untouched, Meizu/Samsung untouched, no real seed/password read.
+
+User face
+- Menu 11 is now Public: 1 mark public / 2 unmark / 3 list /
+  4 more (capabilities). CLI: mark public <title>, mark unmark,
+  mark list, unmark <title>. Legacy public pool/shared actions
+  (on/off/add/remove/cap-*/caps-*) still work, not main entry.
+- Mark = copy to internal read-only public.db + enable, one step,
+  copy first then enable. Unmark deletes copy; unmark of an
+  unmarked title is refused (no false success).
+- Gateway: public wording in errors/MCP/health (public alias,
+  public_pool kept), mark_cap/unmark_cap aliases; public.db
+  isolation unchanged (42/42 dual-database test).
+- Default zero-password: install asks no name, status one screen
+  shows short IPIN address only. Seed/owner code/internal name/
+  backup location not shown in default menu/status or menus
+  6/10/11/15/16. Confirmation: system unlock first, or the
+  user's password if remote recovery is on.
+- Menu 16 Optional: remote recovery. Opt-in sets password only
+  (twice), shows short address. Menu 6 backup kept 10 days.
+  Menu 10 wipe erases local data incl. grid envelope/backup;
+  recovery is short address + password, backup window 10 days.
+
+Short address design (PARTIAL: registry not connected)
+- Format XXXXX-XXXXX-C: 10 Crockford base32 data chars (50 bits,
+  no I/L/O/U) + 1 weighted check char; case-insensitive input,
+  hyphens optional, O->0 and I/L->1 typo aliases.
+- Random allocation, not user-chosen (no vanity squatting);
+  HQ registry must atomically allocate and sign short->long-ID
+  binding after proof of seed ownership. Local candidate is
+  labelled unregistered internally until then.
+- Collision before registry check (birthday): 10 chars at
+  1e6 users 4.4e-4, 1e7 users 4.3e-2, 1e8 users 0.988; registry
+  check makes allocated addresses unique regardless. 8 chars
+  (40 bits) collides 0.365 at 1e6 and valid-address density
+  9.1e-7; 12 chars (60 bits) is safer but harder to remember.
+  10+check is the balance. Address is an identifier, not a
+  secret: lookup/login still needs rate limit + PAKE + delay
+  (RemoteLogin lockout/delay present, PAKE not connected).
+
+Grid code optimization / audit fixes kept
+- seal/unseal shared keystream + int XOR (was byte loop twice).
+- sync_to with no backup version returns failed, not backed_up;
+  empty put refused; corrupt head/anchor/manifest/sync-state/
+  delete/wipe records raise GridError instead of raw crashes;
+  register collision validates before mutating; failure table
+  bounded; restore joins parts; stray manifest files ignored.
+- Backup retention 10 days rolling in BackupStore._prune;
+  status reports retention_days/expires_at/expired.
+
+Sizes (bytes, before -> after)
+- shell/tool/ipin_tool.py 163158 -> 154951 (-8207)
+- shell/grid/ipin_grid.py 33056 -> 40652 (+7596, short address/
+  retention/recover + honesty labels)
+- shell/gateway/ipin_gateway.py 169452 -> 170056 (+604)
+- three sources total 365666 -> 365659 (-7)
+- ipin-tool.pyz 1605447 -> 1629005 (+23558, rebuilt locally;
+  payload binaries on disk also changed since previous build,
+  so growth is not from these sources alone)
+  sha256 6cf4d08cff2abff4f7a7f51dec0db7bbf72fbcef68822d80933cbd85c96608b6
+- ipin-tool-opt.pyz 1564421 -> 1579214 (+14793, rebuilt)
+  sha256 f0732a56a4e5925706974ef793ce7a5a9b2121067e57d028670a080e8a2eae17
+
+Tests (isolated temp roots)
+- shell/grid/test_grid.py: 81 ok / 0 fail (was 71)
+- shell/tool/test_false_success.py: 6/6
+- shell/tool/test_spec_final.py: 60 ok / 0 fail (was 42)
+- shell/gateway/test_public.py: 42/42
+- pyz probe: menu/status/mark list/grid status run from rebuilt
+  ipin-tool.pyz in a temp root.
+
+Unverified / PARTIAL
+- HQ short-address registry, PAKE transport, offsite 10-day
+  backup fetch after wipe: not connected. Recover path verified
+  only with a caller-supplied envelope in isolation.
+- System-unlock confirmation wired only on Windows (Hello);
+  other OSes need remote-recovery password or CLI legacy code.
+- Ordinary-user real-device run, production, E-drive copy sync:
+  not done in this batch.

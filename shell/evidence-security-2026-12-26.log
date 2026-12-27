@@ -1,0 +1,131 @@
+IPIN security audit evidence 2026-12-26 (PARTIAL, not published, no GitHub push)
+
+== PoC against pre-audit type6 (poc_before, built with pre-audit ipin_proto.c)
+1 replay: decrypt x3 = 1 1 1 -> VULN-CONFIRMED (no replay guard)
+2 rewrap: ok=1 sender_is_attacker=1 payload=delete	entry1 -> VULN-CONFIRMED (sender not bound in KDF/MAC)
+3a small-order eph (y=1): shared=0000000000000000000000000000000000000000000000000000000000000000
+3b forge with shared=0 guess: ok=1 payload=forged-by-stranger -> VULN-CONFIRMED (no contributory/shared!=0 check)
+3c cand0 shared=00000000000000000000000000000000...
+3c cand1 shared=00000000000000000000000000000000...
+3c cand2 shared=00000000000000000000000000000000...
+4 seed+counter reuse: same_eph=1 ct_xor==pt_xor=1 -> VULN-CONFIRMED (two-time pad if seed repeats in same second)
+5 zero eph_seed: pack_len=201 -> VULN-CONFIRMED (zero seed not rejected)
+6 inner_type=6 on receive: ok=1 out_type=6 -> VULN-CONFIRMED (inner type not validated)
+6 inner_type=0 on receive: ok=1 out_type=0 -> VULN-CONFIRMED (inner type not validated)
+7 pack to small-order recipient id ipin1aeaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: len=201 -> VULN-CONFIRMED (sender does not check shared!=0; anyone can decrypt)
+7b stranger plaintext: type=2 delete	entry1
+
+== outer signature PoC BEFORE verify.c fix (recorded)
+forged sig for identity-pub id verifies=1 -> VULN-CONFIRMED
+honest sig verifies=1
+S+L malleated sig verifies=1 -> VULN-CONFIRMED (malleable)
+== outer signature PoC AFTER fix
+forged sig for identity-pub id verifies=0 -> rejected
+honest sig verifies=1
+S+L malleated sig verifies=0 -> rejected
+
+== python reference AEAD (RFC8439 vectors + generated XChaCha values)
+RFC8439 2.5.2 Poly1305 vector OK
+RFC8439 2.8.2 ChaCha20-Poly1305 AEAD vector OK
+XCHACHA ladies ct = dabdf60f4fcbe80025af2e517fbe04de11d8a365c602c780dfe7dd3259e59886fbb47aa0f1c82fd318ddf7b2418bf403b7be1a407c1bb6964992334ece6e4567f755d806a59ace698faa92bfd0307606c5dbf4061276d4228afe308becb42ac977ab4a42fed3af3592dd57da20f11f493498
+XCHACHA ladies tag= c7a48017bce326f61e4977a7ac1cf396
+XCHACHA empty ct  = 
+XCHACHA empty tag = 8f3b945a51906dc8600de9f8962d00e6
+XCHACHA hello ct  = f6a76313fff2e4de5a2a06aba531da913b334dc1ddb3739d1a7650c6588d836b
+XCHACHA hello tag = e351c55f8f95c557036882c53d6884cb
+XCHACHA fuzz200 sha512 = 8fe3d9ef4c685b6b621b31fbdd8b19326d4bcd2c86067d701ec6e70c9ea47365f1d93914a1f4f6f0a0a9848a8a06bea789c695937315a507c898a2ff871aa1cc
+
+== libsodium cross-check of python reference
+libsodium ladies ct = dabdf60f4fcbe80025af2e517fbe04de11d8a365c602c780dfe7dd3259e59886fbb47aa0f1c82fd318ddf7b2418bf403b7be1a407c1bb6964992334ece6e4567f755d806a59ace698faa92bfd0307606c5dbf4061276d4228afe308becb42ac977ab4a42fed3af3592dd57da20f11f493498
+libsodium ladies tag= c7a48017bce326f61e4977a7ac1cf396
+libsodium vs python ref fuzz200 mismatches: 0
+
+== C ipin_aead vs libsodium fuzz
+C ipin_aead vs libsodium: 500 cases, mismatches=0
+
+== core/test_aead.c full output
+ok   aead encrypt ladies
+ok   aead ladies ciphertext matches libsodium/python reference
+ok   aead ladies tag matches reference
+ok   aead decrypt ladies
+ok   aead tampered ct rejected, pt untouched
+ok   aead tampered tag rejected
+ok   aead tampered aad rejected
+ok   aead empty encrypt
+ok   aead empty tag matches reference
+ok   aead empty decrypt
+ok   aead lengths 0..200 roundtrip+tamper
+ok   type25 pack
+ok   outer frame is v1 type25
+ok   type25 overhead is 72 (eph32+nonce24+tag16)
+ok   recipient decrypts (guarded)
+ok   decrypted inner type+payload+sender
+ok   replay rejected by guard
+ok   replay plaintext buffer wiped
+ok   unguarded decrypt still works (documented no-replay path)
+ok   non-recipient cannot decrypt
+ok   type6-only entry point rejects type25
+ok   tampered eph/nonce/ct/tag rejected (valid outer sig)
+ok   rewrap under another identity rejected (sender bound)
+ok   truncated frame rejected
+ok   extended frame rejected
+ok   type25 pack to small-order recipient rejected
+ok   type6 pack to small-order recipient rejected
+ok   type25 zero eph_seed rejected
+ok   type25 zero nonce rejected
+ok   type6 zero eph_seed rejected
+ok   type25 small-order eph_pub rejected
+ok   type6 small-order eph_pub rejected
+ok   legacy type6 frame (pre-audit code) still decrypts
+ok   legacy type6 via guarded path, then replay rejected
+ok   type25-only entry point rejects type6
+ok   pack inner_type 6/25/0 rejected
+ok   pack huge plen rejected (no overflow)
+ok   unpack forged huge payload_len rejected
+ok   guard accepts MAX+2 distinct envelopes (ring, no lockout)
+ok   guard count capped at max
+ok   forged sig for identity-point pubkey rejected
+ok   honest sig still verifies
+ok   S+L malleated sig rejected
+RESULT: ALL CHECKS PASSED
+
+== core regression
+test_core: verify fake msg: 0
+test_proto: type-tamper rejected: 1
+test_keys: RESULT: ALL CHECKS PASSED
+test_classify: RESULT: ALL CHECKS PASSED
+test_aead: RESULT: ALL CHECKS PASSED
+
+== ASan test_aead tail
+ok   S+L malleated sig rejected
+RESULT: ALL CHECKS PASSED
+UBSan note: fe.c:735 left shift of negative value -1 (vendored, pre-existing)
+
+== size harness (-Oz -ffunction-sections --gc-sections strip, same harness)
+79920 /tmp/ipin-audit/size_new
+75824 /tmp/ipin-audit/size_new_legacyonly
+75824 /tmp/ipin-audit/size_old
+wire overhead type6=56B type25=72B (+16B/frame); guard RAM 256x16=4KiB
+116864 shell/linux/ipin
+104968 shell/mesh/ipin-mesh
+
+== E2E linux shell via local HQ (new/old interop, tamper)
+--- new alice -> new bob (type25)
+enc frame type=25 bytes=223 to=ipin1ciw3ixymsejvi6duromrfsinxnjvmctdvkv574auxl4scaglm42q ciphertext=52bab742bb4a74b088a1b64527a33826cd5fe24a2e1fc49a...
+bob exit=0
+ENC from=ipin1dadc4veapwobvldrm4qgold2nrthqch5qgoisjjfyuutxt3zsvca verified=1 inner_type=2 text=hello type25 secret
+--- tamper must reject
+enc frame type=25 bytes=213 to=ipin1ciw3ixymsejvi6duromrfsinxnjvmctdvkv574auxl4scaglm42q TAMPERED(test) ciphertext=2369eb04e9262cf67c98e79d118c835506aac972ecd62df4...
+bob exit=2 (2=reject)
+ENC REJECT tampered/not-for-me relay_from=ipin1dadc4veapwobvldrm4qgold2nrthqch5qgoisjjfyuutxt3zsvca
+--- old carol (type6) -> new bob (interop)
+enc frame type=6 bytes=206 to=ipin1ciw3ixymsejvi6duromrfsinxnjvmctdvkv574auxl4scaglm42q ciphertext=65f1ed5948f97da6dc943a01737caa8892516dc745a344e9...
+bob exit=0
+ENC from=ipin1netyusuywtontnc3rnt5ek2by5nb24pchmdfqugn5yc3ejssepva verified=1 inner_type=2 text=hello legacy type6
+--- new alice (type25) -> old carol (old receiver behavior)
+enc frame type=25 bytes=221 to=ipin1netyusuywtontnc3rnt5ek2by5nb24pchmdfqugn5yc3ejssepva ciphertext=5e26d195d95ee116fb0e6d71521a2cb2c57fa6e8ee8990dd...
+carol exit=2 (2=reject/ignore unknown type)
+ENC REJECT tampered/not-for-me relay_from=ipin1dadc4veapwobvldrm4qgold2nrthqch5qgoisjjfyuutxt3zsvca
+
+== mesh regression (test_mesh.py, run twice after change)
+FAILURES=0 [] (relay_bytes 5012 -> 5252 = 15 frames x 16B type25 wire overhead)

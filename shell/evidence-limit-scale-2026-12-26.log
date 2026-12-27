@@ -1,0 +1,1950 @@
+######## IPIN limit-scale 2026-12-26 start=2026-12-26 09:22:23 UTC MemAvailable=347MiB SwapFree=527MiB cpu=4 script=/home/hatch/workspace/device-server/shell/real-scale-2026-12-26.py ########
+plan: 16 shards x256x16=4096 nodes/65536 entries; if exit=0 then 32 shards=8192 nodes/131072 entries. Isolated loopback only, no production HQ / no Meizu. Status PARTIAL regardless (local loopback, sequential shard loading, raised rate limits, client fan-out cross-shard, no high-layer HQ/WAN/real device).
+
+######## RUN shards=16 nodes/shard=256 entries/node=16 total_nodes=4096 total_entries=65536 start=2026-12-26 09:22:23 UTC MemAvailable=347MiB SwapFree=527MiB abort_if_MemAvailable<20MiB_sustained_3s ########
+== IPIN real-scale experiment B 2026-12-26 09:22:23 UTC tmp=/tmp/ipin-real-scale-j3fhbykm
+topology: 16 mid shard HQ process(es) x 256 real signed identities x 16 entries = 4096 nodes / 65536 entries; per-shard caps 256 nodes / 4096 entries; shard_ids=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+host: cpu=4 memavail=340MiB self_RSS=19MiB workers=32
+path note: cross-shard query = client fan-out to each shard HQ + client-side aggregate; NO high-layer HQ in this topology
+rate note: IPIN_RATE_* env raised on isolated HQs only (default global register cap would throttle the burst)
+build HQ from /home/hatch/workspace/device-server: 285728B in 6.6s sha256=82a7bbe1383289a7 sources=18 missing_candidates=['core/ipin_classify.c']
+shard 0: join.state pre-approved 264 ids (identity gen 0.3s, excluded)
+shard 0: HQ pid=75002 port=55325 start 11ms RSS=5MiB: ipin hq ipin1hhklfgd5b6dhuumfiruw5gn7cu2k2glzx4u4qlrdaipcy5vwl44a role=mid listening 55325 nodes=0 entries=0 backup=-
+shard 1: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 1: HQ pid=75008 port=46195 start 11ms RSS=5MiB: ipin hq ipin1c3trfgkzhsloxpg35zl42cyzhoaxhywjnu57uzfp3jmcjqtnswmq role=mid listening 46195 nodes=0 entries=0 backup=-
+shard 2: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 2: HQ pid=75018 port=40513 start 21ms RSS=5MiB: ipin hq ipin1q6j6zvptbw7htkjgz2lcktw2nmyixsvlyfdmg2i2agqq6cd4qbrq role=mid listening 40513 nodes=0 entries=0 backup=-
+shard 3: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 3: HQ pid=75025 port=38475 start 21ms RSS=5MiB: ipin hq ipin1fbdcwym3c5aql66lcg7w3qkc5ddv5cxm5pxw6w7ymbeqguyvepua role=mid listening 38475 nodes=0 entries=0 backup=-
+shard 4: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 4: HQ pid=75032 port=55275 start 11ms RSS=5MiB: ipin hq ipin1pf54sjgmv367ijsdq5xofg5eqevlxbiy43hpahcy34o6rgqgik5a role=mid listening 55275 nodes=0 entries=0 backup=-
+shard 5: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 5: HQ pid=75041 port=34069 start 11ms RSS=5MiB: ipin hq ipin1ngvjam4kj6jpamb4caye6giyr4375egouevylkuulv4ilqu3g2la role=mid listening 34069 nodes=0 entries=0 backup=-
+shard 6: join.state pre-approved 264 ids (identity gen 0.3s, excluded)
+shard 6: HQ pid=75048 port=54609 start 11ms RSS=5MiB: ipin hq ipin1wuio2cgpba56p4ffanh373w63o5yr5z2nkb4rkwwqpfhl4ub4dla role=mid listening 54609 nodes=0 entries=0 backup=-
+shard 7: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 7: HQ pid=75054 port=47813 start 11ms RSS=5MiB: ipin hq ipin1ukahpsh5siigkjr7nvc3slzs7bsrgte4bmqngciuqxoteto5ozma role=mid listening 47813 nodes=0 entries=0 backup=-
+shard 8: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 8: HQ pid=75064 port=53839 start 11ms RSS=5MiB: ipin hq ipin1prvze4pdfuxfz3seq342qfmh5smxwful5lee374il32bcjhhjmqq role=mid listening 53839 nodes=0 entries=0 backup=-
+shard 9: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 9: HQ pid=75071 port=53305 start 11ms RSS=5MiB: ipin hq ipin1qslpeu2325qpseomzlqmhqi7hzbbzobzpyp5xrbbcevd7evu3hxq role=mid listening 53305 nodes=0 entries=0 backup=-
+shard 10: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 10: HQ pid=75079 port=54503 start 11ms RSS=5MiB: ipin hq ipin16gihu3f2xrdgdz6v3utsnzocul7szsji24kmj5hd3uyka4jqmw6q role=mid listening 54503 nodes=0 entries=0 backup=-
+shard 11: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 11: HQ pid=75088 port=47433 start 11ms RSS=5MiB: ipin hq ipin1fso2akzzhuk6tgokxgft4t3muecstoueg3pcy5l7hb3prqtfyuma role=mid listening 47433 nodes=0 entries=0 backup=-
+shard 12: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 12: HQ pid=75094 port=45571 start 11ms RSS=5MiB: ipin hq ipin13pqrmhk7a4tek2xxskjoarbzzep5tkawtwtawafrfgq5u63xmx7q role=mid listening 45571 nodes=0 entries=0 backup=-
+shard 13: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 13: HQ pid=75102 port=35317 start 11ms RSS=5MiB: ipin hq ipin1k2nfgzc5zur5c5tu3rjyd4ck7edgsy3knetezkwsv6eel775fhoa role=mid listening 35317 nodes=0 entries=0 backup=-
+shard 14: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 14: HQ pid=75111 port=33441 start 11ms RSS=5MiB: ipin hq ipin1pjzb7p27go75sl5mzma5blbtwpmq2wov4rmzmcz23lujovnyp6aq role=mid listening 33441 nodes=0 entries=0 backup=-
+shard 15: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 15: HQ pid=75129 port=59745 start 11ms RSS=5MiB: ipin hq ipin13z6yzn4nvqi4kaf66l73nqys6ikdw5vhnnfbnjzkire5hkw6gqcq role=mid listening 59745 nodes=0 entries=0 backup=-
+all 16 HQ resident: total HQ RSS=84MiB memavail=151MiB
+shard 0: client prep 256 identities + 512 signed frames in 1.0s (excluded from throughput) self_RSS=20MiB
+S0 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=20.50ms p50=8.09 p95=83.96 max=178.43
+S0 REGISTER x256 (32 workers, 1 conn/req): wall=0.31s throughput=821.2 req/s errors=0 []
+S0 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=3/256 entries=0/4096', 1)]
+CHECK ok: shard0 register 256/256 
+S0 REPORT x256 frames x16 entries: n=256 mean=98.65ms p50=104.36 p95=232.05 max=307.84
+S0 REPORT x256 frames x16 entries: wall=0.89s throughput=288.7 req/s errors=0 []
+S0 report ok_frames=256/256 entries_added=4096 entries_throughput=4619 entries/s
+CHECK ok: shard0 report 4096 entries 
+S0 on-disk store.txt=766601B nodes=256 entries=4096 HQ_RSS=9MiB self_RSS=22MiB memavail=174MiB
+CHECK ok: shard0 store.txt 256 nodes/4096 entries 
+shard 1: client prep 256 identities + 512 signed frames in 1.2s (excluded from throughput) self_RSS=22MiB
+S1 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=26.66ms p50=6.69 p95=90.19 max=176.55
+S1 REGISTER x256 (32 workers, 1 conn/req): wall=0.34s throughput=758.2 req/s errors=0 []
+S1 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard1 register 256/256 
+S1 REPORT x256 frames x16 entries: n=256 mean=112.62ms p50=98.70 p95=307.50 max=459.10
+S1 REPORT x256 frames x16 entries: wall=1.10s throughput=233.6 req/s errors=0 []
+S1 report ok_frames=256/256 entries_added=4096 entries_throughput=3737 entries/s
+CHECK ok: shard1 report 4096 entries 
+S1 on-disk store.txt=766601B nodes=256 entries=4096 HQ_RSS=10MiB self_RSS=22MiB memavail=119MiB
+CHECK ok: shard1 store.txt 256 nodes/4096 entries 
+shard 2: client prep 256 identities + 512 signed frames in 1.4s (excluded from throughput) self_RSS=22MiB
+S2 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=55.22ms p50=36.98 p95=174.58 max=289.35
+S2 REGISTER x256 (32 workers, 1 conn/req): wall=0.59s throughput=431.2 req/s errors=0 []
+S2 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=3/256 entries=0/4096', 1)]
+CHECK ok: shard2 register 256/256 
+S2 REPORT x256 frames x16 entries: n=256 mean=128.38ms p50=118.36 p95=315.14 max=386.44
+S2 REPORT x256 frames x16 entries: wall=1.20s throughput=212.7 req/s errors=0 []
+S2 report ok_frames=256/256 entries_added=4096 entries_throughput=3402 entries/s
+CHECK ok: shard2 report 4096 entries 
+S2 on-disk store.txt=766601B nodes=256 entries=4096 HQ_RSS=9MiB self_RSS=22MiB memavail=130MiB
+CHECK ok: shard2 store.txt 256 nodes/4096 entries 
+shard 3: client prep 256 identities + 512 signed frames in 1.2s (excluded from throughput) self_RSS=22MiB
+S3 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=28.58ms p50=8.49 p95=102.94 max=159.80
+S3 REGISTER x256 (32 workers, 1 conn/req): wall=0.38s throughput=666.8 req/s errors=0 []
+S3 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard3 register 256/256 
+S3 REPORT x256 frames x16 entries: n=256 mean=110.72ms p50=107.77 p95=278.54 max=409.97
+S3 REPORT x256 frames x16 entries: wall=1.01s throughput=253.0 req/s errors=0 []
+S3 report ok_frames=256/256 entries_added=4096 entries_throughput=4047 entries/s
+CHECK ok: shard3 report 4096 entries 
+S3 on-disk store.txt=766601B nodes=256 entries=4096 HQ_RSS=9MiB self_RSS=22MiB memavail=120MiB
+CHECK ok: shard3 store.txt 256 nodes/4096 entries 
+shard 4: client prep 256 identities + 512 signed frames in 1.0s (excluded from throughput) self_RSS=22MiB
+S4 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=23.49ms p50=6.26 p95=98.97 max=155.19
+S4 REGISTER x256 (32 workers, 1 conn/req): wall=0.37s throughput=700.2 req/s errors=0 []
+S4 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=3/256 entries=0/4096', 1)]
+CHECK ok: shard4 register 256/256 
+S4 REPORT x256 frames x16 entries: n=256 mean=126.68ms p50=128.83 p95=346.98 max=467.93
+S4 REPORT x256 frames x16 entries: wall=1.13s throughput=227.3 req/s errors=0 []
+S4 report ok_frames=256/256 entries_added=4096 entries_throughput=3636 entries/s
+CHECK ok: shard4 report 4096 entries 
+S4 on-disk store.txt=766601B nodes=256 entries=4096 HQ_RSS=10MiB self_RSS=22MiB memavail=146MiB
+CHECK ok: shard4 store.txt 256 nodes/4096 entries 
+shard 5: client prep 256 identities + 512 signed frames in 1.2s (excluded from throughput) self_RSS=22MiB
+S5 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=31.17ms p50=5.42 p95=101.99 max=192.74
+S5 REGISTER x256 (32 workers, 1 conn/req): wall=0.40s throughput=645.5 req/s errors=0 []
+S5 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard5 register 256/256 
+S5 REPORT x256 frames x16 entries: n=256 mean=85.75ms p50=94.15 p95=174.70 max=286.46
+S5 REPORT x256 frames x16 entries: wall=0.81s throughput=315.7 req/s errors=0 []
+S5 report ok_frames=256/256 entries_added=4096 entries_throughput=5052 entries/s
+CHECK ok: shard5 report 4096 entries 
+S5 on-disk store.txt=766601B nodes=256 entries=4096 HQ_RSS=10MiB self_RSS=22MiB memavail=258MiB
+CHECK ok: shard5 store.txt 256 nodes/4096 entries 
+shard 6: client prep 256 identities + 512 signed frames in 1.0s (excluded from throughput) self_RSS=22MiB
+S6 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=21.59ms p50=4.17 p95=93.21 max=124.37
+S6 REGISTER x256 (32 workers, 1 conn/req): wall=0.29s throughput=882.7 req/s errors=0 []
+S6 register ok=256/256 kinds_sample=[('ok registered nodes=2/256 entries=0/4096', 1), ('ok registered nodes=1/256 entries=0/4096', 1)]
+CHECK ok: shard6 register 256/256 
+S6 REPORT x256 frames x16 entries: n=256 mean=95.38ms p50=105.42 p95=235.28 max=302.28
+S6 REPORT x256 frames x16 entries: wall=0.96s throughput=267.7 req/s errors=0 []
+S6 report ok_frames=256/256 entries_added=4096 entries_throughput=4283 entries/s
+CHECK ok: shard6 report 4096 entries 
+S6 on-disk store.txt=766601B nodes=256 entries=4096 HQ_RSS=9MiB self_RSS=22MiB memavail=210MiB
+CHECK ok: shard6 store.txt 256 nodes/4096 entries 
+shard 7: client prep 256 identities + 512 signed frames in 0.9s (excluded from throughput) self_RSS=22MiB
+S7 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=20.43ms p50=8.91 p95=71.32 max=91.21
+S7 REGISTER x256 (32 workers, 1 conn/req): wall=0.24s throughput=1072.1 req/s errors=0 []
+S7 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=3/256 entries=0/4096', 1)]
+CHECK ok: shard7 register 256/256 
+S7 REPORT x256 frames x16 entries: n=256 mean=80.23ms p50=99.99 p95=187.24 max=315.14
+S7 REPORT x256 frames x16 entries: wall=0.77s throughput=332.8 req/s errors=0 []
+S7 report ok_frames=256/256 entries_added=4096 entries_throughput=5325 entries/s
+CHECK ok: shard7 report 4096 entries 
+S7 on-disk store.txt=766601B nodes=256 entries=4096 HQ_RSS=10MiB self_RSS=22MiB memavail=170MiB
+CHECK ok: shard7 store.txt 256 nodes/4096 entries 
+shard 8: client prep 256 identities + 512 signed frames in 0.9s (excluded from throughput) self_RSS=22MiB
+S8 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=16.04ms p50=4.58 p95=74.86 max=100.25
+S8 REGISTER x256 (32 workers, 1 conn/req): wall=0.20s throughput=1253.8 req/s errors=0 []
+S8 register ok=256/256 kinds_sample=[('ok registered nodes=2/256 entries=0/4096', 1), ('ok registered nodes=1/256 entries=0/4096', 1)]
+CHECK ok: shard8 register 256/256 
+S8 REPORT x256 frames x16 entries: n=256 mean=80.01ms p50=73.88 p95=202.30 max=395.82
+S8 REPORT x256 frames x16 entries: wall=0.79s throughput=324.2 req/s errors=0 []
+S8 report ok_frames=256/256 entries_added=4096 entries_throughput=5187 entries/s
+CHECK ok: shard8 report 4096 entries 
+S8 on-disk store.txt=766601B nodes=256 entries=4096 HQ_RSS=10MiB self_RSS=22MiB memavail=143MiB
+CHECK ok: shard8 store.txt 256 nodes/4096 entries 
+shard 9: client prep 256 identities + 512 signed frames in 0.9s (excluded from throughput) self_RSS=22MiB
+S9 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=30.53ms p50=4.40 p95=103.50 max=191.38
+S9 REGISTER x256 (32 workers, 1 conn/req): wall=0.34s throughput=763.8 req/s errors=0 []
+S9 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard9 register 256/256 
+S9 REPORT x256 frames x16 entries: n=256 mean=86.78ms p50=97.25 p95=196.62 max=297.44
+S9 REPORT x256 frames x16 entries: wall=0.80s throughput=319.4 req/s errors=0 []
+S9 report ok_frames=256/256 entries_added=4096 entries_throughput=5111 entries/s
+CHECK ok: shard9 report 4096 entries 
+S9 on-disk store.txt=624534B nodes=256 entries=3312 HQ_RSS=10MiB self_RSS=22MiB memavail=168MiB
+CHECK FAIL: shard9 store.txt 256 nodes/4096 entries 
+shard 10: client prep 256 identities + 512 signed frames in 1.0s (excluded from throughput) self_RSS=22MiB
+S10 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=29.33ms p50=13.78 p95=95.87 max=181.67
+S10 REGISTER x256 (32 workers, 1 conn/req): wall=0.34s throughput=751.4 req/s errors=0 []
+S10 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard10 register 256/256 
+S10 REPORT x256 frames x16 entries: n=256 mean=79.43ms p50=85.74 p95=186.57 max=350.67
+S10 REPORT x256 frames x16 entries: wall=0.74s throughput=346.1 req/s errors=0 []
+S10 report ok_frames=256/256 entries_added=4096 entries_throughput=5538 entries/s
+CHECK ok: shard10 report 4096 entries 
+S10 on-disk store.txt=233135B nodes=256 entries=1136 HQ_RSS=10MiB self_RSS=22MiB memavail=145MiB
+CHECK FAIL: shard10 store.txt 256 nodes/4096 entries 
+shard 11: client prep 256 identities + 512 signed frames in 1.0s (excluded from throughput) self_RSS=22MiB
+S11 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=25.63ms p50=6.16 p95=90.18 max=147.30
+S11 REGISTER x256 (32 workers, 1 conn/req): wall=0.35s throughput=722.3 req/s errors=0 []
+S11 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard11 register 256/256 
+S11 REPORT x256 frames x16 entries: n=256 mean=92.66ms p50=105.77 p95=224.79 max=462.06
+S11 REPORT x256 frames x16 entries: wall=0.90s throughput=285.4 req/s errors=0 []
+S11 report ok_frames=256/256 entries_added=4096 entries_throughput=4566 entries/s
+CHECK ok: shard11 report 4096 entries 
+S11 on-disk store.txt=46551B nodes=256 entries=112 HQ_RSS=9MiB self_RSS=22MiB memavail=212MiB
+CHECK FAIL: shard11 store.txt 256 nodes/4096 entries 
+shard 12: client prep 256 identities + 512 signed frames in 0.9s (excluded from throughput) self_RSS=22MiB
+S12 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=26.18ms p50=6.22 p95=89.06 max=198.41
+S12 REGISTER x256 (32 workers, 1 conn/req): wall=0.37s throughput=695.9 req/s errors=0 []
+S12 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard12 register 256/256 
+S12 REPORT x256 frames x16 entries: n=256 mean=84.10ms p50=91.42 p95=225.76 max=309.90
+S12 REPORT x256 frames x16 entries: wall=0.81s throughput=315.7 req/s errors=0 []
+S12 report ok_frames=256/256 entries_added=4096 entries_throughput=5051 entries/s
+CHECK ok: shard12 report 4096 entries 
+S12 on-disk store.txt=0B nodes=-1 entries=-1 HQ_RSS=9MiB self_RSS=22MiB memavail=240MiB
+CHECK FAIL: shard12 store.txt 256 nodes/4096 entries 
+shard 13: client prep 256 identities + 512 signed frames in 1.1s (excluded from throughput) self_RSS=22MiB
+S13 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=30.90ms p50=7.04 p95=110.30 max=201.74
+S13 REGISTER x256 (32 workers, 1 conn/req): wall=0.34s throughput=753.2 req/s errors=0 []
+S13 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard13 register 256/256 
+S13 REPORT x256 frames x16 entries: n=256 mean=91.76ms p50=95.80 p95=268.43 max=485.99
+S13 REPORT x256 frames x16 entries: wall=0.87s throughput=293.1 req/s errors=0 []
+S13 report ok_frames=256/256 entries_added=4096 entries_throughput=4690 entries/s
+CHECK ok: shard13 report 4096 entries 
+S13 on-disk store.txt=20490B nodes=200 entries=0 HQ_RSS=9MiB self_RSS=22MiB memavail=267MiB
+CHECK FAIL: shard13 store.txt 256 nodes/4096 entries 
+shard 14: client prep 256 identities + 512 signed frames in 1.0s (excluded from throughput) self_RSS=22MiB
+S14 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=20.38ms p50=5.00 p95=86.33 max=124.13
+S14 REGISTER x256 (32 workers, 1 conn/req): wall=0.30s throughput=851.8 req/s errors=0 []
+S14 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard14 register 256/256 
+S14 REPORT x256 frames x16 entries: n=256 mean=76.04ms p50=67.81 p95=214.92 max=300.56
+S14 REPORT x256 frames x16 entries: wall=0.80s throughput=320.7 req/s errors=0 []
+S14 report ok_frames=256/256 entries_added=4096 entries_throughput=5131 entries/s
+CHECK ok: shard14 report 4096 entries 
+S14 on-disk store.txt=0B nodes=-1 entries=-1 HQ_RSS=9MiB self_RSS=22MiB memavail=285MiB
+CHECK FAIL: shard14 store.txt 256 nodes/4096 entries 
+shard 15: client prep 256 identities + 512 signed frames in 1.2s (excluded from throughput) self_RSS=22MiB
+S15 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=31.42ms p50=5.58 p95=109.81 max=198.67
+S15 REGISTER x256 (32 workers, 1 conn/req): wall=0.41s throughput=623.0 req/s errors=0 []
+S15 register ok=256/256 kinds_sample=[('ok registered nodes=3/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard15 register 256/256 
+S15 REPORT x256 frames x16 entries: n=256 mean=107.71ms p50=111.25 p95=295.40 max=397.56
+S15 REPORT x256 frames x16 entries: wall=1.08s throughput=236.2 req/s errors=0 []
+S15 report ok_frames=256/256 entries_added=4096 entries_throughput=3778 entries/s
+CHECK ok: shard15 report 4096 entries 
+S15 on-disk store.txt=0B nodes=-1 entries=-1 HQ_RSS=10MiB self_RSS=22MiB memavail=296MiB
+CHECK FAIL: shard15 store.txt 256 nodes/4096 entries 
+TOTAL register: 4096 nodes in 5.57s aggregate=735 nodes/s (shards loaded sequentially, HQs resident)
+TOTAL report: 65536 entries in 14.66s aggregate=4472 entries/s
+XQ shard0 rare uniquetokS0N7E3: 181.8ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard0 rare query exact hit 
+XQ shard0 common shardtok0: 2.0ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard1 rare uniquetokS1N7E3: 283.6ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard1 rare query exact hit 
+XQ shard1 common shardtok1: 2.3ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard2 rare uniquetokS2N7E3: 124.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard2 rare query exact hit 
+XQ shard2 common shardtok2: 63.7ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard3 rare uniquetokS3N7E3: 124.1ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard3 rare query exact hit 
+XQ shard3 common shardtok3: 3.7ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard4 rare uniquetokS4N7E3: 187.1ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard4 rare query exact hit 
+XQ shard4 common shardtok4: 1.6ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard5 rare uniquetokS5N7E3: 191.8ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard5 rare query exact hit 
+XQ shard5 common shardtok5: 1.9ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard6 rare uniquetokS6N7E3: 126.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard6 rare query exact hit 
+XQ shard6 common shardtok6: 48.2ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard7 rare uniquetokS7N7E3: 198.6ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard7 rare query exact hit 
+XQ shard7 common shardtok7: 1.8ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard8 rare uniquetokS8N7E3: 114.8ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard8 rare query exact hit 
+XQ shard8 common shardtok8: 2.7ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard9 rare uniquetokS9N7E3: 177.2ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard9 rare query exact hit 
+XQ shard9 common shardtok9: 2.0ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard10 rare uniquetokS10N7E3: 115.7ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard10 rare query exact hit 
+XQ shard10 common shardtok10: 2.5ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard11 rare uniquetokS11N7E3: 142.4ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard11 rare query exact hit 
+XQ shard11 common shardtok11: 60.0ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard12 rare uniquetokS12N7E3: 127.7ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard12 rare query exact hit 
+XQ shard12 common shardtok12: 1.8ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard13 rare uniquetokS13N7E3: 269.6ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard13 rare query exact hit 
+XQ shard13 common shardtok13: 2.3ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard14 rare uniquetokS14N7E3: 125.4ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard14 rare query exact hit 
+XQ shard14 common shardtok14: 63.1ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard15 rare uniquetokS15N7E3: 122.5ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard15 rare query exact hit 
+XQ shard15 common shardtok15: 2.3ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ isolation: shard1 rare token found per shard=[0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] (expect exactly one 1)
+CHECK ok: cross-shard isolation 
+XQ aggregate across 16 shards (client fan-out): nodes=4096 entries=65536
+CHECK ok: aggregate counts 
+XQ concurrent QUERY 16 shards x10 threads x5 common: n=800 mean=54.12ms p50=59.74 p95=118.10 max=319.98
+XQ concurrent throughput=308 req/s errors=0 []
+S0 REGISTER overflow x8: n=8 mean=1.53ms p50=1.12 p95=4.07 max=4.07
+S0 REGISTER overflow x8: wall=0.01s throughput=804.1 req/s errors=0 []
+S0 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard0 register overflow STORE_FULL 
+S0 REPORT overflow 8x4 entries: n=8 mean=2.07ms p50=1.85 p95=5.27 max=5.27
+S0 REPORT overflow 8x4 entries: wall=0.07s throughput=119.9 req/s errors=0 []
+S0 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=458260fd8c98e0ff96305fc05a92f0a8 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard0 report overflow STORE_FULL 
+S0 after overflow store nodes=256 entries=4096
+CHECK ok: shard0 overflow did not grow store 
+S1 REGISTER overflow x8: n=8 mean=1.98ms p50=2.03 p95=4.98 max=4.98
+S1 REGISTER overflow x8: wall=0.01s throughput=1085.4 req/s errors=0 []
+S1 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard1 register overflow STORE_FULL 
+S1 REPORT overflow 8x4 entries: n=8 mean=1.04ms p50=1.10 p95=1.74 max=1.74
+S1 REPORT overflow 8x4 entries: wall=0.07s throughput=119.9 req/s errors=0 []
+S1 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=3bc7b945bfb133d04edf9ffa6e0793ff +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard1 report overflow STORE_FULL 
+S1 after overflow store nodes=256 entries=4096
+CHECK ok: shard1 overflow did not grow store 
+S2 REGISTER overflow x8: n=8 mean=0.93ms p50=1.01 p95=1.60 max=1.60
+S2 REGISTER overflow x8: wall=0.00s throughput=1979.0 req/s errors=0 []
+S2 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard2 register overflow STORE_FULL 
+S2 REPORT overflow 8x4 entries: n=8 mean=1.29ms p50=1.33 p95=1.62 max=1.62
+S2 REPORT overflow 8x4 entries: wall=0.07s throughput=108.5 req/s errors=0 []
+S2 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=6a6bd0050adfc36635b66344fbd5801c +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard2 report overflow STORE_FULL 
+S2 after overflow store nodes=256 entries=4096
+CHECK ok: shard2 overflow did not grow store 
+S3 REGISTER overflow x8: n=8 mean=1.08ms p50=0.78 p95=3.09 max=3.09
+S3 REGISTER overflow x8: wall=0.01s throughput=1580.0 req/s errors=0 []
+S3 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard3 register overflow STORE_FULL 
+S3 REPORT overflow 8x4 entries: n=8 mean=1.51ms p50=1.28 p95=2.41 max=2.41
+S3 REPORT overflow 8x4 entries: wall=0.01s throughput=1314.1 req/s errors=0 []
+S3 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=903d69d81ac3b484b47d478998ba57c1 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard3 report overflow STORE_FULL 
+S3 after overflow store nodes=256 entries=4096
+CHECK ok: shard3 overflow did not grow store 
+S4 REGISTER overflow x8: n=8 mean=1.35ms p50=1.61 p95=3.09 max=3.09
+S4 REGISTER overflow x8: wall=0.01s throughput=1479.5 req/s errors=0 []
+S4 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard4 register overflow STORE_FULL 
+S4 REPORT overflow 8x4 entries: n=8 mean=30.46ms p50=57.96 p95=61.77 max=61.77
+S4 REPORT overflow 8x4 entries: wall=0.06s throughput=124.8 req/s errors=0 []
+S4 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=2372179da91201b604e230f311c1fca5 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard4 report overflow STORE_FULL 
+S4 after overflow store nodes=256 entries=4096
+CHECK ok: shard4 overflow did not grow store 
+S5 REGISTER overflow x8: n=8 mean=0.65ms p50=0.65 p95=1.33 max=1.33
+S5 REGISTER overflow x8: wall=0.01s throughput=1490.4 req/s errors=0 []
+S5 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard5 register overflow STORE_FULL 
+S5 REPORT overflow 8x4 entries: n=8 mean=31.14ms p50=60.36 p95=61.39 max=61.39
+S5 REPORT overflow 8x4 entries: wall=0.07s throughput=120.2 req/s errors=0 []
+S5 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=b78ddbbc6fb1d2e46610018a9b4345b0 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard5 report overflow STORE_FULL 
+S5 after overflow store nodes=256 entries=4096
+CHECK ok: shard5 overflow did not grow store 
+S6 REGISTER overflow x8: n=8 mean=0.78ms p50=0.85 p95=1.19 max=1.19
+S6 REGISTER overflow x8: wall=0.01s throughput=1031.7 req/s errors=0 []
+S6 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard6 register overflow STORE_FULL 
+S6 REPORT overflow 8x4 entries: n=8 mean=16.77ms p50=1.62 p95=63.81 max=63.81
+S6 REPORT overflow 8x4 entries: wall=0.07s throughput=121.1 req/s errors=0 []
+S6 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=696ea860340b857ba78a62f560c61f4b +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard6 report overflow STORE_FULL 
+S6 after overflow store nodes=256 entries=4096
+CHECK ok: shard6 overflow did not grow store 
+S7 REGISTER overflow x8: n=8 mean=1.48ms p50=1.54 p95=2.44 max=2.44
+S7 REGISTER overflow x8: wall=0.01s throughput=1428.3 req/s errors=0 []
+S7 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard7 register overflow STORE_FULL 
+S7 REPORT overflow 8x4 entries: n=8 mean=8.06ms p50=1.18 p95=55.59 max=55.59
+S7 REPORT overflow 8x4 entries: wall=0.06s throughput=126.6 req/s errors=0 []
+S7 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=cb4f05a10bb9d75a6cd390edebf7ae48 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard7 report overflow STORE_FULL 
+S7 after overflow store nodes=256 entries=4096
+CHECK ok: shard7 overflow did not grow store 
+S8 REGISTER overflow x8: n=8 mean=2.00ms p50=1.67 p95=3.91 max=3.91
+S8 REGISTER overflow x8: wall=0.01s throughput=1119.7 req/s errors=0 []
+S8 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard8 register overflow STORE_FULL 
+S8 REPORT overflow 8x4 entries: n=8 mean=10.23ms p50=4.46 p95=58.52 max=58.52
+S8 REPORT overflow 8x4 entries: wall=0.07s throughput=120.6 req/s errors=0 []
+S8 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=b35547448e185ed981df010dc9341833 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard8 report overflow STORE_FULL 
+S8 after overflow store nodes=256 entries=4096
+CHECK ok: shard8 overflow did not grow store 
+S9 REGISTER overflow x8: n=8 mean=1.55ms p50=1.42 p95=3.08 max=3.08
+S9 REGISTER overflow x8: wall=0.01s throughput=1322.6 req/s errors=0 []
+S9 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard9 register overflow STORE_FULL 
+S9 REPORT overflow 8x4 entries: n=8 mean=24.08ms p50=1.63 p95=62.67 max=62.67
+S9 REPORT overflow 8x4 entries: wall=0.07s throughput=122.3 req/s errors=0 []
+S9 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=922d4cab7dc1a2c44c4c5c5677295517 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard9 report overflow STORE_FULL 
+S9 after overflow store nodes=256 entries=3312
+CHECK FAIL: shard9 overflow did not grow store 
+S10 REGISTER overflow x8: n=8 mean=1.51ms p50=1.14 p95=3.58 max=3.58
+S10 REGISTER overflow x8: wall=0.01s throughput=1340.4 req/s errors=0 []
+S10 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard10 register overflow STORE_FULL 
+S10 REPORT overflow 8x4 entries: n=8 mean=2.70ms p50=3.08 p95=4.54 max=4.54
+S10 REPORT overflow 8x4 entries: wall=0.01s throughput=680.0 req/s errors=0 []
+S10 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=3ddfef1248addd1a50b775ba8fa64abd +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard10 report overflow STORE_FULL 
+S10 after overflow store nodes=256 entries=1136
+CHECK FAIL: shard10 overflow did not grow store 
+S11 REGISTER overflow x8: n=8 mean=1.48ms p50=1.32 p95=2.58 max=2.58
+S11 REGISTER overflow x8: wall=0.01s throughput=940.5 req/s errors=0 []
+S11 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard11 register overflow STORE_FULL 
+S11 REPORT overflow 8x4 entries: n=8 mean=9.13ms p50=2.33 p95=60.27 max=60.27
+S11 REPORT overflow 8x4 entries: wall=0.06s throughput=123.9 req/s errors=0 []
+S11 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=8632ff48e70bd937b532be71787b7452 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard11 report overflow STORE_FULL 
+S11 after overflow store nodes=256 entries=112
+CHECK FAIL: shard11 overflow did not grow store 
+S12 REGISTER overflow x8: n=8 mean=1.16ms p50=1.06 p95=2.01 max=2.01
+S12 REGISTER overflow x8: wall=0.01s throughput=1035.1 req/s errors=0 []
+S12 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard12 register overflow STORE_FULL 
+S12 REPORT overflow 8x4 entries: n=8 mean=1.53ms p50=1.45 p95=2.92 max=2.92
+S12 REPORT overflow 8x4 entries: wall=0.01s throughput=991.3 req/s errors=0 []
+S12 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=32ef8a961436f2f1159ac30d4c87b787 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard12 report overflow STORE_FULL 
+S12 after overflow store nodes=-1 entries=-1
+CHECK FAIL: shard12 overflow did not grow store 
+S13 REGISTER overflow x8: n=8 mean=1.18ms p50=0.97 p95=2.60 max=2.60
+S13 REGISTER overflow x8: wall=0.00s throughput=1756.3 req/s errors=0 []
+S13 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard13 register overflow STORE_FULL 
+S13 REPORT overflow 8x4 entries: n=8 mean=2.21ms p50=1.27 p95=9.93 max=9.93
+S13 REPORT overflow 8x4 entries: wall=0.02s throughput=441.0 req/s errors=0 []
+S13 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=e5781f710bbcaf1f3df7e2b0010e0116 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard13 report overflow STORE_FULL 
+S13 after overflow store nodes=200 entries=0
+CHECK FAIL: shard13 overflow did not grow store 
+S14 REGISTER overflow x8: n=8 mean=31.62ms p50=60.46 p95=62.45 max=62.45
+S14 REGISTER overflow x8: wall=0.07s throughput=116.5 req/s errors=0 []
+S14 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard14 register overflow STORE_FULL 
+S14 REPORT overflow 8x4 entries: n=8 mean=1.13ms p50=0.96 p95=2.69 max=2.69
+S14 REPORT overflow 8x4 entries: wall=0.01s throughput=831.5 req/s errors=0 []
+S14 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=5f21b8a69e00f9d7cca3c2c1b9587f77 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard14 report overflow STORE_FULL 
+S14 after overflow store nodes=-1 entries=-1
+CHECK FAIL: shard14 overflow did not grow store 
+S15 REGISTER overflow x8: n=8 mean=15.45ms p50=0.97 p95=59.04 max=59.04
+S15 REGISTER overflow x8: wall=0.06s throughput=127.1 req/s errors=0 []
+S15 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard15 register overflow STORE_FULL 
+S15 REPORT overflow 8x4 entries: n=8 mean=2.85ms p50=1.97 p95=6.95 max=6.95
+S15 REPORT overflow 8x4 entries: wall=0.01s throughput=830.5 req/s errors=0 []
+S15 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=85b5bd038e14f45998f8df29e67dc8f5 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard15 report overflow STORE_FULL 
+S15 after overflow store nodes=-1 entries=-1
+CHECK FAIL: shard15 overflow did not grow store 
+KILL pre-kill shard1 store nodes=256 entries=4096
+KILL shard1 HQ pid=75008 SIGKILL
+KILL shard1 query fails as expected: ConnectionRefusedError: [Errno 111] Connection refused
+CHECK ok: killed shard unreachable 
+KILL survivor shard0 rare query 1.8ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard0 query ok 
+KILL survivor shard2 rare query 2.7ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard2 query ok 
+KILL survivor shard3 rare query 60.7ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard3 query ok 
+KILL survivor shard4 rare query 2.9ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard4 query ok 
+KILL survivor shard5 rare query 5.4ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard5 query ok 
+KILL survivor shard6 rare query 3.9ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard6 query ok 
+KILL survivor shard7 rare query 6.5ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard7 query ok 
+KILL survivor shard8 rare query 2.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard8 query ok 
+KILL survivor shard9 rare query 2.1ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard9 query ok 
+KILL survivor shard10 rare query 2.3ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard10 query ok 
+KILL survivor shard11 rare query 5.5ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard11 query ok 
+KILL survivor shard12 rare query 4.4ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard12 query ok 
+KILL survivor shard13 rare query 2.8ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard13 query ok 
+KILL survivor shard14 rare query 2.1ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard14 query ok 
+KILL survivor shard15 rare query 2.3ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard15 query ok 
+RESTART shard1 HQ pid=87165 to listening 94ms RSS=5MiB: ipin hq ipin1c3trfgkzhsloxpg35zl42cyzhoaxhywjnu57uzfp3jmcjqtnswmq role=mid listening 46195 nodes=256 entries=4096 backup=-
+RESTART shard1 first rare query 192.9ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+RESTART shard1 store.txt=766601B nodes=256 entries=4096
+CHECK ok: restart recovery counts + query 
+RESTART shard1 re-register existing node0 3.2ms: ok registered nodes=256/256 entries=4096/4096
+CHECK ok: re-register existing after restart 
+cleanup: all HQ stopped memavail=410MiB tmp=/tmp/ipin-real-scale-j3fhbykm
+cleanup: tmp removed
+== real-scale done checks 118/132 PARTIAL
+[monitor] shards=16 exit=1 wall=56.6s samples=56 min_MemAvailable=116MiB min_SwapFree=469MiB max_HQ_count=16 max_HQ_RSS_sum=161MiB max_client_RSS=23MiB max_test_RSS_sum=184MiB aborted=no
+[monitor] after: MemAvailable=489MiB SwapFree=480MiB stray_HQ=0 stray_HQ_RSS=0MiB stray_client_RSS=0MiB
+######## limit-scale done: 16shard_exit=1 aborted=no; 32 shards NOT attempted (16 did not fully succeed). PARTIAL ########
+
+######## diagnosis of run1 (16 shards, exit=1, checks 118/132) ########
+All 14 FAILs are store.txt persistence counts for shards 9-15
+(on-disk entries 3312/1136/112/missing/0/missing/missing, unchanged
+after overflow), while in-memory aggregate was nodes=4096
+entries=65536, every register/report/rare-query/overflow/kill/
+restart check passed. Root-cause candidate, measured right after:
+ /tmp is a 512M tmpfs, 99% used (9.6M avail, then 100%/0 avail),
+ filled by other agents' files (not deleted). The script puts HQ
+ homes in tempfile.mkdtemp() under /tmp; each full shard store.txt
+ is 766601B plus atomic-write tmp copy. Shards 0-8 persisted fully,
+ 9-15 starved: write_file_atomic fails (ENOSPC) -> store_save keeps
+ old/absent file, but REGISTER/REPORT replies still say ok
+ (failure only printf'd to HQ log, which the script discards with
+ tmp). So run1 = environment disk-full limit + a real silent-
+ persistence-failure finding, NOT an IPIN shard-count limit.
+Rerun below with TMPDIR on workspace disk (btrfs, 139G avail),
+script unchanged, to test 16 then 32 shards for real.
+######## IPIN limit-scale 2026-12-26 start=2026-12-26 09:24:15 UTC MemAvailable=605MiB SwapFree=502MiB cpu=4 script=/home/hatch/workspace/device-server/shell/real-scale-2026-12-26.py TMPDIR=/home/hatch/workspace/device-server/shell/.limit-tmp shards_plan=[16, 32] ########
+plan: each run shards x256x16; next larger only if previous exit=0. Isolated loopback only, no production HQ / no Meizu. Status PARTIAL regardless (local loopback, sequential shard loading, raised rate limits, client fan-out cross-shard, no high-layer HQ/WAN/real device).
+
+######## RUN shards=16 nodes/shard=256 entries/node=16 total_nodes=4096 total_entries=65536 start=2026-12-26 09:24:15 UTC MemAvailable=605MiB SwapFree=502MiB abort_if_MemAvailable<20MiB_sustained_3s ########
+== IPIN real-scale experiment B 2026-12-26 09:24:15 UTC tmp=/home/hatch/workspace/device-server/shell/.limit-tmp/ipin-real-scale-bpfpqhu6
+topology: 16 mid shard HQ process(es) x 256 real signed identities x 16 entries = 4096 nodes / 65536 entries; per-shard caps 256 nodes / 4096 entries; shard_ids=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+host: cpu=4 memavail=592MiB self_RSS=19MiB workers=32
+path note: cross-shard query = client fan-out to each shard HQ + client-side aggregate; NO high-layer HQ in this topology
+rate note: IPIN_RATE_* env raised on isolated HQs only (default global register cap would throttle the burst)
+build HQ from /home/hatch/workspace/device-server: 285728B in 10.2s sha256=82a7bbe1383289a7 sources=18 missing_candidates=['core/ipin_classify.c']
+shard 0: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 0: HQ pid=90399 port=56821 start 21ms RSS=5MiB: ipin hq ipin1bsstq7z5j6wne4ls6psctvxbbeskpq2socy3e46gtdgdxjxih4dq role=mid listening 56821 nodes=0 entries=0 backup=-
+shard 1: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 1: HQ pid=90405 port=48349 start 21ms RSS=5MiB: ipin hq ipin1b7qpmg6nxr7bemie7bc33odib2hukouvtkth6bkckmvpfz25uygq role=mid listening 48349 nodes=0 entries=0 backup=-
+shard 2: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 2: HQ pid=90415 port=44775 start 21ms RSS=5MiB: ipin hq ipin12ulfhz5y3mqf3hh5heidevpkutwl7jowdecffbrnltwo2rsi7arq role=mid listening 44775 nodes=0 entries=0 backup=-
+shard 3: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 3: HQ pid=90421 port=60111 start 31ms RSS=5MiB: ipin hq ipin1xtdmurw22enensw6knpl6df4gcaru56awgv7o2s5dfnq42j3s5mq role=mid listening 60111 nodes=0 entries=0 backup=-
+shard 4: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 4: HQ pid=90431 port=60467 start 21ms RSS=5MiB: ipin hq ipin1g5tri5634k3w7embsvuzp74bxjpqsjg5ggca2ymhfj5fvs6vouaq role=mid listening 60467 nodes=0 entries=0 backup=-
+shard 5: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 5: HQ pid=90437 port=56295 start 21ms RSS=5MiB: ipin hq ipin153utjgkq53lfsxee2am2qojkpsacbzmdt7l7aws6ntylrsy24w3q role=mid listening 56295 nodes=0 entries=0 backup=-
+shard 6: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 6: HQ pid=90443 port=34149 start 62ms RSS=5MiB: ipin hq ipin1kiwgbk3tiweuw3ykfkbg4a4ichrjqqm3e52opblwacmf4kg2mhkq role=mid listening 34149 nodes=0 entries=0 backup=-
+shard 7: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 7: HQ pid=90457 port=41627 start 31ms RSS=5MiB: ipin hq ipin14boxhsjwtedrvsn2734moldccdm5bcv2l3aaqom4erpam3wqalia role=mid listening 41627 nodes=0 entries=0 backup=-
+shard 8: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 8: HQ pid=90463 port=58423 start 21ms RSS=5MiB: ipin hq ipin1af6kfhomzolptj7mgsx57rdpimz24jrfmnzdofko2ik35pktqkfq role=mid listening 58423 nodes=0 entries=0 backup=-
+shard 9: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 9: HQ pid=90470 port=41571 start 32ms RSS=5MiB: ipin hq ipin1qe6f6a6qkv6uifsxb2j22vcy6wctlafkyn4m7cjdfperktybb6jq role=mid listening 41571 nodes=0 entries=0 backup=-
+shard 10: join.state pre-approved 264 ids (identity gen 0.3s, excluded)
+shard 10: HQ pid=90507 port=43655 start 21ms RSS=5MiB: ipin hq ipin1uorf6a5nw6f7zkf33cpcud6danfu2f52k253mjcpqo7olwxkzu5a role=mid listening 43655 nodes=0 entries=0 backup=-
+shard 11: join.state pre-approved 264 ids (identity gen 0.3s, excluded)
+shard 11: HQ pid=90513 port=46815 start 21ms RSS=5MiB: ipin hq ipin1v5in7h2u3ugxnfy36mozh5knwo5irbr6wij6kk23n3gypa5bghfq role=mid listening 46815 nodes=0 entries=0 backup=-
+shard 12: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 12: HQ pid=90520 port=46123 start 21ms RSS=5MiB: ipin hq ipin1wiquz6wayi4cinuxnyee4rjhjbymdsx23syhv33fgenj2fd3kcua role=mid listening 46123 nodes=0 entries=0 backup=-
+shard 13: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 13: HQ pid=90529 port=48639 start 21ms RSS=5MiB: ipin hq ipin1wdvxslz7vxhvbh67bxgbmvaajbfgecydkyb2gvqrmlwptjpqpl2q role=mid listening 48639 nodes=0 entries=0 backup=-
+shard 14: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 14: HQ pid=90535 port=48579 start 21ms RSS=5MiB: ipin hq ipin1oh7wthjsxdhn4f4tyezp7lp3jfemjcypoot455u2rn5jwfxvmpea role=mid listening 48579 nodes=0 entries=0 backup=-
+shard 15: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 15: HQ pid=90541 port=38327 start 21ms RSS=5MiB: ipin hq ipin15dq7q652v7lvcyiz6gtqszswbecejp3bqehohymf3hk7tpeli27a role=mid listening 38327 nodes=0 entries=0 backup=-
+all 16 HQ resident: total HQ RSS=84MiB memavail=877MiB
+shard 0: client prep 256 identities + 512 signed frames in 0.5s (excluded from throughput) self_RSS=21MiB
+S0 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=616.84ms p50=701.25 p95=754.40 max=1336.41
+S0 REGISTER x256 (32 workers, 1 conn/req): wall=5.28s throughput=48.5 req/s errors=0 []
+S0 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard0 register 256/256 
+S0 REPORT x256 frames x16 entries: n=256 mean=620.47ms p50=657.31 p95=755.95 max=1358.62
+S0 REPORT x256 frames x16 entries: wall=5.40s throughput=47.4 req/s errors=0 []
+S0 report ok_frames=256/256 entries_added=4096 entries_throughput=758 entries/s
+CHECK ok: shard0 report 4096 entries 
+S0 on-disk store.txt=766601B nodes=256 entries=4096 HQ_RSS=8MiB self_RSS=22MiB memavail=1229MiB
+CHECK ok: shard0 store.txt 256 nodes/4096 entries 
+shard 1: client prep 256 identities + 512 signed frames in 0.6s (excluded from throughput) self_RSS=22MiB
+S1 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=668.79ms p50=761.67 p95=814.68 max=841.56
+S1 REGISTER x256 (32 workers, 1 conn/req): wall=5.68s throughput=45.0 req/s errors=0 []
+S1 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard1 register 256/256 
+S1 REPORT x256 frames x16 entries: n=256 mean=675.47ms p50=715.08 p95=819.41 max=855.37
+S1 REPORT x256 frames x16 entries: wall=5.73s throughput=44.7 req/s errors=0 []
+S1 report ok_frames=256/256 entries_added=4096 entries_throughput=715 entries/s
+CHECK ok: shard1 report 4096 entries 
+S1 on-disk store.txt=766601B nodes=256 entries=4096 HQ_RSS=8MiB self_RSS=22MiB memavail=1796MiB
+CHECK ok: shard1 store.txt 256 nodes/4096 entries 
+shard 2: client prep 256 identities + 512 signed frames in 0.6s (excluded from throughput) self_RSS=22MiB
+S2 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=411.66ms p50=425.21 p95=597.18 max=1038.74
+S2 REGISTER x256 (32 workers, 1 conn/req): wall=3.58s throughput=71.5 req/s errors=0 []
+S2 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard2 register 256/256 
+S2 REPORT x256 frames x16 entries: n=256 mean=661.17ms p50=736.85 p95=847.55 max=1605.19
+S2 REPORT x256 frames x16 entries: wall=5.67s throughput=45.2 req/s errors=0 []
+S2 report ok_frames=256/256 entries_added=4096 entries_throughput=723 entries/s
+CHECK ok: shard2 report 4096 entries 
+S2 on-disk store.txt=766601B nodes=256 entries=4096 HQ_RSS=9MiB self_RSS=22MiB memavail=2351MiB
+CHECK ok: shard2 store.txt 256 nodes/4096 entries 
+shard 3: client prep 256 identities + 512 signed frames in 0.6s (excluded from throughput) self_RSS=22MiB
+S3 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=482.06ms p50=416.12 p95=707.91 max=1332.22
+S3 REGISTER x256 (32 workers, 1 conn/req): wall=4.18s throughput=61.2 req/s errors=0 []
+S3 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard3 register 256/256 
+S3 REPORT x256 frames x16 entries: n=256 mean=694.75ms p50=755.95 p95=924.04 max=937.50
+S3 REPORT x256 frames x16 entries: wall=5.92s throughput=43.2 req/s errors=0 []
+S3 report ok_frames=256/256 entries_added=4096 entries_throughput=692 entries/s
+CHECK ok: shard3 report 4096 entries 
+S3 on-disk store.txt=766601B nodes=256 entries=4096 HQ_RSS=8MiB self_RSS=22MiB memavail=2934MiB
+CHECK ok: shard3 store.txt 256 nodes/4096 entries 
+shard 4: client prep 256 identities + 512 signed frames in 0.5s (excluded from throughput) self_RSS=22MiB
+S4 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=538.04ms p50=526.66 p95=773.30 max=787.06
+S4 REGISTER x256 (32 workers, 1 conn/req): wall=4.55s throughput=56.2 req/s errors=0 []
+S4 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard4 register 256/256 
+S4 REPORT x256 frames x16 entries: n=256 mean=581.34ms p50=658.31 p95=732.25 max=756.46
+S4 REPORT x256 frames x16 entries: wall=5.04s throughput=50.8 req/s errors=0 []
+S4 report ok_frames=256/256 entries_added=4096 entries_throughput=813 entries/s
+CHECK ok: shard4 report 4096 entries 
+S4 on-disk store.txt=766601B nodes=256 entries=4096 HQ_RSS=8MiB self_RSS=22MiB memavail=3509MiB
+CHECK ok: shard4 store.txt 256 nodes/4096 entries 
+shard 5: client prep 256 identities + 512 signed frames in 0.5s (excluded from throughput) self_RSS=22MiB
+S5 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=617.39ms p50=677.28 p95=801.96 max=1536.40
+S5 REGISTER x256 (32 workers, 1 conn/req): wall=5.30s throughput=48.3 req/s errors=0 []
+S5 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard5 register 256/256 
+S5 REPORT x256 frames x16 entries: n=256 mean=627.98ms p50=672.99 p95=777.99 max=1281.16
+S5 REPORT x256 frames x16 entries: wall=5.36s throughput=47.8 req/s errors=0 []
+S5 report ok_frames=256/256 entries_added=4096 entries_throughput=764 entries/s
+CHECK ok: shard5 report 4096 entries 
+S5 on-disk store.txt=766601B nodes=256 entries=4096 HQ_RSS=9MiB self_RSS=22MiB memavail=3943MiB
+CHECK ok: shard5 store.txt 256 nodes/4096 entries 
+shard 6: client prep 256 identities + 512 signed frames in 0.5s (excluded from throughput) self_RSS=22MiB
+S6 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=452.58ms p50=456.89 p95=573.51 max=973.44
+S6 REGISTER x256 (32 workers, 1 conn/req): wall=3.85s throughput=66.4 req/s errors=0 []
+S6 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard6 register 256/256 
+S6 REPORT x256 frames x16 entries: n=256 mean=625.82ms p50=706.33 p95=884.71 max=1631.28
+S6 REPORT x256 frames x16 entries: wall=5.28s throughput=48.5 req/s errors=0 []
+S6 report ok_frames=256/256 entries_added=4096 entries_throughput=776 entries/s
+CHECK ok: shard6 report 4096 entries 
+S6 on-disk store.txt=766601B nodes=256 entries=4096 HQ_RSS=9MiB self_RSS=22MiB memavail=4481MiB
+CHECK ok: shard6 store.txt 256 nodes/4096 entries 
+shard 7: client prep 256 identities + 512 signed frames in 0.5s (excluded from throughput) self_RSS=22MiB
+S7 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=546.40ms p50=601.79 p95=724.12 max=1293.37
+S7 REGISTER x256 (32 workers, 1 conn/req): wall=4.72s throughput=54.2 req/s errors=0 []
+S7 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard7 register 256/256 
+S7 REPORT x256 frames x16 entries: n=256 mean=642.76ms p50=719.62 p95=769.05 max=1444.68
+S7 REPORT x256 frames x16 entries: wall=5.45s throughput=46.9 req/s errors=0 []
+S7 report ok_frames=256/256 entries_added=4096 entries_throughput=751 entries/s
+CHECK ok: shard7 report 4096 entries 
+S7 on-disk store.txt=766601B nodes=256 entries=4096 HQ_RSS=8MiB self_RSS=22MiB memavail=4803MiB
+CHECK ok: shard7 store.txt 256 nodes/4096 entries 
+shard 8: client prep 256 identities + 512 signed frames in 0.4s (excluded from throughput) self_RSS=22MiB
+S8 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=456.56ms p50=496.89 p95=648.71 max=921.98
+S8 REGISTER x256 (32 workers, 1 conn/req): wall=3.90s throughput=65.6 req/s errors=0 []
+S8 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard8 register 256/256 
+S8 REPORT x256 frames x16 entries: n=256 mean=530.81ms p50=540.87 p95=733.22 max=1252.27
+S8 REPORT x256 frames x16 entries: wall=4.60s throughput=55.7 req/s errors=0 []
+S8 report ok_frames=256/256 entries_added=4096 entries_throughput=891 entries/s
+CHECK ok: shard8 report 4096 entries 
+S8 on-disk store.txt=766601B nodes=256 entries=4096 HQ_RSS=8MiB self_RSS=22MiB memavail=5249MiB
+CHECK ok: shard8 store.txt 256 nodes/4096 entries 
+shard 9: client prep 256 identities + 512 signed frames in 1.0s (excluded from throughput) self_RSS=22MiB
+S9 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=470.84ms p50=487.53 p95=602.24 max=1080.20
+S9 REGISTER x256 (32 workers, 1 conn/req): wall=3.98s throughput=64.3 req/s errors=0 []
+S9 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard9 register 256/256 
+S9 REPORT x256 frames x16 entries: n=256 mean=594.65ms p50=629.37 p95=857.93 max=1553.57
+S9 REPORT x256 frames x16 entries: wall=5.14s throughput=49.8 req/s errors=0 []
+S9 report ok_frames=256/256 entries_added=4096 entries_throughput=796 entries/s
+CHECK ok: shard9 report 4096 entries 
+S9 on-disk store.txt=766601B nodes=256 entries=4096 HQ_RSS=9MiB self_RSS=22MiB memavail=5248MiB
+CHECK ok: shard9 store.txt 256 nodes/4096 entries 
+shard 10: client prep 256 identities + 512 signed frames in 0.6s (excluded from throughput) self_RSS=22MiB
+S10 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=464.84ms p50=449.13 p95=713.53 max=1283.81
+S10 REGISTER x256 (32 workers, 1 conn/req): wall=4.01s throughput=63.8 req/s errors=0 []
+S10 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard10 register 256/256 
+S10 REPORT x256 frames x16 entries: n=256 mean=687.34ms p50=730.59 p95=796.25 max=1476.00
+S10 REPORT x256 frames x16 entries: wall=5.77s throughput=44.3 req/s errors=0 []
+S10 report ok_frames=256/256 entries_added=4096 entries_throughput=710 entries/s
+CHECK ok: shard10 report 4096 entries 
+S10 on-disk store.txt=775049B nodes=256 entries=4096 HQ_RSS=9MiB self_RSS=22MiB memavail=5206MiB
+CHECK ok: shard10 store.txt 256 nodes/4096 entries 
+shard 11: client prep 256 identities + 512 signed frames in 0.5s (excluded from throughput) self_RSS=22MiB
+S11 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=503.38ms p50=494.80 p95=751.26 max=795.86
+S11 REGISTER x256 (32 workers, 1 conn/req): wall=4.31s throughput=59.4 req/s errors=0 []
+S11 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard11 register 256/256 
+S11 REPORT x256 frames x16 entries: n=256 mean=517.31ms p50=528.34 p95=612.54 max=627.25
+S11 REPORT x256 frames x16 entries: wall=4.40s throughput=58.2 req/s errors=0 []
+S11 report ok_frames=256/256 entries_added=4096 entries_throughput=931 entries/s
+CHECK ok: shard11 report 4096 entries 
+S11 on-disk store.txt=775049B nodes=256 entries=4096 HQ_RSS=8MiB self_RSS=22MiB memavail=5265MiB
+CHECK ok: shard11 store.txt 256 nodes/4096 entries 
+shard 12: client prep 256 identities + 512 signed frames in 0.5s (excluded from throughput) self_RSS=22MiB
+S12 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=467.84ms p50=477.32 p95=627.31 max=667.35
+S12 REGISTER x256 (32 workers, 1 conn/req): wall=4.08s throughput=62.7 req/s errors=0 []
+S12 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard12 register 256/256 
+S12 REPORT x256 frames x16 entries: n=256 mean=605.69ms p50=658.69 p95=723.03 max=1254.19
+S12 REPORT x256 frames x16 entries: wall=5.23s throughput=49.0 req/s errors=0 []
+S12 report ok_frames=256/256 entries_added=4096 entries_throughput=783 entries/s
+CHECK ok: shard12 report 4096 entries 
+S12 on-disk store.txt=775049B nodes=256 entries=4096 HQ_RSS=8MiB self_RSS=22MiB memavail=5241MiB
+CHECK ok: shard12 store.txt 256 nodes/4096 entries 
+shard 13: client prep 256 identities + 512 signed frames in 0.4s (excluded from throughput) self_RSS=22MiB
+S13 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=471.94ms p50=461.82 p95=668.82 max=710.68
+S13 REGISTER x256 (32 workers, 1 conn/req): wall=4.13s throughput=62.0 req/s errors=0 []
+S13 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard13 register 256/256 
+S13 REPORT x256 frames x16 entries: n=256 mean=726.23ms p50=761.61 p95=970.72 max=1032.38
+S13 REPORT x256 frames x16 entries: wall=6.20s throughput=41.3 req/s errors=0 []
+S13 report ok_frames=256/256 entries_added=4096 entries_throughput=660 entries/s
+CHECK ok: shard13 report 4096 entries 
+S13 on-disk store.txt=775049B nodes=256 entries=4096 HQ_RSS=9MiB self_RSS=22MiB memavail=5063MiB
+CHECK ok: shard13 store.txt 256 nodes/4096 entries 
+shard 14: client prep 256 identities + 512 signed frames in 0.6s (excluded from throughput) self_RSS=22MiB
+S14 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=530.33ms p50=564.05 p95=741.87 max=1187.50
+S14 REGISTER x256 (32 workers, 1 conn/req): wall=4.46s throughput=57.5 req/s errors=0 []
+S14 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard14 register 256/256 
+S14 REPORT x256 frames x16 entries: n=256 mean=513.99ms p50=488.76 p95=728.69 max=955.40
+S14 REPORT x256 frames x16 entries: wall=4.46s throughput=57.4 req/s errors=0 []
+S14 report ok_frames=256/256 entries_added=4096 entries_throughput=918 entries/s
+CHECK ok: shard14 report 4096 entries 
+S14 on-disk store.txt=775049B nodes=256 entries=4096 HQ_RSS=9MiB self_RSS=22MiB memavail=5180MiB
+CHECK ok: shard14 store.txt 256 nodes/4096 entries 
+shard 15: client prep 256 identities + 512 signed frames in 0.5s (excluded from throughput) self_RSS=22MiB
+S15 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=471.67ms p50=450.89 p95=741.34 max=1354.96
+S15 REGISTER x256 (32 workers, 1 conn/req): wall=4.13s throughput=62.0 req/s errors=0 []
+S15 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard15 register 256/256 
+S15 REPORT x256 frames x16 entries: n=256 mean=687.72ms p50=764.06 p95=864.33 max=1621.09
+S15 REPORT x256 frames x16 entries: wall=5.79s throughput=44.2 req/s errors=0 []
+S15 report ok_frames=256/256 entries_added=4096 entries_throughput=707 entries/s
+CHECK ok: shard15 report 4096 entries 
+S15 on-disk store.txt=775049B nodes=256 entries=4096 HQ_RSS=9MiB self_RSS=22MiB memavail=5181MiB
+CHECK ok: shard15 store.txt 256 nodes/4096 entries 
+TOTAL register: 4096 nodes in 70.16s aggregate=58 nodes/s (shards loaded sequentially, HQs resident)
+TOTAL report: 65536 entries in 85.45s aggregate=767 entries/s
+XQ shard0 rare uniquetokS0N7E3: 72.9ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard0 rare query exact hit 
+XQ shard0 common shardtok0: 2.0ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard1 rare uniquetokS1N7E3: 57.2ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard1 rare query exact hit 
+XQ shard1 common shardtok1: 1.8ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard2 rare uniquetokS2N7E3: 81.7ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard2 rare query exact hit 
+XQ shard2 common shardtok2: 1.7ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard3 rare uniquetokS3N7E3: 86.1ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard3 rare query exact hit 
+XQ shard3 common shardtok3: 1.8ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard4 rare uniquetokS4N7E3: 82.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard4 rare query exact hit 
+XQ shard4 common shardtok4: 1.8ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard5 rare uniquetokS5N7E3: 95.5ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard5 rare query exact hit 
+XQ shard5 common shardtok5: 1.6ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard6 rare uniquetokS6N7E3: 107.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard6 rare query exact hit 
+XQ shard6 common shardtok6: 53.0ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard7 rare uniquetokS7N7E3: 108.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard7 rare query exact hit 
+XQ shard7 common shardtok7: 1.7ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard8 rare uniquetokS8N7E3: 106.9ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard8 rare query exact hit 
+XQ shard8 common shardtok8: 1.7ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard9 rare uniquetokS9N7E3: 110.9ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard9 rare query exact hit 
+XQ shard9 common shardtok9: 1.8ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard10 rare uniquetokS10N7E3: 171.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard10 rare query exact hit 
+XQ shard10 common shardtok10: 3.4ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard11 rare uniquetokS11N7E3: 206.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard11 rare query exact hit 
+XQ shard11 common shardtok11: 71.1ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard12 rare uniquetokS12N7E3: 197.7ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard12 rare query exact hit 
+XQ shard12 common shardtok12: 2.2ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard13 rare uniquetokS13N7E3: 111.9ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard13 rare query exact hit 
+XQ shard13 common shardtok13: 2.3ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard14 rare uniquetokS14N7E3: 126.5ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard14 rare query exact hit 
+XQ shard14 common shardtok14: 2.4ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard15 rare uniquetokS15N7E3: 96.4ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard15 rare query exact hit 
+XQ shard15 common shardtok15: 1.9ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ isolation: shard1 rare token found per shard=[0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] (expect exactly one 1)
+CHECK ok: cross-shard isolation 
+XQ aggregate across 16 shards (client fan-out): nodes=4096 entries=65536
+CHECK ok: aggregate counts 
+XQ concurrent QUERY 16 shards x10 threads x5 common: n=800 mean=32.39ms p50=15.81 p95=82.55 max=103.47
+XQ concurrent throughput=473 req/s errors=0 []
+S0 REGISTER overflow x8: n=8 mean=0.94ms p50=1.04 p95=1.24 max=1.24
+S0 REGISTER overflow x8: wall=0.00s throughput=1766.1 req/s errors=0 []
+S0 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard0 register overflow STORE_FULL 
+S0 REPORT overflow 8x4 entries: n=8 mean=1.04ms p50=1.14 p95=1.59 max=1.59
+S0 REPORT overflow 8x4 entries: wall=0.01s throughput=1263.8 req/s errors=0 []
+S0 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=498e171a745a55b379c17ca23982e62c +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard0 report overflow STORE_FULL 
+S0 after overflow store nodes=256 entries=4096
+CHECK ok: shard0 overflow did not grow store 
+S1 REGISTER overflow x8: n=8 mean=2.62ms p50=3.20 p95=3.67 max=3.67
+S1 REGISTER overflow x8: wall=0.01s throughput=1068.5 req/s errors=0 []
+S1 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard1 register overflow STORE_FULL 
+S1 REPORT overflow 8x4 entries: n=8 mean=7.07ms p50=1.26 p95=48.86 max=48.86
+S1 REPORT overflow 8x4 entries: wall=0.06s throughput=141.5 req/s errors=0 []
+S1 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=3bc7b945bfb133d04edf9ffa6e0793ff +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard1 report overflow STORE_FULL 
+S1 after overflow store nodes=256 entries=4096
+CHECK ok: shard1 overflow did not grow store 
+S2 REGISTER overflow x8: n=8 mean=1.13ms p50=1.08 p95=2.52 max=2.52
+S2 REGISTER overflow x8: wall=0.01s throughput=1116.5 req/s errors=0 []
+S2 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard2 register overflow STORE_FULL 
+S2 REPORT overflow 8x4 entries: n=8 mean=24.28ms p50=3.74 p95=60.27 max=60.27
+S2 REPORT overflow 8x4 entries: wall=0.07s throughput=119.1 req/s errors=0 []
+S2 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=5738b8b59b67071a19556c1f3c9c11af +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard2 report overflow STORE_FULL 
+S2 after overflow store nodes=256 entries=4096
+CHECK ok: shard2 overflow did not grow store 
+S3 REGISTER overflow x8: n=8 mean=1.05ms p50=0.80 p95=1.94 max=1.94
+S3 REGISTER overflow x8: wall=0.00s throughput=2002.3 req/s errors=0 []
+S3 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard3 register overflow STORE_FULL 
+S3 REPORT overflow 8x4 entries: n=8 mean=1.48ms p50=1.20 p95=3.14 max=3.14
+S3 REPORT overflow 8x4 entries: wall=0.00s throughput=1638.9 req/s errors=0 []
+S3 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=75079b9217a2a7424d0b227d2a7e118c +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard3 report overflow STORE_FULL 
+S3 after overflow store nodes=256 entries=4096
+CHECK ok: shard3 overflow did not grow store 
+S4 REGISTER overflow x8: n=8 mean=1.15ms p50=1.11 p95=1.71 max=1.71
+S4 REGISTER overflow x8: wall=0.06s throughput=145.0 req/s errors=0 []
+S4 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard4 register overflow STORE_FULL 
+S4 REPORT overflow 8x4 entries: n=8 mean=1.78ms p50=1.93 p95=3.74 max=3.74
+S4 REPORT overflow 8x4 entries: wall=0.01s throughput=1284.3 req/s errors=0 []
+S4 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=61bc9703b6e35b43aff87258ce05a0c1 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard4 report overflow STORE_FULL 
+S4 after overflow store nodes=256 entries=4096
+CHECK ok: shard4 overflow did not grow store 
+S5 REGISTER overflow x8: n=8 mean=0.79ms p50=0.81 p95=1.20 max=1.20
+S5 REGISTER overflow x8: wall=0.00s throughput=1812.1 req/s errors=0 []
+S5 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard5 register overflow STORE_FULL 
+S5 REPORT overflow 8x4 entries: n=8 mean=1.22ms p50=1.19 p95=2.65 max=2.65
+S5 REPORT overflow 8x4 entries: wall=0.01s throughput=1262.9 req/s errors=0 []
+S5 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=b78ddbbc6fb1d2e46610018a9b4345b0 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard5 report overflow STORE_FULL 
+S5 after overflow store nodes=256 entries=4096
+CHECK ok: shard5 overflow did not grow store 
+S6 REGISTER overflow x8: n=8 mean=0.96ms p50=0.99 p95=1.81 max=1.81
+S6 REGISTER overflow x8: wall=0.00s throughput=1988.1 req/s errors=0 []
+S6 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard6 register overflow STORE_FULL 
+S6 REPORT overflow 8x4 entries: n=8 mean=1.41ms p50=1.73 p95=2.49 max=2.49
+S6 REPORT overflow 8x4 entries: wall=0.01s throughput=1283.9 req/s errors=0 []
+S6 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=7624f1f2b4c114b946bbedc4e97ae38b +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard6 report overflow STORE_FULL 
+S6 after overflow store nodes=256 entries=4096
+CHECK ok: shard6 overflow did not grow store 
+S7 REGISTER overflow x8: n=8 mean=17.78ms p50=1.01 p95=47.65 max=47.65
+S7 REGISTER overflow x8: wall=0.05s throughput=162.1 req/s errors=0 []
+S7 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard7 register overflow STORE_FULL 
+S7 REPORT overflow 8x4 entries: n=8 mean=0.88ms p50=0.95 p95=1.61 max=1.61
+S7 REPORT overflow 8x4 entries: wall=0.01s throughput=1309.0 req/s errors=0 []
+S7 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=362a256cbb9958c1c7d442b89a409778 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard7 report overflow STORE_FULL 
+S7 after overflow store nodes=256 entries=4096
+CHECK ok: shard7 overflow did not grow store 
+S8 REGISTER overflow x8: n=8 mean=0.99ms p50=0.83 p95=2.72 max=2.72
+S8 REGISTER overflow x8: wall=0.01s throughput=1472.4 req/s errors=0 []
+S8 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard8 register overflow STORE_FULL 
+S8 REPORT overflow 8x4 entries: n=8 mean=1.51ms p50=1.64 p95=2.70 max=2.70
+S8 REPORT overflow 8x4 entries: wall=0.01s throughput=1175.5 req/s errors=0 []
+S8 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=b35547448e185ed981df010dc9341833 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard8 report overflow STORE_FULL 
+S8 after overflow store nodes=256 entries=4096
+CHECK ok: shard8 overflow did not grow store 
+S9 REGISTER overflow x8: n=8 mean=1.45ms p50=1.30 p95=2.68 max=2.68
+S9 REGISTER overflow x8: wall=0.01s throughput=1525.7 req/s errors=0 []
+S9 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard9 register overflow STORE_FULL 
+S9 REPORT overflow 8x4 entries: n=8 mean=2.63ms p50=2.91 p95=3.79 max=3.79
+S9 REPORT overflow 8x4 entries: wall=0.01s throughput=1033.2 req/s errors=0 []
+S9 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=922d4cab7dc1a2c44c4c5c5677295517 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard9 report overflow STORE_FULL 
+S9 after overflow store nodes=256 entries=4096
+CHECK ok: shard9 overflow did not grow store 
+S10 REGISTER overflow x8: n=8 mean=1.08ms p50=0.84 p95=2.51 max=2.51
+S10 REGISTER overflow x8: wall=0.01s throughput=1269.5 req/s errors=0 []
+S10 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard10 register overflow STORE_FULL 
+S10 REPORT overflow 8x4 entries: n=8 mean=1.20ms p50=1.41 p95=2.29 max=2.29
+S10 REPORT overflow 8x4 entries: wall=0.01s throughput=1566.9 req/s errors=0 []
+S10 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=9a8934348d8e5a80a69fc7a2374d1caa +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard10 report overflow STORE_FULL 
+S10 after overflow store nodes=256 entries=4096
+CHECK ok: shard10 overflow did not grow store 
+S11 REGISTER overflow x8: n=8 mean=0.63ms p50=0.60 p95=0.90 max=0.90
+S11 REGISTER overflow x8: wall=0.00s throughput=2155.8 req/s errors=0 []
+S11 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard11 register overflow STORE_FULL 
+S11 REPORT overflow 8x4 entries: n=8 mean=10.51ms p50=1.35 p95=39.59 max=39.59
+S11 REPORT overflow 8x4 entries: wall=0.04s throughput=186.1 req/s errors=0 []
+S11 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=a6aecf6eb62512821cb06e695743bb5b +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard11 report overflow STORE_FULL 
+S11 after overflow store nodes=256 entries=4096
+CHECK ok: shard11 overflow did not grow store 
+S12 REGISTER overflow x8: n=8 mean=1.18ms p50=1.05 p95=3.31 max=3.31
+S12 REGISTER overflow x8: wall=0.01s throughput=1092.9 req/s errors=0 []
+S12 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard12 register overflow STORE_FULL 
+S12 REPORT overflow 8x4 entries: n=8 mean=0.90ms p50=0.99 p95=1.62 max=1.62
+S12 REPORT overflow 8x4 entries: wall=0.00s throughput=1669.5 req/s errors=0 []
+S12 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=32ef8a961436f2f1159ac30d4c87b787 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard12 report overflow STORE_FULL 
+S12 after overflow store nodes=256 entries=4096
+CHECK ok: shard12 overflow did not grow store 
+S13 REGISTER overflow x8: n=8 mean=0.80ms p50=0.63 p95=1.69 max=1.69
+S13 REGISTER overflow x8: wall=0.05s throughput=167.0 req/s errors=0 []
+S13 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard13 register overflow STORE_FULL 
+S13 REPORT overflow 8x4 entries: n=8 mean=0.97ms p50=1.12 p95=1.97 max=1.97
+S13 REPORT overflow 8x4 entries: wall=0.01s throughput=1317.5 req/s errors=0 []
+S13 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=1d4b0c079d0040a7ebf897e213dbf421 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard13 report overflow STORE_FULL 
+S13 after overflow store nodes=256 entries=4096
+CHECK ok: shard13 overflow did not grow store 
+S14 REGISTER overflow x8: n=8 mean=1.24ms p50=1.12 p95=2.08 max=2.08
+S14 REGISTER overflow x8: wall=0.01s throughput=1592.4 req/s errors=0 []
+S14 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard14 register overflow STORE_FULL 
+S14 REPORT overflow 8x4 entries: n=8 mean=1.01ms p50=0.98 p95=1.97 max=1.97
+S14 REPORT overflow 8x4 entries: wall=0.01s throughput=1284.9 req/s errors=0 []
+S14 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=66e0d129e6168fac4486a2c0b2d53adc +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard14 report overflow STORE_FULL 
+S14 after overflow store nodes=256 entries=4096
+CHECK ok: shard14 overflow did not grow store 
+S15 REGISTER overflow x8: n=8 mean=5.75ms p50=1.30 p95=36.75 max=36.75
+S15 REGISTER overflow x8: wall=0.04s throughput=194.2 req/s errors=0 []
+S15 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard15 register overflow STORE_FULL 
+S15 REPORT overflow 8x4 entries: n=8 mean=1.41ms p50=1.02 p95=3.21 max=3.21
+S15 REPORT overflow 8x4 entries: wall=0.00s throughput=1660.4 req/s errors=0 []
+S15 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=aece6a0de1ac961021f5dfa1df369d34 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard15 report overflow STORE_FULL 
+S15 after overflow store nodes=256 entries=4096
+CHECK ok: shard15 overflow did not grow store 
+KILL pre-kill shard1 store nodes=256 entries=4096
+KILL shard1 HQ pid=90405 SIGKILL
+KILL shard1 query fails as expected: ConnectionRefusedError: [Errno 111] Connection refused
+CHECK ok: killed shard unreachable 
+KILL survivor shard0 rare query 2.6ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard0 query ok 
+KILL survivor shard2 rare query 2.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard2 query ok 
+KILL survivor shard3 rare query 2.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard3 query ok 
+KILL survivor shard4 rare query 2.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard4 query ok 
+KILL survivor shard5 rare query 2.2ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard5 query ok 
+KILL survivor shard6 rare query 2.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard6 query ok 
+KILL survivor shard7 rare query 2.1ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard7 query ok 
+KILL survivor shard8 rare query 2.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard8 query ok 
+KILL survivor shard9 rare query 2.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard9 query ok 
+KILL survivor shard10 rare query 7.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard10 query ok 
+KILL survivor shard11 rare query 2.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard11 query ok 
+KILL survivor shard12 rare query 22.9ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard12 query ok 
+KILL survivor shard13 rare query 2.1ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard13 query ok 
+KILL survivor shard14 rare query 1.9ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard14 query ok 
+KILL survivor shard15 rare query 2.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard15 query ok 
+RESTART shard1 HQ pid=103165 to listening 32ms RSS=5MiB: ipin hq ipin1b7qpmg6nxr7bemie7bc33odib2hukouvtkth6bkckmvpfz25uygq role=mid listening 48349 nodes=256 entries=4096 backup=-
+RESTART shard1 first rare query 87.5ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+RESTART shard1 store.txt=766601B nodes=256 entries=4096
+CHECK ok: restart recovery counts + query 
+RESTART shard1 re-register existing node0 62.0ms: ok registered nodes=256/256 entries=4096/4096
+CHECK ok: re-register existing after restart 
+cleanup: all HQ stopped memavail=5187MiB tmp=/home/hatch/workspace/device-server/shell/.limit-tmp/ipin-real-scale-bpfpqhu6
+cleanup: tmp removed
+== real-scale done checks 132/132 ALL PASS (this experiment only)
+[monitor] shards=16 exit=0 wall=184.7s samples=184 min_MemAvailable=576MiB min_SwapFree=502MiB max_HQ_count=16 max_HQ_RSS_sum=147MiB max_client_RSS=23MiB max_test_RSS_sum=170MiB aborted=no
+[monitor] after: MemAvailable=5164MiB SwapFree=540MiB stray_HQ=0 stray_HQ_RSS=0MiB stray_client_RSS=0MiB
+
+######## RUN shards=32 nodes/shard=256 entries/node=16 total_nodes=8192 total_entries=131072 start=2026-12-26 09:27:27 UTC MemAvailable=5187MiB SwapFree=540MiB abort_if_MemAvailable<20MiB_sustained_3s ########
+== IPIN real-scale experiment B 2026-12-26 09:27:27 UTC tmp=/home/hatch/workspace/device-server/shell/.limit-tmp/ipin-real-scale-6dq1jr24
+topology: 32 mid shard HQ process(es) x 256 real signed identities x 16 entries = 8192 nodes / 131072 entries; per-shard caps 256 nodes / 4096 entries; shard_ids=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
+host: cpu=4 memavail=5191MiB self_RSS=19MiB workers=32
+path note: cross-shard query = client fan-out to each shard HQ + client-side aggregate; NO high-layer HQ in this topology
+rate note: IPIN_RATE_* env raised on isolated HQs only (default global register cap would throttle the burst)
+build HQ from /home/hatch/workspace/device-server: 285728B in 6.5s sha256=82a7bbe1383289a7 sources=18 missing_candidates=['core/ipin_classify.c']
+shard 0: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 0: HQ pid=103332 port=58143 start 21ms RSS=5MiB: ipin hq ipin1tubhdzo6enobbhdejny4spm5rm6335kg5p3xgfpi6qfhzzmbaj3q role=mid listening 58143 nodes=0 entries=0 backup=-
+shard 1: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 1: HQ pid=103349 port=35573 start 21ms RSS=5MiB: ipin hq ipin177ghnmb3m623pjwyqvg2iy7dktplbegzqwltecyocwtd6tdq3cda role=mid listening 35573 nodes=0 entries=0 backup=-
+shard 2: join.state pre-approved 264 ids (identity gen 0.4s, excluded)
+shard 2: HQ pid=103361 port=42477 start 21ms RSS=5MiB: ipin hq ipin1ltu5tzr7pwoxg5aok2b5wzg7vz54a4tjz66nsrj22nc5an2plckq role=mid listening 42477 nodes=0 entries=0 backup=-
+shard 3: join.state pre-approved 264 ids (identity gen 0.4s, excluded)
+shard 3: HQ pid=103367 port=51963 start 21ms RSS=5MiB: ipin hq ipin1z6lhse7kd6567qvi54prwwk4otrmsnjymlrhr2fkl26eo7vs25gq role=mid listening 51963 nodes=0 entries=0 backup=-
+shard 4: join.state pre-approved 264 ids (identity gen 0.4s, excluded)
+shard 4: HQ pid=103378 port=36781 start 34ms RSS=5MiB: ipin hq ipin1cqnjztm7hucrcwsf2xnz7i3pv2gc7nfh5p3hbil7vgbdwbfxq5wa role=mid listening 36781 nodes=0 entries=0 backup=-
+shard 5: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 5: HQ pid=103384 port=54505 start 21ms RSS=5MiB: ipin hq ipin1xkgsujclsf3xbvumpjuct6huvy3bjry476jfwkbretky2nvmhjfq role=mid listening 54505 nodes=0 entries=0 backup=-
+shard 6: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 6: HQ pid=103390 port=53941 start 21ms RSS=5MiB: ipin hq ipin1mwojqlbcte2klmcaybgiemevg3ttiqnf5mze3ltvibzklb56bsna role=mid listening 53941 nodes=0 entries=0 backup=-
+shard 7: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 7: HQ pid=103396 port=58201 start 21ms RSS=5MiB: ipin hq ipin1w7ltvbxmk527d7sqqoreuxfd2jbaci4ujcqy4q4e2w6e7almhsza role=mid listening 58201 nodes=0 entries=0 backup=-
+shard 8: join.state pre-approved 264 ids (identity gen 0.3s, excluded)
+shard 8: HQ pid=103402 port=38825 start 21ms RSS=5MiB: ipin hq ipin1z72zszowcvtuowsvdl7txuiisrjyeim4ilbsen4n6aauif6vwmea role=mid listening 38825 nodes=0 entries=0 backup=-
+shard 9: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 9: HQ pid=103408 port=47383 start 21ms RSS=5MiB: ipin hq ipin1fzacd7hsmwwcj7o6yxdur4y6vpjnklmuakewwtqtpuim43rqqsna role=mid listening 47383 nodes=0 entries=0 backup=-
+shard 10: join.state pre-approved 264 ids (identity gen 0.3s, excluded)
+shard 10: HQ pid=103417 port=53977 start 69ms RSS=5MiB: ipin hq ipin1geovye64x6ohj2yosnwhlmxid5kqfuddvb27aih464tvpoc4dpxa role=mid listening 53977 nodes=0 entries=0 backup=-
+shard 11: join.state pre-approved 264 ids (identity gen 0.3s, excluded)
+shard 11: HQ pid=103425 port=53251 start 82ms RSS=5MiB: ipin hq ipin1ckxzjhst3a3d52ukuhlvawl6dmgwzclodcg4zwsemgzxmx4vwiga role=mid listening 53251 nodes=0 entries=0 backup=-
+shard 12: join.state pre-approved 264 ids (identity gen 0.4s, excluded)
+shard 12: HQ pid=103432 port=38205 start 21ms RSS=5MiB: ipin hq ipin1hdvgar4bt7jgj6vhezf3wky6jx24jq5hflll4pysb5fgask5wjhq role=mid listening 38205 nodes=0 entries=0 backup=-
+shard 13: join.state pre-approved 264 ids (identity gen 0.4s, excluded)
+shard 13: HQ pid=103438 port=55907 start 21ms RSS=5MiB: ipin hq ipin1stsvesctys4xzq2vinfyx5h6eaby2urvtb4ow3dyo3k6dh7uajza role=mid listening 55907 nodes=0 entries=0 backup=-
+shard 14: join.state pre-approved 264 ids (identity gen 0.3s, excluded)
+shard 14: HQ pid=103445 port=38563 start 21ms RSS=5MiB: ipin hq ipin1ao3bvep7htwu2whl27uv2vwbwrbtchvm6poazkeug6wdr7gaui3q role=mid listening 38563 nodes=0 entries=0 backup=-
+shard 15: join.state pre-approved 264 ids (identity gen 0.3s, excluded)
+shard 15: HQ pid=103451 port=54177 start 21ms RSS=5MiB: ipin hq ipin1heguas7paa4kky72kixfhxmvbvaoxhymbgoocplqsvn2qnfhkzta role=mid listening 54177 nodes=0 entries=0 backup=-
+shard 16: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 16: HQ pid=103457 port=43449 start 22ms RSS=5MiB: ipin hq ipin1vqbfm3dgne3imwkkdc3xijeeksmfrufokjdqkzddntpul3m2u3aa role=mid listening 43449 nodes=0 entries=0 backup=-
+shard 17: join.state pre-approved 264 ids (identity gen 0.3s, excluded)
+shard 17: HQ pid=103467 port=44257 start 21ms RSS=5MiB: ipin hq ipin1cy4lccwbgy3yweh3a53h7aqmuwwpek7xxdyg5rta2cdumicrpkaq role=mid listening 44257 nodes=0 entries=0 backup=-
+shard 18: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 18: HQ pid=103473 port=34427 start 21ms RSS=5MiB: ipin hq ipin1cjti5om4q52kcfvtodic4nkkssiwdsnkvf5csychn3qxm7jlloqq role=mid listening 34427 nodes=0 entries=0 backup=-
+shard 19: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 19: HQ pid=103479 port=48463 start 21ms RSS=5MiB: ipin hq ipin1ischanyngsoisi2qqnwbksq3la5lseymhin4gys3i6hxspj3ruhq role=mid listening 48463 nodes=0 entries=0 backup=-
+shard 20: join.state pre-approved 264 ids (identity gen 0.3s, excluded)
+shard 20: HQ pid=103493 port=40065 start 23ms RSS=5MiB: ipin hq ipin1nfn3zk4fio6tvo3fqgm7bpp3plw5knwtx3g7hbagfcqehyitzdkq role=mid listening 40065 nodes=0 entries=0 backup=-
+shard 21: join.state pre-approved 264 ids (identity gen 0.4s, excluded)
+shard 21: HQ pid=103503 port=58249 start 21ms RSS=4MiB: ipin hq ipin1hew4pysxratadmeho3yu3lpwixx3jsdsv4d4gnif2dgkp5wp6vtq role=mid listening 58249 nodes=0 entries=0 backup=-
+shard 22: join.state pre-approved 264 ids (identity gen 0.3s, excluded)
+shard 22: HQ pid=103512 port=56339 start 21ms RSS=5MiB: ipin hq ipin1l42lomiqaarq4gpyp4zecbyy4ve6fizvplfkyz6w4sabi4bojcia role=mid listening 56339 nodes=0 entries=0 backup=-
+shard 23: join.state pre-approved 264 ids (identity gen 0.4s, excluded)
+shard 23: HQ pid=103520 port=46997 start 21ms RSS=5MiB: ipin hq ipin1m2dsjq5rsxyfa32fops6eqqh7dxclgedh3uzbvqour2yptcumuwq role=mid listening 46997 nodes=0 entries=0 backup=-
+shard 24: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 24: HQ pid=103528 port=44525 start 52ms RSS=5MiB: ipin hq ipin15yopswfmhs7g4tq6lq37k6bnvq4abzns64vh4mfuvji7dwiemogq role=mid listening 44525 nodes=0 entries=0 backup=-
+shard 25: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 25: HQ pid=103538 port=53063 start 21ms RSS=5MiB: ipin hq ipin15ngln63rkwftnu5v2jicccrcvfrsouztpugzdv6amlu7d2r5yz5a role=mid listening 53063 nodes=0 entries=0 backup=-
+shard 26: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 26: HQ pid=103546 port=59805 start 48ms RSS=5MiB: ipin hq ipin1g6pv7j2zzwjxethrgqfysxvejmpuamd5y25zeqjcsxwskvvffbfa role=mid listening 59805 nodes=0 entries=0 backup=-
+shard 27: join.state pre-approved 264 ids (identity gen 0.3s, excluded)
+shard 27: HQ pid=103554 port=57537 start 31ms RSS=5MiB: ipin hq ipin1ue2xswqzmxwsgdefjlx7wsrmmvleay3kuvtjzvmjuokjzqbmxj5a role=mid listening 57537 nodes=0 entries=0 backup=-
+shard 28: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 28: HQ pid=103562 port=43599 start 21ms RSS=5MiB: ipin hq ipin1j63ykkyuneqrsratxt5tuuzoyakjq47vwd4jazsjibzwl2ljcpqa role=mid listening 43599 nodes=0 entries=0 backup=-
+shard 29: join.state pre-approved 264 ids (identity gen 0.3s, excluded)
+shard 29: HQ pid=103570 port=47109 start 21ms RSS=5MiB: ipin hq ipin1njrvk4yvjylnuximfzryluo2j3le5gt5jf5ps6bnsu3nbk3pxz3q role=mid listening 47109 nodes=0 entries=0 backup=-
+shard 30: join.state pre-approved 264 ids (identity gen 0.4s, excluded)
+shard 30: HQ pid=103596 port=39635 start 22ms RSS=5MiB: ipin hq ipin14ggb7u64qtv3gkb5ih5lws6r3xfjirhbnf6ivfapszsnmm6qq7ka role=mid listening 39635 nodes=0 entries=0 backup=-
+shard 31: join.state pre-approved 264 ids (identity gen 0.5s, excluded)
+shard 31: HQ pid=103605 port=55197 start 22ms RSS=5MiB: ipin hq ipin1ffs365rs5shp4vsrhphbrygooyrsd6vsefcz5z3ce7worv237c2a role=mid listening 55197 nodes=0 entries=0 backup=-
+all 32 HQ resident: total HQ RSS=170MiB memavail=4980MiB
+shard 0: client prep 256 identities + 512 signed frames in 0.7s (excluded from throughput) self_RSS=20MiB
+S0 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=520.06ms p50=449.00 p95=909.06 max=1556.65
+S0 REGISTER x256 (32 workers, 1 conn/req): wall=4.46s throughput=57.4 req/s errors=0 []
+S0 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard0 register 256/256 
+S0 REPORT x256 frames x16 entries: n=256 mean=683.47ms p50=698.74 p95=956.83 max=1705.10
+S0 REPORT x256 frames x16 entries: wall=5.80s throughput=44.2 req/s errors=0 []
+S0 report ok_frames=256/256 entries_added=4096 entries_throughput=707 entries/s
+CHECK ok: shard0 report 4096 entries 
+S0 on-disk store.txt=766601B nodes=256 entries=4096 HQ_RSS=9MiB self_RSS=22MiB memavail=5232MiB
+CHECK ok: shard0 store.txt 256 nodes/4096 entries 
+shard 1: client prep 256 identities + 512 signed frames in 0.6s (excluded from throughput) self_RSS=22MiB
+S1 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=538.45ms p50=624.54 p95=708.43 max=715.35
+S1 REGISTER x256 (32 workers, 1 conn/req): wall=4.57s throughput=56.0 req/s errors=0 []
+S1 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard1 register 256/256 
+S1 REPORT x256 frames x16 entries: n=256 mean=532.60ms p50=532.57 p95=758.93 max=809.75
+S1 REPORT x256 frames x16 entries: wall=4.66s throughput=54.9 req/s errors=0 []
+S1 report ok_frames=256/256 entries_added=4096 entries_throughput=879 entries/s
+CHECK ok: shard1 report 4096 entries 
+S1 on-disk store.txt=766601B nodes=256 entries=4096 HQ_RSS=9MiB self_RSS=22MiB memavail=5187MiB
+CHECK ok: shard1 store.txt 256 nodes/4096 entries 
+shard 2: client prep 256 identities + 512 signed frames in 0.5s (excluded from throughput) self_RSS=22MiB
+S2 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=520.54ms p50=499.10 p95=789.26 max=1179.83
+S2 REGISTER x256 (32 workers, 1 conn/req): wall=4.45s throughput=57.5 req/s errors=0 []
+S2 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard2 register 256/256 
+S2 REPORT x256 frames x16 entries: n=256 mean=599.56ms p50=655.62 p95=730.91 max=760.86
+S2 REPORT x256 frames x16 entries: wall=5.14s throughput=49.8 req/s errors=0 []
+S2 report ok_frames=256/256 entries_added=4096 entries_throughput=797 entries/s
+CHECK ok: shard2 report 4096 entries 
+S2 on-disk store.txt=766601B nodes=256 entries=4096 HQ_RSS=8MiB self_RSS=22MiB memavail=5202MiB
+CHECK ok: shard2 store.txt 256 nodes/4096 entries 
+shard 3: client prep 256 identities + 512 signed frames in 0.5s (excluded from throughput) self_RSS=22MiB
+S3 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=484.25ms p50=472.50 p95=691.41 max=726.03
+S3 REGISTER x256 (32 workers, 1 conn/req): wall=4.21s throughput=60.7 req/s errors=0 []
+S3 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard3 register 256/256 
+S3 REPORT x256 frames x16 entries: n=256 mean=591.61ms p50=633.77 p95=741.18 max=1283.24
+S3 REPORT x256 frames x16 entries: wall=5.15s throughput=49.7 req/s errors=0 []
+S3 report ok_frames=256/256 entries_added=4096 entries_throughput=795 entries/s
+CHECK ok: shard3 report 4096 entries 
+S3 on-disk store.txt=766601B nodes=256 entries=4096 HQ_RSS=8MiB self_RSS=22MiB memavail=5165MiB
+CHECK ok: shard3 store.txt 256 nodes/4096 entries 
+shard 4: client prep 256 identities + 512 signed frames in 0.5s (excluded from throughput) self_RSS=22MiB
+S4 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=606.95ms p50=658.04 p95=780.23 max=799.97
+S4 REGISTER x256 (32 workers, 1 conn/req): wall=5.18s throughput=49.4 req/s errors=0 []
+S4 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard4 register 256/256 
+S4 REPORT x256 frames x16 entries: n=256 mean=519.80ms p50=513.36 p95=772.58 max=848.91
+S4 REPORT x256 frames x16 entries: wall=4.59s throughput=55.7 req/s errors=0 []
+S4 report ok_frames=256/256 entries_added=4096 entries_throughput=892 entries/s
+CHECK ok: shard4 report 4096 entries 
+S4 on-disk store.txt=766601B nodes=256 entries=4096 HQ_RSS=8MiB self_RSS=22MiB memavail=5201MiB
+CHECK ok: shard4 store.txt 256 nodes/4096 entries 
+shard 5: client prep 256 identities + 512 signed frames in 0.5s (excluded from throughput) self_RSS=22MiB
+S5 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=632.96ms p50=705.65 p95=762.42 max=1436.29
+S5 REGISTER x256 (32 workers, 1 conn/req): wall=5.34s throughput=48.0 req/s errors=0 []
+S5 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard5 register 256/256 
+S5 REPORT x256 frames x16 entries: n=256 mean=662.18ms p50=715.80 p95=882.00 max=1522.37
+S5 REPORT x256 frames x16 entries: wall=5.74s throughput=44.6 req/s errors=0 []
+S5 report ok_frames=256/256 entries_added=4096 entries_throughput=713 entries/s
+CHECK ok: shard5 report 4096 entries 
+S5 on-disk store.txt=766601B nodes=256 entries=4096 HQ_RSS=8MiB self_RSS=22MiB memavail=5173MiB
+CHECK ok: shard5 store.txt 256 nodes/4096 entries 
+shard 6: client prep 256 identities + 512 signed frames in 0.5s (excluded from throughput) self_RSS=22MiB
+S6 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=435.61ms p50=450.42 p95=594.58 max=971.90
+S6 REGISTER x256 (32 workers, 1 conn/req): wall=3.82s throughput=67.1 req/s errors=0 []
+S6 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard6 register 256/256 
+S6 REPORT x256 frames x16 entries: n=256 mean=551.23ms p50=534.29 p95=806.01 max=1208.47
+S6 REPORT x256 frames x16 entries: wall=4.79s throughput=53.5 req/s errors=0 []
+S6 report ok_frames=256/256 entries_added=4096 entries_throughput=855 entries/s
+CHECK ok: shard6 report 4096 entries 
+S6 on-disk store.txt=766601B nodes=256 entries=4096 HQ_RSS=8MiB self_RSS=22MiB memavail=5150MiB
+CHECK ok: shard6 store.txt 256 nodes/4096 entries 
+shard 7: client prep 256 identities + 512 signed frames in 0.4s (excluded from throughput) self_RSS=22MiB
+S7 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=481.75ms p50=489.37 p95=612.76 max=639.81
+S7 REGISTER x256 (32 workers, 1 conn/req): wall=4.05s throughput=63.1 req/s errors=0 []
+S7 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard7 register 256/256 
+S7 REPORT x256 frames x16 entries: n=256 mean=619.75ms p50=660.56 p95=820.73 max=880.88
+S7 REPORT x256 frames x16 entries: wall=5.35s throughput=47.8 req/s errors=0 []
+S7 report ok_frames=256/256 entries_added=4096 entries_throughput=765 entries/s
+CHECK ok: shard7 report 4096 entries 
+S7 on-disk store.txt=766601B nodes=256 entries=4096 HQ_RSS=8MiB self_RSS=22MiB memavail=5092MiB
+CHECK ok: shard7 store.txt 256 nodes/4096 entries 
+shard 8: client prep 256 identities + 512 signed frames in 0.6s (excluded from throughput) self_RSS=22MiB
+S8 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=655.66ms p50=731.66 p95=777.99 max=800.54
+S8 REGISTER x256 (32 workers, 1 conn/req): wall=5.63s throughput=45.5 req/s errors=0 []
+S8 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard8 register 256/256 
+S8 REPORT x256 frames x16 entries: n=256 mean=579.14ms p50=544.00 p95=790.56 max=1362.92
+S8 REPORT x256 frames x16 entries: wall=5.00s throughput=51.2 req/s errors=0 []
+S8 report ok_frames=256/256 entries_added=4096 entries_throughput=820 entries/s
+CHECK ok: shard8 report 4096 entries 
+S8 on-disk store.txt=766601B nodes=256 entries=4096 HQ_RSS=8MiB self_RSS=22MiB memavail=5157MiB
+CHECK ok: shard8 store.txt 256 nodes/4096 entries 
+shard 9: client prep 256 identities + 512 signed frames in 0.5s (excluded from throughput) self_RSS=22MiB
+S9 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=446.55ms p50=425.45 p95=672.15 max=708.00
+S9 REGISTER x256 (32 workers, 1 conn/req): wall=3.79s throughput=67.5 req/s errors=0 []
+S9 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard9 register 256/256 
+S9 REPORT x256 frames x16 entries: n=256 mean=642.66ms p50=697.30 p95=806.27 max=822.12
+S9 REPORT x256 frames x16 entries: wall=5.52s throughput=46.4 req/s errors=0 []
+S9 report ok_frames=256/256 entries_added=4096 entries_throughput=742 entries/s
+CHECK ok: shard9 report 4096 entries 
+S9 on-disk store.txt=766601B nodes=256 entries=4096 HQ_RSS=8MiB self_RSS=22MiB memavail=5139MiB
+CHECK ok: shard9 store.txt 256 nodes/4096 entries 
+shard 10: client prep 256 identities + 512 signed frames in 0.5s (excluded from throughput) self_RSS=22MiB
+S10 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=520.11ms p50=454.74 p95=760.01 max=793.76
+S10 REGISTER x256 (32 workers, 1 conn/req): wall=4.38s throughput=58.5 req/s errors=0 []
+S10 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard10 register 256/256 
+S10 REPORT x256 frames x16 entries: n=256 mean=568.18ms p50=540.22 p95=806.06 max=874.01
+S10 REPORT x256 frames x16 entries: wall=4.80s throughput=53.3 req/s errors=0 []
+S10 report ok_frames=256/256 entries_added=4096 entries_throughput=853 entries/s
+CHECK ok: shard10 report 4096 entries 
+S10 on-disk store.txt=775049B nodes=256 entries=4096 HQ_RSS=8MiB self_RSS=22MiB memavail=5163MiB
+CHECK ok: shard10 store.txt 256 nodes/4096 entries 
+shard 11: client prep 256 identities + 512 signed frames in 0.6s (excluded from throughput) self_RSS=22MiB
+S11 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=498.81ms p50=403.35 p95=779.35 max=808.22
+S11 REGISTER x256 (32 workers, 1 conn/req): wall=4.21s throughput=60.8 req/s errors=0 []
+S11 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard11 register 256/256 
+S11 REPORT x256 frames x16 entries: n=256 mean=553.41ms p50=538.67 p95=798.26 max=814.59
+S11 REPORT x256 frames x16 entries: wall=4.83s throughput=53.0 req/s errors=0 []
+S11 report ok_frames=256/256 entries_added=4096 entries_throughput=848 entries/s
+CHECK ok: shard11 report 4096 entries 
+S11 on-disk store.txt=775049B nodes=256 entries=4096 HQ_RSS=8MiB self_RSS=22MiB memavail=5069MiB
+CHECK ok: shard11 store.txt 256 nodes/4096 entries 
+shard 12: client prep 256 identities + 512 signed frames in 0.5s (excluded from throughput) self_RSS=22MiB
+S12 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=462.04ms p50=467.20 p95=768.11 max=936.48
+S12 REGISTER x256 (32 workers, 1 conn/req): wall=4.10s throughput=62.5 req/s errors=0 []
+S12 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard12 register 256/256 
+S12 REPORT x256 frames x16 entries: n=256 mean=634.02ms p50=662.05 p95=799.63 max=1468.33
+S12 REPORT x256 frames x16 entries: wall=5.34s throughput=47.9 req/s errors=0 []
+S12 report ok_frames=256/256 entries_added=4096 entries_throughput=767 entries/s
+CHECK ok: shard12 report 4096 entries 
+S12 on-disk store.txt=775049B nodes=256 entries=4096 HQ_RSS=9MiB self_RSS=22MiB memavail=5092MiB
+CHECK ok: shard12 store.txt 256 nodes/4096 entries 
+shard 13: client prep 256 identities + 512 signed frames in 0.4s (excluded from throughput) self_RSS=22MiB
+S13 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=584.56ms p50=662.35 p95=766.22 max=1293.83
+S13 REGISTER x256 (32 workers, 1 conn/req): wall=5.02s throughput=51.0 req/s errors=0 []
+S13 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard13 register 256/256 
+S13 REPORT x256 frames x16 entries: n=256 mean=595.84ms p50=646.42 p95=733.02 max=770.80
+S13 REPORT x256 frames x16 entries: wall=5.13s throughput=49.9 req/s errors=0 []
+S13 report ok_frames=256/256 entries_added=4096 entries_throughput=799 entries/s
+CHECK ok: shard13 report 4096 entries 
+S13 on-disk store.txt=775049B nodes=256 entries=4096 HQ_RSS=8MiB self_RSS=22MiB memavail=5136MiB
+CHECK ok: shard13 store.txt 256 nodes/4096 entries 
+shard 14: client prep 256 identities + 512 signed frames in 0.4s (excluded from throughput) self_RSS=22MiB
+S14 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=505.66ms p50=518.48 p95=706.25 max=730.54
+S14 REGISTER x256 (32 workers, 1 conn/req): wall=4.28s throughput=59.8 req/s errors=0 []
+S14 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard14 register 256/256 
+S14 REPORT x256 frames x16 entries: n=256 mean=546.21ms p50=606.27 p95=758.68 max=784.61
+S14 REPORT x256 frames x16 entries: wall=4.63s throughput=55.2 req/s errors=0 []
+S14 report ok_frames=256/256 entries_added=4096 entries_throughput=884 entries/s
+CHECK ok: shard14 report 4096 entries 
+S14 on-disk store.txt=775049B nodes=256 entries=4096 HQ_RSS=9MiB self_RSS=22MiB memavail=5100MiB
+CHECK ok: shard14 store.txt 256 nodes/4096 entries 
+shard 15: client prep 256 identities + 512 signed frames in 0.5s (excluded from throughput) self_RSS=22MiB
+S15 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=687.05ms p50=729.23 p95=862.63 max=1596.18
+S15 REGISTER x256 (32 workers, 1 conn/req): wall=5.85s throughput=43.8 req/s errors=0 []
+S15 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard15 register 256/256 
+S15 REPORT x256 frames x16 entries: n=256 mean=642.68ms p50=736.14 p95=821.03 max=856.46
+S15 REPORT x256 frames x16 entries: wall=5.53s throughput=46.3 req/s errors=0 []
+S15 report ok_frames=256/256 entries_added=4096 entries_throughput=741 entries/s
+CHECK ok: shard15 report 4096 entries 
+S15 on-disk store.txt=775049B nodes=256 entries=4096 HQ_RSS=8MiB self_RSS=22MiB memavail=5023MiB
+CHECK ok: shard15 store.txt 256 nodes/4096 entries 
+shard 16: client prep 256 identities + 512 signed frames in 0.4s (excluded from throughput) self_RSS=22MiB
+S16 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=367.84ms p50=396.70 p95=443.86 max=540.76
+S16 REGISTER x256 (32 workers, 1 conn/req): wall=3.24s throughput=79.1 req/s errors=0 []
+S16 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard16 register 256/256 
+S16 REPORT x256 frames x16 entries: n=256 mean=647.63ms p50=700.36 p95=830.81 max=866.94
+S16 REPORT x256 frames x16 entries: wall=5.47s throughput=46.8 req/s errors=0 []
+S16 report ok_frames=256/256 entries_added=4096 entries_throughput=749 entries/s
+CHECK ok: shard16 report 4096 entries 
+S16 on-disk store.txt=775049B nodes=256 entries=4096 HQ_RSS=8MiB self_RSS=22MiB memavail=5093MiB
+CHECK ok: shard16 store.txt 256 nodes/4096 entries 
+shard 17: client prep 256 identities + 512 signed frames in 0.5s (excluded from throughput) self_RSS=22MiB
+S17 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=502.11ms p50=584.89 p95=733.92 max=1170.12
+S17 REGISTER x256 (32 workers, 1 conn/req): wall=4.34s throughput=59.0 req/s errors=0 []
+S17 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard17 register 256/256 
+S17 REPORT x256 frames x16 entries: n=256 mean=593.30ms p50=616.83 p95=745.49 max=778.57
+S17 REPORT x256 frames x16 entries: wall=5.09s throughput=50.3 req/s errors=0 []
+S17 report ok_frames=256/256 entries_added=4096 entries_throughput=805 entries/s
+CHECK ok: shard17 report 4096 entries 
+S17 on-disk store.txt=775049B nodes=256 entries=4096 HQ_RSS=8MiB self_RSS=22MiB memavail=5089MiB
+CHECK ok: shard17 store.txt 256 nodes/4096 entries 
+shard 18: client prep 256 identities + 512 signed frames in 0.7s (excluded from throughput) self_RSS=22MiB
+S18 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=618.63ms p50=659.84 p95=815.29 max=1515.23
+S18 REGISTER x256 (32 workers, 1 conn/req): wall=5.24s throughput=48.9 req/s errors=0 []
+S18 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard18 register 256/256 
+S18 REPORT x256 frames x16 entries: n=256 mean=642.13ms p50=696.90 p95=842.72 max=858.04
+S18 REPORT x256 frames x16 entries: wall=5.48s throughput=46.7 req/s errors=0 []
+S18 report ok_frames=256/256 entries_added=4096 entries_throughput=747 entries/s
+CHECK ok: shard18 report 4096 entries 
+S18 on-disk store.txt=775049B nodes=256 entries=4096 HQ_RSS=8MiB self_RSS=22MiB memavail=5076MiB
+CHECK ok: shard18 store.txt 256 nodes/4096 entries 
+shard 19: client prep 256 identities + 512 signed frames in 0.5s (excluded from throughput) self_RSS=22MiB
+S19 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=567.77ms p50=631.69 p95=772.46 max=1486.55
+S19 REGISTER x256 (32 workers, 1 conn/req): wall=4.75s throughput=53.9 req/s errors=0 []
+S19 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard19 register 256/256 
+S19 REPORT x256 frames x16 entries: n=256 mean=539.35ms p50=524.00 p95=745.69 max=778.47
+S19 REPORT x256 frames x16 entries: wall=4.69s throughput=54.6 req/s errors=0 []
+S19 report ok_frames=256/256 entries_added=4096 entries_throughput=873 entries/s
+CHECK ok: shard19 report 4096 entries 
+S19 on-disk store.txt=775049B nodes=256 entries=4096 HQ_RSS=8MiB self_RSS=22MiB memavail=5085MiB
+CHECK ok: shard19 store.txt 256 nodes/4096 entries 
+shard 20: client prep 256 identities + 512 signed frames in 0.5s (excluded from throughput) self_RSS=22MiB
+S20 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=472.60ms p50=466.35 p95=787.49 max=929.21
+S20 REGISTER x256 (32 workers, 1 conn/req): wall=4.16s throughput=61.6 req/s errors=0 []
+S20 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard20 register 256/256 
+S20 REPORT x256 frames x16 entries: n=256 mean=609.48ms p50=661.54 p95=795.01 max=810.61
+S20 REPORT x256 frames x16 entries: wall=5.14s throughput=49.8 req/s errors=0 []
+S20 report ok_frames=256/256 entries_added=4096 entries_throughput=797 entries/s
+CHECK ok: shard20 report 4096 entries 
+S20 on-disk store.txt=775049B nodes=256 entries=4096 HQ_RSS=10MiB self_RSS=22MiB memavail=5103MiB
+CHECK ok: shard20 store.txt 256 nodes/4096 entries 
+shard 21: client prep 256 identities + 512 signed frames in 0.6s (excluded from throughput) self_RSS=22MiB
+S21 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=524.36ms p50=576.97 p95=760.85 max=1410.93
+S21 REGISTER x256 (32 workers, 1 conn/req): wall=4.40s throughput=58.2 req/s errors=0 []
+S21 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard21 register 256/256 
+S21 REPORT x256 frames x16 entries: n=256 mean=659.92ms p50=746.80 p95=846.75 max=869.36
+S21 REPORT x256 frames x16 entries: wall=5.67s throughput=45.2 req/s errors=0 []
+S21 report ok_frames=256/256 entries_added=4096 entries_throughput=723 entries/s
+CHECK ok: shard21 report 4096 entries 
+S21 on-disk store.txt=775049B nodes=256 entries=4096 HQ_RSS=8MiB self_RSS=22MiB memavail=5068MiB
+CHECK ok: shard21 store.txt 256 nodes/4096 entries 
+shard 22: client prep 256 identities + 512 signed frames in 0.6s (excluded from throughput) self_RSS=22MiB
+S22 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=474.67ms p50=439.94 p95=656.22 max=667.05
+S22 REGISTER x256 (32 workers, 1 conn/req): wall=4.17s throughput=61.5 req/s errors=0 []
+S22 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard22 register 256/256 
+S22 REPORT x256 frames x16 entries: n=256 mean=602.61ms p50=580.46 p95=825.17 max=1545.06
+S22 REPORT x256 frames x16 entries: wall=5.11s throughput=50.1 req/s errors=0 []
+S22 report ok_frames=256/256 entries_added=4096 entries_throughput=802 entries/s
+CHECK ok: shard22 report 4096 entries 
+S22 on-disk store.txt=775049B nodes=256 entries=4096 HQ_RSS=8MiB self_RSS=22MiB memavail=5089MiB
+CHECK ok: shard22 store.txt 256 nodes/4096 entries 
+shard 23: client prep 256 identities + 512 signed frames in 0.5s (excluded from throughput) self_RSS=22MiB
+S23 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=605.48ms p50=747.06 p95=795.03 max=813.88
+S23 REGISTER x256 (32 workers, 1 conn/req): wall=5.24s throughput=48.8 req/s errors=0 []
+S23 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard23 register 256/256 
+S23 REPORT x256 frames x16 entries: n=256 mean=669.94ms p50=735.12 p95=819.65 max=829.49
+S23 REPORT x256 frames x16 entries: wall=5.74s throughput=44.6 req/s errors=0 []
+S23 report ok_frames=256/256 entries_added=4096 entries_throughput=714 entries/s
+CHECK ok: shard23 report 4096 entries 
+S23 on-disk store.txt=775049B nodes=256 entries=4096 HQ_RSS=8MiB self_RSS=22MiB memavail=5076MiB
+CHECK ok: shard23 store.txt 256 nodes/4096 entries 
+shard 24: client prep 256 identities + 512 signed frames in 0.5s (excluded from throughput) self_RSS=22MiB
+S24 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=622.42ms p50=683.65 p95=762.28 max=770.93
+S24 REGISTER x256 (32 workers, 1 conn/req): wall=5.32s throughput=48.1 req/s errors=0 []
+S24 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard24 register 256/256 
+S24 REPORT x256 frames x16 entries: n=256 mean=575.19ms p50=592.11 p95=736.72 max=1137.91
+S24 REPORT x256 frames x16 entries: wall=4.88s throughput=52.4 req/s errors=0 []
+S24 report ok_frames=256/256 entries_added=4096 entries_throughput=839 entries/s
+CHECK ok: shard24 report 4096 entries 
+S24 on-disk store.txt=775049B nodes=256 entries=4096 HQ_RSS=8MiB self_RSS=22MiB memavail=5039MiB
+CHECK ok: shard24 store.txt 256 nodes/4096 entries 
+shard 25: client prep 256 identities + 512 signed frames in 0.4s (excluded from throughput) self_RSS=22MiB
+S25 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=518.94ms p50=525.96 p95=690.22 max=726.28
+S25 REGISTER x256 (32 workers, 1 conn/req): wall=4.36s throughput=58.7 req/s errors=0 []
+S25 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard25 register 256/256 
+S25 REPORT x256 frames x16 entries: n=256 mean=586.79ms p50=628.73 p95=724.65 max=753.43
+S25 REPORT x256 frames x16 entries: wall=5.08s throughput=50.4 req/s errors=0 []
+S25 report ok_frames=256/256 entries_added=4096 entries_throughput=807 entries/s
+CHECK ok: shard25 report 4096 entries 
+S25 on-disk store.txt=775049B nodes=256 entries=4096 HQ_RSS=8MiB self_RSS=22MiB memavail=5031MiB
+CHECK ok: shard25 store.txt 256 nodes/4096 entries 
+shard 26: client prep 256 identities + 512 signed frames in 0.5s (excluded from throughput) self_RSS=22MiB
+S26 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=590.37ms p50=672.02 p95=768.56 max=1006.82
+S26 REGISTER x256 (32 workers, 1 conn/req): wall=4.95s throughput=51.8 req/s errors=0 []
+S26 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard26 register 256/256 
+S26 REPORT x256 frames x16 entries: n=256 mean=570.69ms p50=595.86 p95=783.82 max=804.33
+S26 REPORT x256 frames x16 entries: wall=4.94s throughput=51.9 req/s errors=0 []
+S26 report ok_frames=256/256 entries_added=4096 entries_throughput=830 entries/s
+CHECK ok: shard26 report 4096 entries 
+S26 on-disk store.txt=775049B nodes=256 entries=4096 HQ_RSS=8MiB self_RSS=22MiB memavail=5083MiB
+CHECK ok: shard26 store.txt 256 nodes/4096 entries 
+shard 27: client prep 256 identities + 512 signed frames in 0.5s (excluded from throughput) self_RSS=22MiB
+S27 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=605.55ms p50=671.44 p95=770.49 max=1349.62
+S27 REGISTER x256 (32 workers, 1 conn/req): wall=5.06s throughput=50.6 req/s errors=0 []
+S27 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard27 register 256/256 
+S27 REPORT x256 frames x16 entries: n=256 mean=530.36ms p50=524.91 p95=729.91 max=1265.31
+S27 REPORT x256 frames x16 entries: wall=4.52s throughput=56.7 req/s errors=0 []
+S27 report ok_frames=256/256 entries_added=4096 entries_throughput=907 entries/s
+CHECK ok: shard27 report 4096 entries 
+S27 on-disk store.txt=775049B nodes=256 entries=4096 HQ_RSS=8MiB self_RSS=22MiB memavail=5050MiB
+CHECK ok: shard27 store.txt 256 nodes/4096 entries 
+shard 28: client prep 256 identities + 512 signed frames in 0.6s (excluded from throughput) self_RSS=22MiB
+S28 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=469.35ms p50=467.08 p95=615.34 max=631.24
+S28 REGISTER x256 (32 workers, 1 conn/req): wall=3.96s throughput=64.7 req/s errors=0 []
+S28 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard28 register 256/256 
+S28 REPORT x256 frames x16 entries: n=256 mean=510.03ms p50=510.68 p95=719.55 max=813.84
+S28 REPORT x256 frames x16 entries: wall=4.37s throughput=58.6 req/s errors=0 []
+S28 report ok_frames=256/256 entries_added=4096 entries_throughput=937 entries/s
+CHECK ok: shard28 report 4096 entries 
+S28 on-disk store.txt=775049B nodes=256 entries=4096 HQ_RSS=9MiB self_RSS=22MiB memavail=5080MiB
+CHECK ok: shard28 store.txt 256 nodes/4096 entries 
+shard 29: client prep 256 identities + 512 signed frames in 0.4s (excluded from throughput) self_RSS=22MiB
+S29 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=471.78ms p50=453.25 p95=699.90 max=834.46
+S29 REGISTER x256 (32 workers, 1 conn/req): wall=3.99s throughput=64.2 req/s errors=0 []
+S29 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard29 register 256/256 
+S29 REPORT x256 frames x16 entries: n=256 mean=632.20ms p50=725.52 p95=844.89 max=1639.02
+S29 REPORT x256 frames x16 entries: wall=5.49s throughput=46.6 req/s errors=0 []
+S29 report ok_frames=256/256 entries_added=4096 entries_throughput=746 entries/s
+CHECK ok: shard29 report 4096 entries 
+S29 on-disk store.txt=775049B nodes=256 entries=4096 HQ_RSS=9MiB self_RSS=22MiB memavail=5067MiB
+CHECK ok: shard29 store.txt 256 nodes/4096 entries 
+shard 30: client prep 256 identities + 512 signed frames in 0.4s (excluded from throughput) self_RSS=22MiB
+S30 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=639.12ms p50=715.71 p95=835.89 max=884.57
+S30 REGISTER x256 (32 workers, 1 conn/req): wall=5.40s throughput=47.4 req/s errors=0 []
+S30 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard30 register 256/256 
+S30 REPORT x256 frames x16 entries: n=256 mean=671.28ms p50=720.89 p95=760.53 max=1415.48
+S30 REPORT x256 frames x16 entries: wall=5.78s throughput=44.3 req/s errors=0 []
+S30 report ok_frames=256/256 entries_added=4096 entries_throughput=709 entries/s
+CHECK ok: shard30 report 4096 entries 
+S30 on-disk store.txt=775049B nodes=256 entries=4096 HQ_RSS=8MiB self_RSS=22MiB memavail=5067MiB
+CHECK ok: shard30 store.txt 256 nodes/4096 entries 
+shard 31: client prep 256 identities + 512 signed frames in 0.6s (excluded from throughput) self_RSS=22MiB
+S31 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=495.72ms p50=486.81 p95=681.19 max=1085.13
+S31 REGISTER x256 (32 workers, 1 conn/req): wall=4.18s throughput=61.3 req/s errors=0 []
+S31 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=2/256 entries=0/4096', 1)]
+CHECK ok: shard31 register 256/256 
+S31 REPORT x256 frames x16 entries: n=256 mean=563.81ms p50=596.42 p95=661.15 max=1193.02
+S31 REPORT x256 frames x16 entries: wall=4.88s throughput=52.5 req/s errors=0 []
+S31 report ok_frames=256/256 entries_added=4096 entries_throughput=840 entries/s
+CHECK ok: shard31 report 4096 entries 
+S31 on-disk store.txt=775049B nodes=256 entries=4096 HQ_RSS=8MiB self_RSS=22MiB memavail=5061MiB
+CHECK ok: shard31 store.txt 256 nodes/4096 entries 
+TOTAL register: 8192 nodes in 146.10s aggregate=56 nodes/s (shards loaded sequentially, HQs resident)
+TOTAL report: 131072 entries in 164.33s aggregate=798 entries/s
+XQ shard0 rare uniquetokS0N7E3: 56.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard0 rare query exact hit 
+XQ shard0 common shardtok0: 1.6ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard1 rare uniquetokS1N7E3: 55.3ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard1 rare query exact hit 
+XQ shard1 common shardtok1: 1.6ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard2 rare uniquetokS2N7E3: 57.6ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard2 rare query exact hit 
+XQ shard2 common shardtok2: 1.7ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard3 rare uniquetokS3N7E3: 55.6ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard3 rare query exact hit 
+XQ shard3 common shardtok3: 1.5ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard4 rare uniquetokS4N7E3: 56.2ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard4 rare query exact hit 
+XQ shard4 common shardtok4: 1.6ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard5 rare uniquetokS5N7E3: 56.8ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard5 rare query exact hit 
+XQ shard5 common shardtok5: 1.6ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard6 rare uniquetokS6N7E3: 56.1ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard6 rare query exact hit 
+XQ shard6 common shardtok6: 1.8ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard7 rare uniquetokS7N7E3: 55.2ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard7 rare query exact hit 
+XQ shard7 common shardtok7: 1.9ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard8 rare uniquetokS8N7E3: 57.1ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard8 rare query exact hit 
+XQ shard8 common shardtok8: 1.6ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard9 rare uniquetokS9N7E3: 57.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard9 rare query exact hit 
+XQ shard9 common shardtok9: 1.7ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard10 rare uniquetokS10N7E3: 58.6ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard10 rare query exact hit 
+XQ shard10 common shardtok10: 1.8ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard11 rare uniquetokS11N7E3: 58.2ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard11 rare query exact hit 
+XQ shard11 common shardtok11: 1.7ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard12 rare uniquetokS12N7E3: 57.5ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard12 rare query exact hit 
+XQ shard12 common shardtok12: 1.7ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard13 rare uniquetokS13N7E3: 56.3ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard13 rare query exact hit 
+XQ shard13 common shardtok13: 1.6ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard14 rare uniquetokS14N7E3: 57.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard14 rare query exact hit 
+XQ shard14 common shardtok14: 1.7ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard15 rare uniquetokS15N7E3: 58.8ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard15 rare query exact hit 
+XQ shard15 common shardtok15: 1.7ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard16 rare uniquetokS16N7E3: 57.6ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard16 rare query exact hit 
+XQ shard16 common shardtok16: 1.7ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard17 rare uniquetokS17N7E3: 57.7ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard17 rare query exact hit 
+XQ shard17 common shardtok17: 1.7ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard18 rare uniquetokS18N7E3: 90.6ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard18 rare query exact hit 
+XQ shard18 common shardtok18: 2.4ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard19 rare uniquetokS19N7E3: 81.8ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard19 rare query exact hit 
+XQ shard19 common shardtok19: 1.8ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard20 rare uniquetokS20N7E3: 57.6ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard20 rare query exact hit 
+XQ shard20 common shardtok20: 1.8ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard21 rare uniquetokS21N7E3: 56.6ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard21 rare query exact hit 
+XQ shard21 common shardtok21: 1.7ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard22 rare uniquetokS22N7E3: 83.4ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard22 rare query exact hit 
+XQ shard22 common shardtok22: 1.7ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard23 rare uniquetokS23N7E3: 89.9ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard23 rare query exact hit 
+XQ shard23 common shardtok23: 1.8ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard24 rare uniquetokS24N7E3: 84.8ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard24 rare query exact hit 
+XQ shard24 common shardtok24: 1.8ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard25 rare uniquetokS25N7E3: 61.1ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard25 rare query exact hit 
+XQ shard25 common shardtok25: 1.9ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard26 rare uniquetokS26N7E3: 56.8ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard26 rare query exact hit 
+XQ shard26 common shardtok26: 1.8ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard27 rare uniquetokS27N7E3: 58.4ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard27 rare query exact hit 
+XQ shard27 common shardtok27: 1.8ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard28 rare uniquetokS28N7E3: 57.2ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard28 rare query exact hit 
+XQ shard28 common shardtok28: 1.8ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard29 rare uniquetokS29N7E3: 60.1ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard29 rare query exact hit 
+XQ shard29 common shardtok29: 1.8ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard30 rare uniquetokS30N7E3: 57.7ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard30 rare query exact hit 
+XQ shard30 common shardtok30: 1.7ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ shard31 rare uniquetokS31N7E3: 57.2ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard31 rare query exact hit 
+XQ shard31 common shardtok31: 1.6ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ isolation: shard1 rare token found per shard=[0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] (expect exactly one 1)
+CHECK ok: cross-shard isolation 
+XQ aggregate across 32 shards (client fan-out): nodes=8192 entries=131072
+CHECK ok: aggregate counts 
+XQ concurrent QUERY 32 shards x10 threads x5 common: n=1600 mean=27.48ms p50=13.04 p95=82.05 max=185.09
+XQ concurrent throughput=542 req/s errors=0 []
+S0 REGISTER overflow x8: n=8 mean=0.79ms p50=0.72 p95=1.65 max=1.65
+S0 REGISTER overflow x8: wall=0.00s throughput=1753.2 req/s errors=0 []
+S0 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard0 register overflow STORE_FULL 
+S0 REPORT overflow 8x4 entries: n=8 mean=1.72ms p50=2.18 p95=3.00 max=3.00
+S0 REPORT overflow 8x4 entries: wall=0.01s throughput=1003.6 req/s errors=0 []
+S0 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=c54c9e2220656e826175085d2c509749 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard0 report overflow STORE_FULL 
+S0 after overflow store nodes=256 entries=4096
+CHECK ok: shard0 overflow did not grow store 
+S1 REGISTER overflow x8: n=8 mean=1.24ms p50=1.33 p95=2.97 max=2.97
+S1 REGISTER overflow x8: wall=0.01s throughput=1145.0 req/s errors=0 []
+S1 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard1 register overflow STORE_FULL 
+S1 REPORT overflow 8x4 entries: n=8 mean=9.44ms p50=1.21 p95=35.55 max=35.55
+S1 REPORT overflow 8x4 entries: wall=0.04s throughput=204.5 req/s errors=0 []
+S1 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=3bc7b945bfb133d04edf9ffa6e0793ff +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard1 report overflow STORE_FULL 
+S1 after overflow store nodes=256 entries=4096
+CHECK ok: shard1 overflow did not grow store 
+S2 REGISTER overflow x8: n=8 mean=0.92ms p50=0.79 p95=1.45 max=1.45
+S2 REGISTER overflow x8: wall=0.00s throughput=1634.9 req/s errors=0 []
+S2 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard2 register overflow STORE_FULL 
+S2 REPORT overflow 8x4 entries: n=8 mean=0.93ms p50=0.82 p95=1.28 max=1.28
+S2 REPORT overflow 8x4 entries: wall=0.01s throughput=1397.9 req/s errors=0 []
+S2 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=6a6bd0050adfc36635b66344fbd5801c +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard2 report overflow STORE_FULL 
+S2 after overflow store nodes=256 entries=4096
+CHECK ok: shard2 overflow did not grow store 
+S3 REGISTER overflow x8: n=8 mean=1.48ms p50=1.59 p95=2.50 max=2.50
+S3 REGISTER overflow x8: wall=0.00s throughput=1636.0 req/s errors=0 []
+S3 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard3 register overflow STORE_FULL 
+S3 REPORT overflow 8x4 entries: n=8 mean=1.12ms p50=0.83 p95=1.98 max=1.98
+S3 REPORT overflow 8x4 entries: wall=0.00s throughput=1750.5 req/s errors=0 []
+S3 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=75079b9217a2a7424d0b227d2a7e118c +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard3 report overflow STORE_FULL 
+S3 after overflow store nodes=256 entries=4096
+CHECK ok: shard3 overflow did not grow store 
+S4 REGISTER overflow x8: n=8 mean=0.81ms p50=0.84 p95=1.57 max=1.57
+S4 REGISTER overflow x8: wall=0.00s throughput=1755.2 req/s errors=0 []
+S4 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard4 register overflow STORE_FULL 
+S4 REPORT overflow 8x4 entries: n=8 mean=1.30ms p50=1.58 p95=2.09 max=2.09
+S4 REPORT overflow 8x4 entries: wall=0.00s throughput=1973.1 req/s errors=0 []
+S4 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=2372179da91201b604e230f311c1fca5 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard4 report overflow STORE_FULL 
+S4 after overflow store nodes=256 entries=4096
+CHECK ok: shard4 overflow did not grow store 
+S5 REGISTER overflow x8: n=8 mean=0.61ms p50=0.56 p95=1.01 max=1.01
+S5 REGISTER overflow x8: wall=0.00s throughput=2614.5 req/s errors=0 []
+S5 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard5 register overflow STORE_FULL 
+S5 REPORT overflow 8x4 entries: n=8 mean=0.91ms p50=0.94 p95=1.51 max=1.51
+S5 REPORT overflow 8x4 entries: wall=0.00s throughput=1814.0 req/s errors=0 []
+S5 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=b78ddbbc6fb1d2e46610018a9b4345b0 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard5 report overflow STORE_FULL 
+S5 after overflow store nodes=256 entries=4096
+CHECK ok: shard5 overflow did not grow store 
+S6 REGISTER overflow x8: n=8 mean=0.79ms p50=0.95 p95=1.68 max=1.68
+S6 REGISTER overflow x8: wall=0.00s throughput=1714.0 req/s errors=0 []
+S6 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard6 register overflow STORE_FULL 
+S6 REPORT overflow 8x4 entries: n=8 mean=1.32ms p50=1.38 p95=2.21 max=2.21
+S6 REPORT overflow 8x4 entries: wall=0.00s throughput=1689.1 req/s errors=0 []
+S6 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=fb4e3e6ad775c625f0e001467dec833f +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard6 report overflow STORE_FULL 
+S6 after overflow store nodes=256 entries=4096
+CHECK ok: shard6 overflow did not grow store 
+S7 REGISTER overflow x8: n=8 mean=0.80ms p50=0.80 p95=1.13 max=1.13
+S7 REGISTER overflow x8: wall=0.00s throughput=1972.6 req/s errors=0 []
+S7 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard7 register overflow STORE_FULL 
+S7 REPORT overflow 8x4 entries: n=8 mean=1.15ms p50=1.09 p95=1.60 max=1.60
+S7 REPORT overflow 8x4 entries: wall=0.00s throughput=2159.8 req/s errors=0 []
+S7 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=05b4d8d978ba2fc07bbeaa600750dffd +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard7 report overflow STORE_FULL 
+S7 after overflow store nodes=256 entries=4096
+CHECK ok: shard7 overflow did not grow store 
+S8 REGISTER overflow x8: n=8 mean=1.16ms p50=1.36 p95=2.01 max=2.01
+S8 REGISTER overflow x8: wall=0.00s throughput=1705.0 req/s errors=0 []
+S8 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard8 register overflow STORE_FULL 
+S8 REPORT overflow 8x4 entries: n=8 mean=0.69ms p50=0.82 p95=1.19 max=1.19
+S8 REPORT overflow 8x4 entries: wall=0.01s throughput=1332.5 req/s errors=0 []
+S8 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=b35547448e185ed981df010dc9341833 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard8 report overflow STORE_FULL 
+S8 after overflow store nodes=256 entries=4096
+CHECK ok: shard8 overflow did not grow store 
+S9 REGISTER overflow x8: n=8 mean=0.65ms p50=0.53 p95=1.25 max=1.25
+S9 REGISTER overflow x8: wall=0.00s throughput=2578.7 req/s errors=0 []
+S9 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard9 register overflow STORE_FULL 
+S9 REPORT overflow 8x4 entries: n=8 mean=0.64ms p50=0.60 p95=1.08 max=1.08
+S9 REPORT overflow 8x4 entries: wall=0.00s throughput=2374.5 req/s errors=0 []
+S9 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=922d4cab7dc1a2c44c4c5c5677295517 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard9 report overflow STORE_FULL 
+S9 after overflow store nodes=256 entries=4096
+CHECK ok: shard9 overflow did not grow store 
+S10 REGISTER overflow x8: n=8 mean=0.93ms p50=1.04 p95=1.63 max=1.63
+S10 REGISTER overflow x8: wall=0.01s throughput=1539.7 req/s errors=0 []
+S10 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard10 register overflow STORE_FULL 
+S10 REPORT overflow 8x4 entries: n=8 mean=0.60ms p50=0.68 p95=0.86 max=0.86
+S10 REPORT overflow 8x4 entries: wall=0.00s throughput=2265.7 req/s errors=0 []
+S10 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=3ddfef1248addd1a50b775ba8fa64abd +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard10 report overflow STORE_FULL 
+S10 after overflow store nodes=256 entries=4096
+CHECK ok: shard10 overflow did not grow store 
+S11 REGISTER overflow x8: n=8 mean=0.63ms p50=0.57 p95=1.22 max=1.22
+S11 REGISTER overflow x8: wall=0.00s throughput=2127.9 req/s errors=0 []
+S11 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard11 register overflow STORE_FULL 
+S11 REPORT overflow 8x4 entries: n=8 mean=1.22ms p50=1.21 p95=1.91 max=1.91
+S11 REPORT overflow 8x4 entries: wall=0.00s throughput=1855.3 req/s errors=0 []
+S11 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=e52e85c884d1bc2a8e47a508b84f7152 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard11 report overflow STORE_FULL 
+S11 after overflow store nodes=256 entries=4096
+CHECK ok: shard11 overflow did not grow store 
+S12 REGISTER overflow x8: n=8 mean=0.64ms p50=0.61 p95=1.24 max=1.24
+S12 REGISTER overflow x8: wall=0.00s throughput=2163.3 req/s errors=0 []
+S12 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard12 register overflow STORE_FULL 
+S12 REPORT overflow 8x4 entries: n=8 mean=0.95ms p50=0.80 p95=1.58 max=1.58
+S12 REPORT overflow 8x4 entries: wall=0.00s throughput=2068.6 req/s errors=0 []
+S12 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=32ef8a961436f2f1159ac30d4c87b787 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard12 report overflow STORE_FULL 
+S12 after overflow store nodes=256 entries=4096
+CHECK ok: shard12 overflow did not grow store 
+S13 REGISTER overflow x8: n=8 mean=0.88ms p50=0.92 p95=1.51 max=1.51
+S13 REGISTER overflow x8: wall=0.00s throughput=1830.5 req/s errors=0 []
+S13 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard13 register overflow STORE_FULL 
+S13 REPORT overflow 8x4 entries: n=8 mean=0.92ms p50=0.86 p95=1.83 max=1.83
+S13 REPORT overflow 8x4 entries: wall=0.00s throughput=1843.9 req/s errors=0 []
+S13 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=d7af62334cbbe42ed930e1dab000a490 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard13 report overflow STORE_FULL 
+S13 after overflow store nodes=256 entries=4096
+CHECK ok: shard13 overflow did not grow store 
+S14 REGISTER overflow x8: n=8 mean=0.62ms p50=0.67 p95=0.95 max=0.95
+S14 REGISTER overflow x8: wall=0.00s throughput=2491.8 req/s errors=0 []
+S14 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard14 register overflow STORE_FULL 
+S14 REPORT overflow 8x4 entries: n=8 mean=0.77ms p50=0.73 p95=1.41 max=1.41
+S14 REPORT overflow 8x4 entries: wall=0.00s throughput=1956.9 req/s errors=0 []
+S14 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=5f21b8a69e00f9d7cca3c2c1b9587f77 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard14 report overflow STORE_FULL 
+S14 after overflow store nodes=256 entries=4096
+CHECK ok: shard14 overflow did not grow store 
+S15 REGISTER overflow x8: n=8 mean=0.68ms p50=0.53 p95=1.33 max=1.33
+S15 REGISTER overflow x8: wall=0.00s throughput=1995.3 req/s errors=0 []
+S15 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard15 register overflow STORE_FULL 
+S15 REPORT overflow 8x4 entries: n=8 mean=0.96ms p50=0.97 p95=1.90 max=1.90
+S15 REPORT overflow 8x4 entries: wall=0.00s throughput=1976.0 req/s errors=0 []
+S15 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=f38ee8d0d372493df1cb11a5aae3b6ee +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard15 report overflow STORE_FULL 
+S15 after overflow store nodes=256 entries=4096
+CHECK ok: shard15 overflow did not grow store 
+S16 REGISTER overflow x8: n=8 mean=0.76ms p50=0.72 p95=1.53 max=1.53
+S16 REGISTER overflow x8: wall=0.00s throughput=2202.6 req/s errors=0 []
+S16 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard16 register overflow STORE_FULL 
+S16 REPORT overflow 8x4 entries: n=8 mean=0.67ms p50=0.64 p95=1.15 max=1.15
+S16 REPORT overflow 8x4 entries: wall=0.00s throughput=2299.0 req/s errors=0 []
+S16 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=1808194b3cfff95897b2fb695da383c6 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard16 report overflow STORE_FULL 
+S16 after overflow store nodes=256 entries=4096
+CHECK ok: shard16 overflow did not grow store 
+S17 REGISTER overflow x8: n=8 mean=0.76ms p50=0.76 p95=1.24 max=1.24
+S17 REGISTER overflow x8: wall=0.00s throughput=2044.6 req/s errors=0 []
+S17 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard17 register overflow STORE_FULL 
+S17 REPORT overflow 8x4 entries: n=8 mean=0.85ms p50=0.55 p95=1.79 max=1.79
+S17 REPORT overflow 8x4 entries: wall=0.00s throughput=2168.6 req/s errors=0 []
+S17 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=51bd488dfbd0ab57770242194f415239 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard17 report overflow STORE_FULL 
+S17 after overflow store nodes=256 entries=4096
+CHECK ok: shard17 overflow did not grow store 
+S18 REGISTER overflow x8: n=8 mean=0.57ms p50=0.56 p95=0.89 max=0.89
+S18 REGISTER overflow x8: wall=0.00s throughput=2626.6 req/s errors=0 []
+S18 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard18 register overflow STORE_FULL 
+S18 REPORT overflow 8x4 entries: n=8 mean=0.78ms p50=0.83 p95=1.34 max=1.34
+S18 REPORT overflow 8x4 entries: wall=0.00s throughput=1785.7 req/s errors=0 []
+S18 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=cc255e137290d2ccdc83de8a960130e2 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard18 report overflow STORE_FULL 
+S18 after overflow store nodes=256 entries=4096
+CHECK ok: shard18 overflow did not grow store 
+S19 REGISTER overflow x8: n=8 mean=0.86ms p50=0.84 p95=1.97 max=1.97
+S19 REGISTER overflow x8: wall=0.00s throughput=1920.0 req/s errors=0 []
+S19 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard19 register overflow STORE_FULL 
+S19 REPORT overflow 8x4 entries: n=8 mean=1.03ms p50=1.36 p95=1.58 max=1.58
+S19 REPORT overflow 8x4 entries: wall=0.00s throughput=2020.0 req/s errors=0 []
+S19 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=f033c80a41c92a62dc94a68ce5af2794 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard19 report overflow STORE_FULL 
+S19 after overflow store nodes=256 entries=4096
+CHECK ok: shard19 overflow did not grow store 
+S20 REGISTER overflow x8: n=8 mean=0.78ms p50=0.92 p95=1.29 max=1.29
+S20 REGISTER overflow x8: wall=0.00s throughput=2169.0 req/s errors=0 []
+S20 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard20 register overflow STORE_FULL 
+S20 REPORT overflow 8x4 entries: n=8 mean=0.86ms p50=0.61 p95=1.94 max=1.94
+S20 REPORT overflow 8x4 entries: wall=0.00s throughput=1944.4 req/s errors=0 []
+S20 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=d455bff8ed3fea9d5766bebce7cd940d +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard20 report overflow STORE_FULL 
+S20 after overflow store nodes=256 entries=4096
+CHECK ok: shard20 overflow did not grow store 
+S21 REGISTER overflow x8: n=8 mean=1.66ms p50=1.28 p95=4.16 max=4.16
+S21 REGISTER overflow x8: wall=0.01s throughput=880.7 req/s errors=0 []
+S21 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard21 register overflow STORE_FULL 
+S21 REPORT overflow 8x4 entries: n=8 mean=0.84ms p50=0.81 p95=1.59 max=1.59
+S21 REPORT overflow 8x4 entries: wall=0.00s throughput=2075.5 req/s errors=0 []
+S21 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=3d7011517e5d481ed06f6d40216852a4 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard21 report overflow STORE_FULL 
+S21 after overflow store nodes=256 entries=4096
+CHECK ok: shard21 overflow did not grow store 
+S22 REGISTER overflow x8: n=8 mean=1.10ms p50=0.80 p95=1.91 max=1.91
+S22 REGISTER overflow x8: wall=0.00s throughput=2113.7 req/s errors=0 []
+S22 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard22 register overflow STORE_FULL 
+S22 REPORT overflow 8x4 entries: n=8 mean=0.63ms p50=0.63 p95=1.16 max=1.16
+S22 REPORT overflow 8x4 entries: wall=0.00s throughput=2383.0 req/s errors=0 []
+S22 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=71207ab3c2e61183d0aa252f85462e31 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard22 report overflow STORE_FULL 
+S22 after overflow store nodes=256 entries=4096
+CHECK ok: shard22 overflow did not grow store 
+S23 REGISTER overflow x8: n=8 mean=0.88ms p50=0.94 p95=1.12 max=1.12
+S23 REGISTER overflow x8: wall=0.00s throughput=2251.8 req/s errors=0 []
+S23 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard23 register overflow STORE_FULL 
+S23 REPORT overflow 8x4 entries: n=8 mean=0.60ms p50=0.56 p95=0.85 max=0.85
+S23 REPORT overflow 8x4 entries: wall=0.00s throughput=2389.1 req/s errors=0 []
+S23 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=7aa0e5410b9f8eef6f102799a4b17fa9 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard23 report overflow STORE_FULL 
+S23 after overflow store nodes=256 entries=4096
+CHECK ok: shard23 overflow did not grow store 
+S24 REGISTER overflow x8: n=8 mean=0.53ms p50=0.46 p95=1.22 max=1.22
+S24 REGISTER overflow x8: wall=0.00s throughput=2601.3 req/s errors=0 []
+S24 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard24 register overflow STORE_FULL 
+S24 REPORT overflow 8x4 entries: n=8 mean=0.73ms p50=0.54 p95=1.37 max=1.37
+S24 REPORT overflow 8x4 entries: wall=0.00s throughput=2145.1 req/s errors=0 []
+S24 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=fc3bc680be3b263d6bfbb86dfde08554 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard24 report overflow STORE_FULL 
+S24 after overflow store nodes=256 entries=4096
+CHECK ok: shard24 overflow did not grow store 
+S25 REGISTER overflow x8: n=8 mean=0.64ms p50=0.66 p95=1.06 max=1.06
+S25 REGISTER overflow x8: wall=0.00s throughput=2156.5 req/s errors=0 []
+S25 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard25 register overflow STORE_FULL 
+S25 REPORT overflow 8x4 entries: n=8 mean=0.63ms p50=0.56 p95=1.41 max=1.41
+S25 REPORT overflow 8x4 entries: wall=0.00s throughput=1978.1 req/s errors=0 []
+S25 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=2dd21a0dd14bfadc0638b554c148cf48 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard25 report overflow STORE_FULL 
+S25 after overflow store nodes=256 entries=4096
+CHECK ok: shard25 overflow did not grow store 
+S26 REGISTER overflow x8: n=8 mean=0.39ms p50=0.40 p95=0.46 max=0.46
+S26 REGISTER overflow x8: wall=0.00s throughput=3072.8 req/s errors=0 []
+S26 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard26 register overflow STORE_FULL 
+S26 REPORT overflow 8x4 entries: n=8 mean=0.70ms p50=0.65 p95=1.21 max=1.21
+S26 REPORT overflow 8x4 entries: wall=0.00s throughput=2572.4 req/s errors=0 []
+S26 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=13af7e1aa338c6bd02d5e606935b1b8d +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard26 report overflow STORE_FULL 
+S26 after overflow store nodes=256 entries=4096
+CHECK ok: shard26 overflow did not grow store 
+S27 REGISTER overflow x8: n=8 mean=0.67ms p50=0.67 p95=1.02 max=1.02
+S27 REGISTER overflow x8: wall=0.00s throughput=2316.0 req/s errors=0 []
+S27 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard27 register overflow STORE_FULL 
+S27 REPORT overflow 8x4 entries: n=8 mean=0.78ms p50=0.73 p95=1.25 max=1.25
+S27 REPORT overflow 8x4 entries: wall=0.00s throughput=2106.8 req/s errors=0 []
+S27 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=307f52df07c39288d2df720132f9246a +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard27 report overflow STORE_FULL 
+S27 after overflow store nodes=256 entries=4096
+CHECK ok: shard27 overflow did not grow store 
+S28 REGISTER overflow x8: n=8 mean=0.73ms p50=0.70 p95=1.51 max=1.51
+S28 REGISTER overflow x8: wall=0.00s throughput=2217.3 req/s errors=0 []
+S28 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard28 register overflow STORE_FULL 
+S28 REPORT overflow 8x4 entries: n=8 mean=1.01ms p50=1.27 p95=1.52 max=1.52
+S28 REPORT overflow 8x4 entries: wall=0.00s throughput=1789.2 req/s errors=0 []
+S28 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=ea5f947e6b1ca6fa647fdb59b90d92d5 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard28 report overflow STORE_FULL 
+S28 after overflow store nodes=256 entries=4096
+CHECK ok: shard28 overflow did not grow store 
+S29 REGISTER overflow x8: n=8 mean=0.93ms p50=0.90 p95=1.41 max=1.41
+S29 REGISTER overflow x8: wall=0.00s throughput=2180.1 req/s errors=0 []
+S29 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard29 register overflow STORE_FULL 
+S29 REPORT overflow 8x4 entries: n=8 mean=1.15ms p50=1.13 p95=2.02 max=2.02
+S29 REPORT overflow 8x4 entries: wall=0.00s throughput=1676.3 req/s errors=0 []
+S29 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=6e8456be16fdf2973a319815a3e54ede +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard29 report overflow STORE_FULL 
+S29 after overflow store nodes=256 entries=4096
+CHECK ok: shard29 overflow did not grow store 
+S30 REGISTER overflow x8: n=8 mean=1.08ms p50=0.92 p95=2.28 max=2.28
+S30 REGISTER overflow x8: wall=0.00s throughput=1651.2 req/s errors=0 []
+S30 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard30 register overflow STORE_FULL 
+S30 REPORT overflow 8x4 entries: n=8 mean=0.91ms p50=0.93 p95=1.61 max=1.61
+S30 REPORT overflow 8x4 entries: wall=0.00s throughput=1731.3 req/s errors=0 []
+S30 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=dc57aa92839b8ad9ef89c34f3a8ad985 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard30 report overflow STORE_FULL 
+S30 after overflow store nodes=256 entries=4096
+CHECK ok: shard30 overflow did not grow store 
+S31 REGISTER overflow x8: n=8 mean=1.06ms p50=1.05 p95=2.11 max=2.11
+S31 REGISTER overflow x8: wall=0.00s throughput=1791.7 req/s errors=0 []
+S31 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard31 register overflow STORE_FULL 
+S31 REPORT overflow 8x4 entries: n=8 mean=1.11ms p50=1.03 p95=2.13 max=2.13
+S31 REPORT overflow 8x4 entries: wall=0.01s throughput=1593.2 req/s errors=0 []
+S31 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=6ddc6aa802455e09b08b24c0b101b77b +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard31 report overflow STORE_FULL 
+S31 after overflow store nodes=256 entries=4096
+CHECK ok: shard31 overflow did not grow store 
+KILL pre-kill shard1 store nodes=256 entries=4096
+KILL shard1 HQ pid=103349 SIGKILL
+KILL shard1 query fails as expected: ConnectionRefusedError: [Errno 111] Connection refused
+CHECK ok: killed shard unreachable 
+KILL survivor shard0 rare query 2.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard0 query ok 
+KILL survivor shard2 rare query 2.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard2 query ok 
+KILL survivor shard3 rare query 2.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard3 query ok 
+KILL survivor shard4 rare query 2.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard4 query ok 
+KILL survivor shard5 rare query 1.9ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard5 query ok 
+KILL survivor shard6 rare query 2.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard6 query ok 
+KILL survivor shard7 rare query 2.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard7 query ok 
+KILL survivor shard8 rare query 2.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard8 query ok 
+KILL survivor shard9 rare query 1.9ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard9 query ok 
+KILL survivor shard10 rare query 2.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard10 query ok 
+KILL survivor shard11 rare query 2.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard11 query ok 
+KILL survivor shard12 rare query 2.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard12 query ok 
+KILL survivor shard13 rare query 2.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard13 query ok 
+KILL survivor shard14 rare query 2.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard14 query ok 
+KILL survivor shard15 rare query 2.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard15 query ok 
+KILL survivor shard16 rare query 2.1ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard16 query ok 
+KILL survivor shard17 rare query 1.9ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard17 query ok 
+KILL survivor shard18 rare query 2.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard18 query ok 
+KILL survivor shard19 rare query 2.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard19 query ok 
+KILL survivor shard20 rare query 2.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard20 query ok 
+KILL survivor shard21 rare query 2.1ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard21 query ok 
+KILL survivor shard22 rare query 2.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard22 query ok 
+KILL survivor shard23 rare query 2.1ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard23 query ok 
+KILL survivor shard24 rare query 2.1ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard24 query ok 
+KILL survivor shard25 rare query 2.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard25 query ok 
+KILL survivor shard26 rare query 2.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard26 query ok 
+KILL survivor shard27 rare query 2.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard27 query ok 
+KILL survivor shard28 rare query 2.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard28 query ok 
+KILL survivor shard29 rare query 2.1ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard29 query ok 
+KILL survivor shard30 rare query 2.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard30 query ok 
+KILL survivor shard31 rare query 2.0ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+CHECK ok: survivor shard31 query ok 
+RESTART shard1 HQ pid=126364 to listening 31ms RSS=5MiB: ipin hq ipin177ghnmb3m623pjwyqvg2iy7dktplbegzqwltecyocwtd6tdq3cda role=mid listening 35573 nodes=256 entries=4096 backup=-
+RESTART shard1 first rare query 56.9ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+RESTART shard1 store.txt=766601B nodes=256 entries=4096
+CHECK ok: restart recovery counts + query 
+RESTART shard1 re-register existing node0 26.4ms: ok registered nodes=256/256 entries=4096/4096
+CHECK ok: re-register existing after restart 
+cleanup: all HQ stopped memavail=5325MiB tmp=/home/hatch/workspace/device-server/shell/.limit-tmp/ipin-real-scale-6dq1jr24
+cleanup: tmp removed
+== real-scale done checks 260/260 ALL PASS (this experiment only)
+[monitor] shards=32 exit=0 wall=351.4s samples=350 min_MemAvailable=4920MiB min_SwapFree=540MiB max_HQ_count=32 max_HQ_RSS_sum=290MiB max_client_RSS=23MiB max_test_RSS_sum=314MiB aborted=no
+[monitor] after: MemAvailable=5347MiB SwapFree=582MiB stray_HQ=0 stray_HQ_RSS=0MiB stray_client_RSS=0MiB
+######## limit-scale sequence done: [(16, 0, ''), (32, 0, '')] PARTIAL ########
+
+######## summary / boundaries (2026-12-26, limit-scale) ########
+Run1 16 shards on /tmp tmpfs (512M, 99-100% full by other agents):
+ checks 118/132, exit=1. In-memory 4096 nodes/65536 entries all
+ registered/reported/queried; shards 9-15 store.txt persistence
+ starved by ENOSPC and REGISTER/REPORT still replied ok
+ (silent persistence failure, only HQ-log printf). Register
+ 735 nodes/s, report 4472 entries/s (tmpfs fsync ~free).
+Run2 16 shards, TMPDIR on workspace btrfs disk, script unchanged:
+ checks 132/132, exit=0, wall 184.7s. Register 4096 in 70.16s
+ =58 nodes/s; report 65536 in 85.45s =767 entries/s. Per-shard
+ mean latency register ~511ms, report ~625ms (32 workers queueing
+ on STORE_LOCK while every mutation full-serializes+fsyncs the
+ whole store.txt under the lock). Concurrent query n=800
+ mean 32.39ms p50 15.81 p95 82.55 max 103.47, 473 req/s, 0 err.
+ Rare query mean 113.6ms (57-206). Max HQ RSS sum 147MiB
+ (8-9MiB/HQ loaded), client 23MiB, min MemAvailable 576MiB.
+Run3 32 shards =8192 nodes/131072 entries, disk TMPDIR:
+ checks 260/260, exit=0, wall 351.4s. Register 8192 in 146.10s
+ =56 nodes/s; report 131072 in 164.33s =798 entries/s.
+ Concurrent query n=1600 mean 27.48ms p50 13.04 p95 82.05
+ max 185.09, 542 req/s, 0 err. Rare query mean 61.8ms
+ (55-91), common mean 1.7ms. Max HQ RSS sum 290MiB
+ (8-10MiB/HQ), client 23MiB, test RSS sum max 314MiB.
+Memory caveat: VM MemAvailable was 347MiB at run1 start (min
+ 116MiB, no OOM, swapfree min 469MiB) but other agents freed
+ memory mid-run2; run3 started at 5187MiB available, so 32
+ shards were NOT proven under the original ~173-347MiB-tight
+ condition. Extrapolation only: 32-shard test RSS 314MiB vs
+ 347MiB initial available = borderline, likely swap/OOM-risk
+ under run1 conditions; not measured. 16 shards under tight
+ condition: measured, min available 116MiB, no OOM.
+Disk caveat: run2/run3 throughput is disk-fsync-bound (full
+ store rewrite+fsync per register/report under STORE_LOCK);
+ run1 tmpfs numbers are not disk-realistic. Query path does
+ not fsync and stayed fast at 32 shards.
+NOT covered: high-layer HQ federation (cross-shard = client
+ fan-out+aggregate), WAN/NAT, real devices, concurrent shard
+ loading (sequential, HQs resident), default rate limits
+ (env raised), identity-gen/signing excluded from throughput,
+ >32 shards, long-run stability, production/Meizu untouched.
+Status: PARTIAL (8192-node local loopback experiment passed
+ 260/260; tight-memory 32-shard and silent-persistence-failure
+ fix unverified).

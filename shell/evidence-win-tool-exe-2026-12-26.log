@@ -1,0 +1,8 @@
+2026-12-26 Windows tool exe replace + pyz repack + capability verify
+old E tool ipin.exe 146432B (2026-12-26 01:21) replaced
+rebuilt windows/ipin.exe from current linux/ipin.c via gen_win.py+zig: 239104B sha256 888f2ece2c21da6c05e76243d3f19dc7e5ca3d590ddcb16dd6e955bb88261286
+copied to shell/tool/ipin.exe; build_tool.py + --opt repacked; manifest windows-x86_64 sha matches exe
+note: parallel task repacked pyz 17:03 CST; final sync used that pyz (still embeds new exe)
+final local=E sha256: ipin.exe 888f2ece..., ipin-tool.pyz 3882c0e00eb38f884b3889eb3bef0437ba54296d08e439ff7e42cf7bfbee831f, ipin-tool-opt.pyz 1b23a4a002463a8623ac6f43834322e3935e2a10e121e5a5c7cfd3519fbdcbbe
+Windows isolated HQ+node+caller (E:\yaoyao-work\tmp\cap-verify-20261226, port 18491): status L2 ok (os=windows), files.list ok, light no-confirm denied, stranger pending denied, light owner-confirm light.sim=on (simulated); 5/5 ok
+PARTIAL: simulated light only, no real actuator

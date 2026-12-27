@@ -1,0 +1,11 @@
+relay port 37775
+ok   relay rejects wrong token stats={'paired': 0, 'rejected': 1, 'dial_no_agent': 0}
+setup 16 shards 256 nodes 4096 entries in 108.9s
+high ready {'high': 'ipin1ybimky32it5imkp76pgmzyrqbszwfjr5thmv7rkbiutg6qzsirna', 'role': 'high', 'federation': True, 'listening': '127.0.0.1:51815', 'bloom': True, 'approved_shards': 16}
+ok   unique query via relay hits only shard7 count=128 queried=8 pruned=['shard0', 'shard1', 'shard2', 'shard3', 'shard4', 'shard5', 'shard6', 'shard9'] failed=[]
+ok   common query aggregates all 16 shards via relay hits=50 p50=364.2ms p95=508.6ms paired=32
+ok   fetch original via relay matches node file eid=00b21ad59dd3 shard=12
+ok   stranger zero hits zero fanout {'ok': False, 'denied': True, 'hits': [], 'count': 0, 'error': 'level 1 (presence) may not query the federated catalog', 'role': 'high', 'index': 'mid', 'federa
+ok   dead runner shard named in shards_failed, query survives failed=[{'shard': 'shard3', 'error': 'connection closed waiting reply', 'circuit_open': False}] hits=0
+ok   other shards still answer after shard3 death count=128
+RESULT 7/7 ALL PASS

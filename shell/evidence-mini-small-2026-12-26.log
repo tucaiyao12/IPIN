@@ -1,0 +1,27 @@
+== thumb-freestanding normal
+   text	   data	    bss	    dec	    hex	filename
+  65170	      0	   5184	  70354	  112d2	build/small/thumb-freestanding-normal.elf
+== thumb-freestanding small
+   text	   data	    bss	    dec	    hex	filename
+  31612	      0	   5184	  36796	   8fbc	build/small/thumb-freestanding-small.elf
+== arm-freestanding normal
+   text	   data	    bss	    dec	    hex	filename
+  78772	      0	   5184	  83956	  147f4	build/small/arm-freestanding-normal.elf
+== arm-freestanding small
+   text	   data	    bss	    dec	    hex	filename
+  44716	      0	   5184	  49900	   c2ec	build/small/arm-freestanding-small.elf
+== riscv32-freestanding normal
+   text	   data	    bss	    dec	    hex	filename
+  80020	      0	   5184	  85204	  14cd4	build/small/riscv32-freestanding-normal.elf
+== riscv32-freestanding small
+   text	   data	    bss	    dec	    hex	filename
+  46654	      0	   5184	  51838	   ca7e	build/small/riscv32-freestanding-small.elf
+== x86_64-linux-musl normal stripped
+-rwxrwx--- 1 root root 101808 Dec 26 10:11 build/small/x86_64-musl-normal-s
+== x86_64-linux-musl small stripped
+-rwxrwx--- 1 root root 69360 Dec 26 10:11 build/small/x86_64-musl-small-s
+ed25519 equivalence: 20 seeds keypair/sign/verify/key-exchange,
+IPIN_SMALL output byte-identical to normal, verify 20/20.
+mini cap test IPIN_SMALL host build: 11/11 (L2 status, stranger refused,
+L3 owner proof+confirm simulated light, replay refused, pool refused).
+mini cap test normal rebuild: 11/11. ge.c -Wall -Wextra clean both modes.

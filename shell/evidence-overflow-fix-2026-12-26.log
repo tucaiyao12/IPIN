@@ -1,0 +1,331 @@
+== overflow-fix integration 2026-12-26 07:23:37 UTC
+ok   build linux shell 
+ok   build raw-frame helper 
+ok   register existing node at cap ok ok registered nodes=256/256 entries=0/4096
+ok   register new node at cap err store_full err store_full nodes=256/256 entries=0/4096 code=STORE_FULL
+ok   register name conflict explicit err err name_conflict name=alice nodes=256/256 entries=0/4096 code=NAME_CONFLICT
+ok   rejected registers not persisted 
+ok   report partial: err store_full +1 rejected=1 err store_full eid=8f88d40e59b575f310f16f33d794d08b +1 dedup=0 rejected=1 total=4096 entries=4096/4096 code=STORE_FULL
+ok   seen only for stored entry, not rejected 
+ok   report new at cap +0 rejected=1 err store_full eid=8f88d40e59b575f310f16f33d794d08b +0 dedup=0 rejected=1 total=4096 entries=4096/4096 code=STORE_FULL
+ok   report true duplicate at cap ok dedup ok reported eid=ba4a09e1a1d59aba73b1092ba2eb780b +0 dedup=1 total=4096
+ok   report seen duplicate at cap ok dedup ok reported eid=47e0156a16a8af687eb2b93c3fd24478 +0 dedup=1 total=4096
+ok   partial report persisted exactly 4096, rejected absent 
+ok   seen full: ok reported seen_full=1 ok reported eid=b1e6f7fedc8cb9beaad1da7a7bb3abc7 +1 dedup=0 total=1 seen_full=1
+ok   seen-full entry actually stored/searchable hits=1 nodes=1 entries=1 role=mid index=mid join=approved
+[alice] seenfulltitle: seenfulltext (score 3)
+
+ok   register stranger join full err err join_table_full joins=512/512 code=JOIN_TABLE_FULL
+ok   join request join full err err join_table_full joins=512/512 code=JOIN_TABLE_FULL
+ok   join decision decided-table full err err join_table_full joins=0/512 decided=512/512 code=JOIN_TABLE_FULL
+ok   join decision full: join.state rows unchanged 
+ok   hqE1-overcap-txt: HQ refuses rc2 store.txt content invalid/over caps (nodes<=256 entries<=4096): refusing to start, file untouched
+
+ok   hqE1-overcap-txt: file untouched 
+ok   hqE2-oversize-txt: HQ refuses rc2 store.txt unreadable/oversized (>8388607 bytes or IO error): refusing to start, file untouched
+
+ok   hqE2-oversize-txt: file untouched 
+ok   oversize txt not treated as fresh store.txt unreadable/oversized (>8388607 bytes or IO error): refusing to start, file untouched
+
+ok   hqE3-corrupt-txt: HQ refuses rc2 store.txt content invalid/over caps (nodes<=256 entries<=4096): refusing to start, file untouched
+
+ok   hqE3-corrupt-txt: file untouched 
+ok   hqE4-overcap-enc: HQ refuses rc2 store.enc content invalid/over caps (nodes<=256 entries<=4096): refusing to start, file untouched
+
+ok   hqE4-overcap-enc: file untouched 
+ok   over-cap enc deserialize refusal named store.enc content invalid/over caps (nodes<=256 entries<=4096): refusing to start, file untouched
+
+ok   absent store.txt still starts fresh 
+ok   sync over-cap err, store kept err sync_invalid nodes=1/256 entries=1/4096 code=SYNC_INVALID
+ok   sync refusal: old entry still searchable hits=1 nodes=1 entries=1 role=mid index=mid join=approved
+[alice] keepme: keeptext (score 3)
+
+ok   fs-announce epoch1 + announce hex fs: session epoch=1 owner=ipin1gwoglelx3jk6yqdlryttedlz62wp2k6fvrppaxwrpd24kogbunsa rotate_at=1798273455
+fs owner=ipin1gwoglelx3jk6yqdlryttedlz62wp2k6fvrppaxwrpd24kogbunsa epoch=1 pub=38047f5d7d2ee9b99bc58af541a9c4efa165
+ok   fs.state mode 0600 
+ok   session seed persisted, not identity seed 
+ok   fs-import announce ok fs: session epoch=1 owner=ipin1xxm7wxccglxsknxtekop3y2xzcdqolpp7hmsp6pfyxehav4brkfa rotate_at=1798273455
+fs imported owner=ipin1gwoglelx3jk6yqdlryttedlz62wp2k6fvrppaxwrpd24kogbunsa epoch=1
+
+ok   fs-peer persisted epoch1 fs peer owner=ipin1gwoglelx3jk6yqdlryttedlz62wp2k6fvrppaxwrpd24kogbunsa epoch=1 pub=38047f5d7d2ee9b99bc58af541a9c4efa165e14f64aeddd2d6cd70787047229f not_before=1798269795 not_after=1798273515 valid=1
+
+ok   enc-send prefers type33 epoch1 enc frame type=33 bytes=223 to=ipin1gwoglelx3jk6yqdlryttedlz62wp2k6fvrppaxwrpd24kogbunsa fs_epoch=1 ciphertext=aa6486b9d6d47a9e7d803a989c37e1a8f2a57b5ed10bc66b...
+hq: ok queued (target offline)
+
+ok   fs-rotate epoch2 new announce fs: session epoch=2 owner=ipin1gwoglelx3jk6yqdlryttedlz62wp2k6fvrppaxwrpd24kogbunsa rotate_at=1798273455
+fs owner=ipin1gwoglelx3jk6yqdlryttedlz62wp2k6fvrppaxwrpd24kogbunsa epoch=2 pub=9ad5174ee828c1073f466c1cf980d6492613
+ok   retired session seed overwritten in fs.state 
+ok   old-epoch type33 rejected after rotation fs announce epoch=2 announce=4950494e01206970696e3167776f676c656c78336a6b367971646c7279747465646c7a36327770326b36667672707061787772706432346b6f6762756e73610000003800000000000000029ad5174ee828c1073f466c1cf980d64926137ed72
+ok   fs-import epoch2 ok fs imported owner=ipin1gwoglelx3jk6yqdlryttedlz62wp2k6fvrppaxwrpd24kogbunsa epoch=2
+
+ok   announce rollback refused locally err fs announce rejected r=0 owner=ipin1gwoglelx3jk6yqdlryttedlz62wp2k6fvrppaxwrpd24kogbunsa epoch=1 code=FS_ROLLBACK
+
+ok   enc-send type33 epoch2 enc frame type=33 bytes=223 to=ipin1gwoglelx3jk6yqdlryttedlz62wp2k6fvrppaxwrpd24kogbunsa fs_epoch=2 ciphertext=657b093b06d557f16f24e24b4eec65d7f1ed3286595df3ed...
+hq: ok queued (target offline)
+
+ok   new-epoch type33 decrypts fs announce epoch=2 announce=4950494e01206970696e3167776f676c656c78336a6b367971646c7279747465646c7a36327770326b36667672707061787772706432346b6f6762756e73610000003800000000000000029ad5174ee828c1073f466c1cf980d64926137ed72
+ok   enc-send legacy type25 explicit enc frame type=25 bytes=217 to=ipin1gwoglelx3jk6yqdlryttedlz62wp2k6fvrppaxwrpd24kogbunsa legacy25_no_forward_secrecy ciphertext=3426bff504ac84e9c80cf88fa4fdfea9cefd8452b245be8e...
+hq: ok queued (target offline)
+
+ok   legacy type25 still decrypts fs announce epoch=2 announce=4950494e01206970696e3167776f676c656c78336a6b367971646c7279747465646c7a36327770326b36667672707061787772706432346b6f6762756e73610000003800000000000000029ad5174ee828c1073f466c1cf980d64926137ed72
+ok   enc-listen announces to HQ (timeout rc1) fs announce epoch=2 announce=4950494e01206970696e3167776f676c656c78336a6b367971646c7279747465646c7a36327770326b36667672707061787772706432346b6f6762756e73610000003800000000000000029ad5174ee828c1073f466c1cf980d64926137ed72
+ok   enc-send type33 via HQ announce cache fs: session epoch=1 owner=ipin15ty52akcz6azedt5oejcgh2cz2vkksof5zhgsjo27svhrlsmjdqa rotate_at=1798273458
+fs: announce from hq cache owner=ipin1gwoglelx3jk6yqdlryttedlz62wp2k6fvrppaxwrpd24kogbunsa epoch=2
+enc frame type=3
+ok   HQ-cache type33 decrypts fs announce epoch=2 announce=4950494e01206970696e3167776f676c656c78336a6b367971646c7279747465646c7a36327770326b36667672707061787772706432346b6f6762756e73610000003800000000000000029ad5174ee828c1073f466c1cf980d64926137ed72
+ok   HQ own announce queryable ok session_key owner=ipin1mrv3utagwedtkzuxwowrvsmizuew46ozazs2r465wttxgxvl3sfa epoch=1 announce=4950494e01206970696e316d72763375746167776564746b7a7578776f777276736d697a75657734366f7a617a733272343635777474786778766c337366
+ok   fs-rotate epoch3 fs: session epoch=3 owner=ipin1gwoglelx3jk6yqdlryttedlz62wp2k6fvrppaxwrpd24kogbunsa rotate_at=1798273458
+fs owner=ipin1gwoglelx3jk6yqdlryttedlz62wp2k6fvrppaxwrpd24kogbunsa epoch=3 pub=0eb60486475e06fa418c82d45a471a03c291
+ok   fs-announce to HQ ok epoch3 fs owner=ipin1gwoglelx3jk6yqdlryttedlz62wp2k6fvrppaxwrpd24kogbunsa epoch=3 pub=0eb60486475e06fa418c82d45a471a03c291048cb77e46e68e3f19ddfa09a78e not_before=1798269798 not_after=1798273518 created=1798269858 rotate_at=1798
+ok   announce rollback refused at HQ err session_key_rollback owner=ipin1gwoglelx3jk6yqdlryttedlz62wp2k6fvrppaxwrpd24kogbunsa epoch=2 code=FS_ROLLBACK
+ok   node announces session key to HQ fs: session epoch=1 owner=ipin1h2tvdlperfeujc5hi2wu3bvm5wdvuowv2ikxnsvvqdbkvxysk74a rotate_at=1798273458
+outbox: 2 report entries, 2 pending in /tmp/ipin-overflow-fs-xkafx1f9/alice/outbox
+caps: store,report;dev2:os=linux
+ok   auto rotation in enc-listen (epoch>=4) fs announce epoch=3 announce=4950494e01206970696e3167776f676c656c78336a6b367971646c7279747465646c7a36327770326b36667672707061787772706432346b6f6762756e73610000003800000000000000030eb60486475e06fa418c82d45a471a03c291048cb
+ok   restart enc-listen keeps epoch (no rollback) fs announce epoch=5 announce=4950494e01206970696e3167776f676c656c78336a6b367971646c7279747465646c7a36327770326b36667672707061787772706432346b6f6762756e73610000003800000000000000056cd53dd3e55d63a14e253d59cb7e86406e6b1bd5e
+ok   HQ log session_key + fs epoch 
+ok   HQ auto rotation advances epoch before=1 after=3
+ok   HQ restart epoch no rollback after=3 restart=3
+ok   corrupt fs.state refuses rc2, untouched fs: fs.state corrupt/oversized/owner mismatch: refusing (epoch rollback risk), file untouched
+
+overflow+fs: 60/60 passed
+PARTIAL: shell wiring verified locally; HQ does not decrypt relayed type33, resident node decrypt is enc-listen, current-epoch seed persisted 0600 (see ipin.c FS comment)
+rc_overflow=0
+OK   aead pure vector 
+OK   aead pure decrypt+tamper 
+OK   aead auto vector 
+OK   aead auto decrypt+tamper 
+OK   aead empty tag vector 
+OK   view node_name resolved 
+OK   view entries read-only 
+OK   view nodes read-only 
+OK   load() copies isolated from cache 
+OK   tfidf search order/total 
+OK   rule search via view 
+OK   heartbeat save keeps cache_key 
+OK   entry change changes cache_key 
+OK   index file created 0600 
+OK   restart index hit, no rebuild 
+OK   restart results identical 
+OK   store change invalidates index 
+OK   corrupt index rebuilt, search ok 
+OK   index version mismatch rebuilt 
+OK   corrupt index blob rebuilt (no loop) 
+OK   store.enc decrypt + search 
+OK   enc store: no plaintext index by default 
+OK   enc legacy write refused (needs --hq) 
+OK   enc without seed: actionable error, not empty 
+OK   enc wrong seed refused 
+OK   enc seed from env hex 
+OK   enc tampered refused 
+OK   missing .enc refused, not empty 
+OK   seed file must be 0600 
+OK   store.txt beside store.enc refused (stale plaintext) 
+OK   legacy write at 4096 cap: store_full 
+OK   legacy dedup at cap still ok 
+OK   cap write did not grow store 
+OK   hq write at cap refused before REPORT 
+OK   hq dedup at cap ok 
+OK   hq masked +0 at cap is store_full, not ok 
+OK   hq err store_full reply -> StoreFullError 
+OK   256 nodes + unregistered gateway: store_full 
+OK   256 nodes + registered gateway: write proceeds 
+OK   HTTP overflow 409 store_full 
+OK   HTTP enc-no-seed search 503 actionable 
+gateway index/enc/overflow: 41/41 OK
+rc_gw_index=0
+OK   build linux HQ shell 
+OK   owner id derived from seed matches C identity 
+OK   C store-migrate seals store.enc backup: /tmp/ipin-midenc-saxipzwy/hq/store.txt.bak-20261226-072442 (293 bytes, PLAINTEXT - delete after verifying)
+migrated: store.enc 349 bytes sealed+verified, store.txt removed, backup kept at /tmp/ipin-midenc-saxipzwy/hq/store.txt.bak-20261226-072442
+note: gateway/midlayer plaintext readers cannot read store.enc yet; do not migrate production until they read via HQ frames or gain sealed-store support
+OK   store.enc has no plaintext body 
+OK   python decrypts C store.enc 
+OK   no seed: explicit error, ciphertext not parsed /tmp/ipin-midenc-saxipzwy/hq/store.enc is a sealed store.enc; ciphertext is not 
+OK   wrong seed: explicit decrypt failure store.enc: decrypt failed (wrong owner seed/id or tampered file); file untouched
+OK   tampered store.enc: explicit failure store.enc: decrypt failed (wrong owner seed/id or tampered file); file untouched
+OK   ciphertext named .txt still not parsed as text /tmp/ipin-midenc-saxipzwy/fake.txt is a sealed store.enc; ciphertext is not pars
+OK   midlayer sync enc without seed: explicit error /tmp/ipin-midenc-saxipzwy/hq/store.enc is a sealed store.enc; ciphertext is not 
+OK   midlayer sync enc with owner seed {'added': ['c247ca81de753f40', 'e45e22fec0126e01'], 'changed': [], 'removed': [], 'unchanged': 0, 'catalog_entries': 2, 'nodes': 1, 'source_entries': 2, 'source_encrypted': True}
+OK   query hits enc-synced labels 
+OK   fetch original from store.enc with seed 
+OK   fetch enc without seed: explicit error /tmp/ipin-midenc-saxipzwy/hq/store.enc is a sealed store.enc; ciphertext is not 
+OK   find_private_store prefers store.enc over store.txt 
+OK   tool public add from store.enc via owner seed store.enc decrypted with owner seed
+OK   public copy has the entry 
+OK   tool caps-on from store.enc via owner seed 1
+OK   tool public add enc wrong seed: explicit, nothing copied store.enc: decrypt failed (wrong owner seed/id or tampered file); file untouched, nothing parsed (no
+OK   tool enc no seed no HQ: explicit options error /tmp/ipin-midenc-saxipzwy/hq/store.enc is a sealed store.enc; ciphertext is not parsed as text. Eith
+OK   explicit missing store: explicit error, no fallback private store not found at /tmp/ipin-midenc-saxipzwy/nope/store.enc; refusing to
+OK   frame path without node-id: explicit attribution error HQ frame reply carries the node name only; pass --node-id <id> so the public cop
+OK   tool public add from store.enc via HQ frame query store.enc via HQ frame query
+OK   v1 db migrated to schema v2 {'status': 'ok', 'level': 2, 'owner': False, 'nodes': 1, 'entries': 1, 'categories': {'study': 1}, 'tags': 6, 'tag_edges': 3, 'vector_terms': 2, 'vector_backend': 'tfidf-sparse', 'fts5': True, 'db_bytes': 217528, 'schema_version': 2}
+OK   migrated db query semantics preserved 
+OK   migrated db neighbors preserved 
+OK   migrated db delta sync removes cleanly 
+OK   duplicate eid in sync batch: explicit error duplicate eid 46ba436b32c78315 in sync batch; refusing (previously last-wins sil
+OK   keywords over limit: explicit error packet keywords must be <=32 strings of <=64 chars; refusing, not truncating
+OK   vector over limit: explicit error packet vector must map <=64 terms; refusing, not truncating
+OK   query limit 0: explicit error limit must be 1..1000, got 0; refusing (not clamping silently)
+OK   query limit over max: explicit error limit must be 1..1000, got 1001; refusing (not clamping silently)
+OK   malformed E record: explicit error store line 1: malformed E record (2 fields, need >=4); refusing partial import
+OK   duplicate store entry: explicit error, no silent keep-one duplicate entry (node=node1 title='same') in store; refusing sync instead of sil
+OK   title over limit: explicit error, not truncated store line 1: title over limit 4096 chars; refusing (not truncating)
+OK   tool rate_limit 0: explicit error, not clamped rate_limit must be 1..10000, got 0; refusing (not clamping)
+RESULT 36/36 ok, failed=[] (PARTIAL)
+rc_mid_enc=0
+== IPIN loadtest oversize-store into native HQ 2026-12-26 07:24:47 UTC
+Traceback (most recent call last):
+  File "/home/hatch/workspace/device-server/shell/loadtest-2026-12-26.py", line 646, in <module>
+    phase_oversize()
+  File "/home/hatch/workspace/device-server/shell/loadtest-2026-12-26.py", line 566, in phase_oversize
+    open(seed, "wb").write(os.urandom(32))
+    ^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/ipin-loadtest-20261226/oversize-seed'
+== IPIN loadtest oversize-store into native HQ 2026-12-26 07:24:50 UTC
+Traceback (most recent call last):
+  File "/home/hatch/workspace/device-server/shell/loadtest-2026-12-26.py", line 646, in <module>
+    phase_oversize()
+  File "/home/hatch/workspace/device-server/shell/loadtest-2026-12-26.py", line 571, in phase_oversize
+    with open(small, "w") as f:
+         ^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/ipin-loadtest-20261226/big/store-300-5000.txt'
+== IPIN loadtest native 2026-12-26 07:24:52 UTC tmp=/tmp/ipin-loadtest-20261226
+host: cpu=4 memavail=527MiB (VM balloon: total 7.8GiB, available is the real budget)
+target 10000 nodes / 100000 entries; native caps IPIN_MAX_NODES=256 IPIN_MAX_ENTRIES=4096 JOIN table=512 RATE table=512 ONLINE=256 SEEN_MAX=8192 STORE_BUF=8MiB
+/home/hatch/workspace/device-server/shell/linux/ipin.c: In function ‘code_run’:
+/home/hatch/workspace/device-server/shell/linux/ipin.c:2746:9: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+ 2746 |         if(r<=0) break; o+=(size_t)r; result[o]=0;
+      |         ^~
+/home/hatch/workspace/device-server/shell/linux/ipin.c:2746:25: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+ 2746 |         if(r<=0) break; o+=(size_t)r; result[o]=0;
+      |                         ^
+/home/hatch/workspace/device-server/shell/linux/ipin.c: In function ‘cmd_call’:
+/home/hatch/workspace/device-server/shell/linux/ipin.c:3170:7: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+ 3170 |       if(f) fclose(f); return 1; }
+      |       ^~
+/home/hatch/workspace/device-server/shell/linux/ipin.c:3170:24: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+ 3170 |       if(f) fclose(f); return 1; }
+      |                        ^~~~~~
+/home/hatch/workspace/device-server/shell/linux/ipin.c: In function ‘cmd_switch’:
+/home/hatch/workspace/device-server/shell/linux/ipin.c:3219:7: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+ 3219 |       if(f) fclose(f); return 1; }
+      |       ^~
+/home/hatch/workspace/device-server/shell/linux/ipin.c:3219:24: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+ 3219 |       if(f) fclose(f); return 1; }
+      |                        ^~~~~~
+/home/hatch/workspace/device-server/shell/linux/ipin.c: In function ‘main’:
+/home/hatch/workspace/device-server/shell/linux/ipin.c:3935:5: warning: this ‘else’ clause does not guard... [-Wmisleading-indentation]
+ 3935 |     else printf("not initialized\n"); return 0; }
+      |     ^~~~
+/home/hatch/workspace/device-server/shell/linux/ipin.c:3935:39: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘else’
+ 3935 |     else printf("not initialized\n"); return 0; }
+      |                                       ^~~~~~
+/home/hatch/workspace/device-server/shell/linux/ipin.c: In function ‘cmd_punch’:
+/home/hatch/workspace/device-server/shell/linux/ipin.c:3887:76: warning: ‘%s’ directive output may be truncated writing up to 502 bytes into a region of size 80 [-Wformat-truncation=]
+ 3887 |         if(strcmp(last_obs,payload+9)){ snprintf(last_obs,sizeof last_obs,"%s",payload+9);
+      |                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~
+In file included from /usr/include/stdio.h:980,
+                 from /home/hatch/workspace/device-server/shell/linux/ipin.c:6:
+In function ‘snprintf’,
+    inlined from ‘cmd_punch’ at /home/hatch/workspace/device-server/shell/linux/ipin.c:3887:41:
+/usr/include/x86_64-linux-gnu/bits/stdio2.h:54:10: note: ‘__builtin_snprintf’ output between 1 and 503 bytes into a destination of size 80
+   54 |   return __builtin___snprintf_chk (__s, __n, __USE_FORTIFY_LEVEL - 1,
+      |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   55 |                                    __glibc_objsize (__s), __fmt,
+      |                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   56 |                                    __va_arg_pack ());
+      |                                    ~~~~~~~~~~~~~~~~~
+/home/hatch/workspace/device-server/shell/linux/ipin.c: In function ‘punch_thread’:
+/home/hatch/workspace/device-server/shell/linux/ipin.c:1506:44: warning: ‘%s’ directive output may be truncated writing up to 255 bytes into a region of size 64 [-Wformat-truncation=]
+ 1506 |           snprintf(PUNCHEP[found].name,64,"%s",payload);
+      |                                            ^~  ~~~~~~~
+In function ‘snprintf’,
+    inlined from ‘punch_thread’ at /home/hatch/workspace/device-server/shell/linux/ipin.c:1506:11:
+/usr/include/x86_64-linux-gnu/bits/stdio2.h:54:10: note: ‘__builtin_snprintf’ output between 1 and 256 bytes into a destination of size 64
+   54 |   return __builtin___snprintf_chk (__s, __n, __USE_FORTIFY_LEVEL - 1,
+      |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   55 |                                    __glibc_objsize (__s), __fmt,
+      |                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   56 |                                    __va_arg_pack ());
+      |                                    ~~~~~~~~~~~~~~~~~
+/home/hatch/workspace/device-server/shell/linux/ipin.c: In function ‘punch_thread’:
+/home/hatch/workspace/device-server/shell/linux/ipin.c:1506:44: warning: ‘%s’ directive output may be truncated writing up to 255 bytes into a region of size 64 [-Wformat-truncation=]
+ 1506 |           snprintf(PUNCHEP[found].name,64,"%s",payload);
+      |                                            ^~  ~~~~~~~
+In function ‘snprintf’,
+    inlined from ‘punch_thread’ at /home/hatch/workspace/device-server/shell/linux/ipin.c:1506:11:
+/usr/include/x86_64-linux-gnu/bits/stdio2.h:54:10: note: ‘__builtin_snprintf’ output between 1 and 256 bytes into a destination of size 64
+   54 |   return __builtin___snprintf_chk (__s, __n, __USE_FORTIFY_LEVEL - 1,
+      |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   55 |                                    __glibc_objsize (__s), __fmt,
+      |                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   56 |                                    __va_arg_pack ());
+      |                                    ~~~~~~~~~~~~~~~~~
+/home/hatch/workspace/device-server/shell/linux/ipin.c: In function ‘cmd_node’:
+/home/hatch/workspace/device-server/shell/linux/ipin.c:380:31: warning: ‘%s’ directive output may be truncated writing up to 10239 bytes into a region of size between 100 and 699 [-Wformat-truncation=]
+  380 |       snprintf(p,sizeof p,"%s/%s",dir,names[i]);
+      |                               ^~
+In function ‘snprintf’,
+    inlined from ‘outbox_flush’ at /home/hatch/workspace/device-server/shell/linux/ipin.c:380:7,
+    inlined from ‘cmd_node’ at /home/hatch/workspace/device-server/shell/linux/ipin.c:3079:7:
+/usr/include/x86_64-linux-gnu/bits/stdio2.h:54:10: note: ‘__builtin___snprintf_chk’ output between 2 and 10840 bytes into a destination of size 700
+   54 |   return __builtin___snprintf_chk (__s, __n, __USE_FORTIFY_LEVEL - 1,
+      |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   55 |                                    __glibc_objsize (__s), __fmt,
+      |                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   56 |                                    __va_arg_pack ());
+      |                                    ~~~~~~~~~~~~~~~~~
+/home/hatch/workspace/device-server/shell/linux/ipin.c: In function ‘client_thread’:
+/home/hatch/workspace/device-server/shell/linux/ipin.c:1992:47: warning: ‘;act1:’ directive output may be truncated writing 6 bytes into a region of size between 1 and 320 [-Wformat-truncation=]
+ 1992 |           } else snprintf(caps,sizeof caps,"%s;act1:%s",nd->caps,act);
+      |                                               ^~~~~~
+In function ‘snprintf’,
+    inlined from ‘client_thread’ at /home/hatch/workspace/device-server/shell/linux/ipin.c:1992:18:
+/usr/include/x86_64-linux-gnu/bits/stdio2.h:54:10: note: ‘__builtin___snprintf_chk’ output 7 or more bytes (assuming 326) into a destination of size 320
+   54 |   return __builtin___snprintf_chk (__s, __n, __USE_FORTIFY_LEVEL - 1,
+      |          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   55 |                                    __glibc_objsize (__s), __fmt,
+      |                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   56 |                                    __va_arg_pack ());
+      |                                    ~~~~~~~~~~~~~~~~~
+/home/hatch/workspace/device-server/core/ipin_store.c: In function ‘putc_’:
+/home/hatch/workspace/device-server/core/ipin_store.c:120:3: warning: this ‘if’ clause does not guard... [-Wmisleading-indentation]
+  120 |   if(o+1>=cap) return 0; out[o++]=c; return o;
+      |   ^~
+/home/hatch/workspace/device-server/core/ipin_store.c:120:26: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the ‘if’
+  120 |   if(o+1>=cap) return 0; out[o++]=c; return o;
+      |                          ^~~
+build HQ from current source: 268104B in 18.6s sha256=6d8f0e9f18c1c888
+client prep: 600 identities generated in 1.9s (excluded from throughput)
+default-rate HQ start 11ms: ipin hq ipin1wvnczsbkywlbvo2ji52tuov2xsbzj2bq5ngzxfz47ssgbfi2xd6a role=mid listening 44341 nodes=0 entries=0 backup=-
+N0 REGISTER x320 default rate (global cap 300/min): n=320 mean=18.42ms p50=4.76 p95=70.12 max=118.88
+N0 REGISTER x320 default rate (global cap 300/min): wall=0.33s throughput=984.5 req/s errors=0 []
+N0 replies: {'ok registered nodes=3/256 entries=0/4096': 1, 'ok registered nodes=4/256 entries=0/4096': 1, 'ok registered nodes=1/256 entries=0/4096': 1, 'ok registered nodes=2/256 entries=0/4096': 1, 'ok registered nodes=5/256 entries=0/4096': 1, 'ok registered nodes=8/256 entries=0/4096': 1, 'ok registered nodes=7/256 entries=0/4096': 1, 'ok registered nodes=6/256 entries=0/4096': 1, 'ok registered nodes=13/256 entries=0/4096': 1, 'ok registered nodes=12/256 entries=0/4096': 1, 'ok registered nodes=16/256 entries=0/4096': 1, 'ok registered nodes=14/256 entries=0/4096': 1, 'ok registered nodes=11/256 entries=0/4096': 1, 'ok registered nodes=10/256 entries=0/4096': 1, 'ok registered nodes=9/256 entries=0/4096': 1, 'ok registered nodes=15/256 entries=0/4096': 1, 'ok registered nodes=19/256 entries=0/4096': 1, 'ok registered nodes=20/256 entries=0/4096': 1, 'ok registered nodes=23/256 entries=0/4096': 1, 'ok registered nodes=17/256 entries=0/4096': 1, 'ok registered nodes=22/256 entries=0/4096': 1, 'ok registered nodes=24/256 entries=0/4096': 1, 'ok registered nodes=21/256 entries=0/4096': 1, 'ok registered nodes=25/256 entries=0/4096': 1, 'ok registered nodes=18/256 entries=0/4096': 1, 'ok registered nodes=26/256 entries=0/4096': 1, 'ok registered nodes=27/256 entries=0/4096': 1, 'ok registered nodes=28/256 entries=0/4096': 1, 'ok registered nodes=33/256 entries=0/4096': 1, 'ok registered nodes=29/256 entries=0/4096': 1, 'ok registered nodes=32/256 entries=0/4096': 1, 'ok registered nodes=30/256 entries=0/4096': 1, 'ok registered nodes=31/256 entries=0/4096': 1, 'ok registered nodes=34/256 entries=0/4096': 1, 'ok registered nodes=36/256 entries=0/4096': 1, 'ok registered nodes=35/256 entries=0/4096': 1, 'ok registered nodes=37/256 entries=0/4096': 1, 'ok registered nodes=41/256 entries=0/4096': 1, 'ok registered nodes=38/256 entries=0/4096': 1, 'ok registered nodes=39/256 entries=0/4096': 1, 'ok registered nodes=40/256 entries=0/4096': 1, 'ok registered nodes=42/256 entries=0/4096': 1, 'ok registered nodes=44/256 entries=0/4096': 1, 'ok registered nodes=43/256 entries=0/4096': 1, 'ok registered nodes=47/256 entries=0/4096': 1, 'ok registered nodes=45/256 entries=0/4096': 1, 'ok registered nodes=46/256 entries=0/4096': 1, 'ok registered nodes=48/256 entries=0/4096': 1, 'ok registered nodes=49/256 entries=0/4096': 1, 'ok registered nodes=50/256 entries=0/4096': 1, 'ok registered nodes=51/256 entries=0/4096': 1, 'ok registered nodes=52/256 entries=0/4096': 1, 'ok registered nodes=53/256 entries=0/4096': 1, 'ok registered nodes=56/256 entries=0/4096': 1, 'ok registered nodes=54/256 entries=0/4096': 1, 'ok registered nodes=55/256 entries=0/4096': 1, 'ok registered nodes=59/256 entries=0/4096': 1, 'ok registered nodes=60/256 entries=0/4096': 1, 'ok registered nodes=58/256 entries=0/4096': 1, 'ok registered nodes=57/256 entries=0/4096': 1, 'ok registered nodes=61/256 entries=0/4096': 1, 'ok registered nodes=63/256 entries=0/4096': 1, 'ok registered nodes=65/256 entries=0/4096': 1, 'ok registered nodes=62/256 entries=0/4096': 1, 'ok registered nodes=64/256 entries=0/4096': 1, 'ok registered nodes=66/256 entries=0/4096': 1, 'ok registered nodes=69/256 entries=0/4096': 1, 'ok registered nodes=68/256 entries=0/4096': 1, 'ok registered nodes=76/256 entries=0/4096': 1, 'ok registered nodes=71/256 entries=0/4096': 1, 'ok registered nodes=67/256 entries=0/4096': 1, 'ok registered nodes=70/256 entries=0/4096': 1, 'ok registered nodes=72/256 entries=0/4096': 1, 'ok registered nodes=79/256 entries=0/4096': 1, 'ok registered nodes=75/256 entries=0/4096': 1, 'ok registered nodes=73/256 entries=0/4096': 1, 'ok registered nodes=77/256 entries=0/4096': 1, 'ok registered nodes=74/256 entries=0/4096': 1, 'ok registered nodes=80/256 entries=0/4096': 1, 'ok registered nodes=81/256 entries=0/4096': 1, 'ok registered nodes=88/256 entries=0/4096': 1, 'ok registered nodes=86/256 entries=0/4096': 1, 'ok registered nodes=85/256 entries=0/4096': 1, 'ok registered nodes=83/256 entries=0/4096': 1, 'ok registered nodes=91/256 entries=0/4096': 1, 'ok registered nodes=87/256 entries=0/4096': 1, 'ok registered nodes=78/256 entries=0/4096': 1, 'ok registered nodes=90/256 entries=0/4096': 1, 'ok registered nodes=84/256 entries=0/4096': 1, 'ok registered nodes=82/256 entries=0/4096': 1, 'ok registered nodes=89/256 entries=0/4096': 1, 'ok registered nodes=96/256 entries=0/4096': 1, 'ok registered nodes=94/256 entries=0/4096': 1, 'ok registered nodes=92/256 entries=0/4096': 1, 'ok registered nodes=93/256 entries=0/4096': 1, 'ok registered nodes=95/256 entries=0/4096': 1, 'ok registered nodes=97/256 entries=0/4096': 1, 'ok registered nodes=98/256 entries=0/4096': 1, 'ok registered nodes=99/256 entries=0/4096': 1, 'ok registered nodes=101/256 entries=0/4096': 1, 'ok registered nodes=102/256 entries=0/4096': 1, 'ok registered nodes=100/256 entries=0/4096': 1, 'ok registered nodes=103/256 entries=0/4096': 1, 'ok registered nodes=104/256 entries=0/4096': 1, 'ok registered nodes=105/256 entries=0/4096': 1, 'ok registered nodes=106/256 entries=0/4096': 1, 'ok registered nodes=108/256 entries=0/4096': 1, 'ok registered nodes=107/256 entries=0/4096': 1, 'ok registered nodes=109/256 entries=0/4096': 1, 'ok registered nodes=110/256 entries=0/4096': 1, 'ok registered nodes=111/256 entries=0/4096': 1, 'ok registered nodes=112/256 entries=0/4096': 1, 'ok registered nodes=114/256 entries=0/4096': 1, 'ok registered nodes=113/256 entries=0/4096': 1, 'ok registered nodes=116/256 entries=0/4096': 1, 'ok registered nodes=117/256 entries=0/4096': 1, 'ok registered nodes=119/256 entries=0/4096': 1, 'ok registered nodes=118/256 entries=0/4096': 1, 'ok registered nodes=115/256 entries=0/4096': 1, 'ok registered nodes=120/256 entries=0/4096': 1, 'ok registered nodes=122/256 entries=0/4096': 1, 'ok registered nodes=121/256 entries=0/4096': 1, 'ok registered nodes=124/256 entries=0/4096': 1, 'ok registered nodes=123/256 entries=0/4096': 1, 'ok registered nodes=125/256 entries=0/4096': 1, 'ok registered nodes=128/256 entries=0/4096': 1, 'ok registered nodes=129/256 entries=0/4096': 1, 'ok registered nodes=130/256 entries=0/4096': 1, 'ok registered nodes=126/256 entries=0/4096': 1, 'ok registered nodes=132/256 entries=0/4096': 1, 'ok registered nodes=127/256 entries=0/4096': 1, 'ok registered nodes=131/256 entries=0/4096': 1, 'ok registered nodes=133/256 entries=0/4096': 1, 'ok registered nodes=135/256 entries=0/4096': 1, 'ok registered nodes=137/256 entries=0/4096': 1, 'ok registered nodes=136/256 entries=0/4096': 1, 'ok registered nodes=139/256 entries=0/4096': 1, 'ok registered nodes=134/256 entries=0/4096': 1, 'ok registered nodes=142/256 entries=0/4096': 1, 'ok registered nodes=140/256 entries=0/4096': 1, 'ok registered nodes=149/256 entries=0/4096': 1, 'ok registered nodes=143/256 entries=0/4096': 1, 'ok registered nodes=151/256 entries=0/4096': 1, 'ok registered nodes=141/256 entries=0/4096': 1, 'ok registered nodes=145/256 entries=0/4096': 1, 'ok registered nodes=147/256 entries=0/4096': 1, 'ok registered nodes=138/256 entries=0/4096': 1, 'ok registered nodes=152/256 entries=0/4096': 1, 'ok registered nodes=148/256 entries=0/4096': 1, 'ok registered nodes=150/256 entries=0/4096': 1, 'ok registered nodes=144/256 entries=0/4096': 1, 'ok registered nodes=154/256 entries=0/4096': 1, 'ok registered nodes=155/256 entries=0/4096': 1, 'ok registered nodes=156/256 entries=0/4096': 1, 'ok registered nodes=146/256 entries=0/4096': 1, 'ok registered nodes=157/256 entries=0/4096': 1, 'ok registered nodes=153/256 entries=0/4096': 1, 'ok registered nodes=160/256 entries=0/4096': 1, 'ok registered nodes=159/256 entries=0/4096': 1, 'ok registered nodes=158/256 entries=0/4096': 1, 'ok registered nodes=161/256 entries=0/4096': 1, 'ok registered nodes=162/256 entries=0/4096': 1, 'ok registered nodes=163/256 entries=0/4096': 1, 'ok registered nodes=165/256 entries=0/4096': 1, 'ok registered nodes=166/256 entries=0/4096': 1, 'ok registered nodes=164/256 entries=0/4096': 1, 'ok registered nodes=167/256 entries=0/4096': 1, 'ok registered nodes=169/256 entries=0/4096': 1, 'ok registered nodes=170/256 entries=0/4096': 1, 'ok registered nodes=168/256 entries=0/4096': 1, 'ok registered nodes=172/256 entries=0/4096': 1, 'ok registered nodes=171/256 entries=0/4096': 1, 'ok registered nodes=173/256 entries=0/4096': 1, 'ok registered nodes=176/256 entries=0/4096': 1, 'ok registered nodes=174/256 entries=0/4096': 1, 'ok registered nodes=175/256 entries=0/4096': 1, 'ok registered nodes=177/256 entries=0/4096': 1, 'ok registered nodes=178/256 entries=0/4096': 1, 'ok registered nodes=179/256 entries=0/4096': 1, 'ok registered nodes=180/256 entries=0/4096': 1, 'ok registered nodes=181/256 entries=0/4096': 1, 'ok registered nodes=183/256 entries=0/4096': 1, 'ok registered nodes=182/256 entries=0/4096': 1, 'ok registered nodes=184/256 entries=0/4096': 1, 'ok registered nodes=185/256 entries=0/4096': 1, 'ok registered nodes=188/256 entries=0/4096': 1, 'ok registered nodes=187/256 entries=0/4096': 1, 'ok registered nodes=186/256 entries=0/4096': 1, 'ok registered nodes=190/256 entries=0/4096': 1, 'ok registered nodes=189/256 entries=0/4096': 1, 'ok registered nodes=191/256 entries=0/4096': 1, 'ok registered nodes=192/256 entries=0/4096': 1, 'ok registered nodes=193/256 entries=0/4096': 1, 'ok registered nodes=194/256 entries=0/4096': 1, 'ok registered nodes=195/256 entries=0/4096': 1, 'ok registered nodes=196/256 entries=0/4096': 1, 'ok registered nodes=197/256 entries=0/4096': 1, 'ok registered nodes=199/256 entries=0/4096': 1, 'ok registered nodes=198/256 entries=0/4096': 1, 'ok registered nodes=201/256 entries=0/4096': 1, 'ok registered nodes=200/256 entries=0/4096': 1, 'ok registered nodes=203/256 entries=0/4096': 1, 'ok registered nodes=202/256 entries=0/4096': 1, 'ok registered nodes=204/256 entries=0/4096': 1, 'ok registered nodes=205/256 entries=0/4096': 1, 'ok registered nodes=206/256 entries=0/4096': 1, 'ok registered nodes=207/256 entries=0/4096': 1, 'ok registered nodes=208/256 entries=0/4096': 1, 'ok registered nodes=210/256 entries=0/4096': 1, 'ok registered nodes=211/256 entries=0/4096': 1, 'ok registered nodes=212/256 entries=0/4096': 1, 'ok registered nodes=215/256 entries=0/4096': 1, 'ok registered nodes=216/256 entries=0/4096': 1, 'ok registered nodes=213/256 entries=0/4096': 1, 'ok registered nodes=214/256 entries=0/4096': 1, 'ok registered nodes=209/256 entries=0/4096': 1, 'ok registered nodes=217/256 entries=0/4096': 1, 'ok registered nodes=218/256 entries=0/4096': 1, 'ok registered nodes=219/256 entries=0/4096': 1, 'ok registered nodes=221/256 entries=0/4096': 1, 'ok registered nodes=220/256 entries=0/4096': 1, 'ok registered nodes=223/256 entries=0/4096': 1, 'ok registered nodes=222/256 entries=0/4096': 1, 'ok registered nodes=225/256 entries=0/4096': 1, 'ok registered nodes=224/256 entries=0/4096': 1, 'ok registered nodes=226/256 entries=0/4096': 1, 'ok registered nodes=227/256 entries=0/4096': 1, 'ok registered nodes=229/256 entries=0/4096': 1, 'ok registered nodes=230/256 entries=0/4096': 1, 'ok registered nodes=228/256 entries=0/4096': 1, 'ok registered nodes=231/256 entries=0/4096': 1, 'ok registered nodes=233/256 entries=0/4096': 1, 'ok registered nodes=232/256 entries=0/4096': 1, 'ok registered nodes=234/256 entries=0/4096': 1, 'ok registered nodes=237/256 entries=0/4096': 1, 'ok registered nodes=236/256 entries=0/4096': 1, 'ok registered nodes=235/256 entries=0/4096': 1, 'ok registered nodes=238/256 entries=0/4096': 1, 'ok registered nodes=239/256 entries=0/4096': 1, 'ok registered nodes=241/256 entries=0/4096': 1, 'ok registered nodes=240/256 entries=0/4096': 1, 'ok registered nodes=242/256 entries=0/4096': 1, 'ok registered nodes=244/256 entries=0/4096': 1, 'ok registered nodes=243/256 entries=0/4096': 1, 'ok registered nodes=245/256 entries=0/4096': 1, 'ok registered nodes=246/256 entries=0/4096': 1, 'ok registered nodes=247/256 entries=0/4096': 1, 'ok registered nodes=249/256 entries=0/4096': 1, 'ok registered nodes=248/256 entries=0/4096': 1, 'ok registered nodes=250/256 entries=0/4096': 1, 'ok registered nodes=251/256 entries=0/4096': 1, 'ok registered nodes=253/256 entries=0/4096': 1, 'ok registered nodes=252/256 entries=0/4096': 1, 'ok registered nodes=254/256 entries=0/4096': 1, 'ok registered nodes=255/256 entries=0/4096': 1, 'ok registered nodes=256/256 entries=0/4096': 1, 'err store_full nodes=256/256 entries=0/4096 code=STORE_FULL': 44, 'err rate limited register retry later': 20}
+main HQ (rate env raised, isolated) start 12ms: ipin hq ipin1bt7x2iyv7lbljbapodqvkoo6kysc2pehhrc5nyehm3blwvw4ymra role=mid listening 51079 nodes=0 entries=0 backup=-
+main HQ RSS empty: 5MiB
+N1 REGISTER x256 (to cap): n=256 mean=48.57ms p50=21.31 p95=179.26 max=309.63
+N1 REGISTER x256 (to cap): wall=0.53s throughput=482.5 req/s errors=0 []
+N1 replies: {'ok registered nodes=1/256 entries=0/4096': 1, 'ok registered nodes=2/256 entries=0/4096': 1, 'ok registered nodes=3/256 entries=0/4096': 1, 'ok registered nodes=4/256 entries=0/4096': 1, 'ok registered nodes=5/256 entries=0/4096': 1, 'ok registered nodes=6/256 entries=0/4096': 1, 'ok registered nodes=10/256 entries=0/4096': 1, 'ok registered nodes=9/256 entries=0/4096': 1, 'ok registered nodes=11/256 entries=0/4096': 1, 'ok registered nodes=7/256 entries=0/4096': 1, 'ok registered nodes=8/256 entries=0/4096': 1, 'ok registered nodes=14/256 entries=0/4096': 1, 'ok registered nodes=15/256 entries=0/4096': 1, 'ok registered nodes=17/256 entries=0/4096': 1, 'ok registered nodes=13/256 entries=0/4096': 1, 'ok registered nodes=12/256 entries=0/4096': 1, 'ok registered nodes=18/256 entries=0/4096': 1, 'ok registered nodes=19/256 entries=0/4096': 1, 'ok registered nodes=16/256 entries=0/4096': 1, 'ok registered nodes=20/256 entries=0/4096': 1, 'ok registered nodes=21/256 entries=0/4096': 1, 'ok registered nodes=23/256 entries=0/4096': 1, 'ok registered nodes=25/256 entries=0/4096': 1, 'ok registered nodes=24/256 entries=0/4096': 1, 'ok registered nodes=22/256 entries=0/4096': 1, 'ok registered nodes=28/256 entries=0/4096': 1, 'ok registered nodes=27/256 entries=0/4096': 1, 'ok registered nodes=29/256 entries=0/4096': 1, 'ok registered nodes=26/256 entries=0/4096': 1, 'ok registered nodes=30/256 entries=0/4096': 1, 'ok registered nodes=31/256 entries=0/4096': 1, 'ok registered nodes=35/256 entries=0/4096': 1, 'ok registered nodes=36/256 entries=0/4096': 1, 'ok registered nodes=33/256 entries=0/4096': 1, 'ok registered nodes=34/256 entries=0/4096': 1, 'ok registered nodes=38/256 entries=0/4096': 1, 'ok registered nodes=39/256 entries=0/4096': 1, 'ok registered nodes=37/256 entries=0/4096': 1, 'ok registered nodes=40/256 entries=0/4096': 1, 'ok registered nodes=32/256 entries=0/4096': 1, 'ok registered nodes=41/256 entries=0/4096': 1, 'ok registered nodes=42/256 entries=0/4096': 1, 'ok registered nodes=44/256 entries=0/4096': 1, 'ok registered nodes=45/256 entries=0/4096': 1, 'ok registered nodes=48/256 entries=0/4096': 1, 'ok registered nodes=49/256 entries=0/4096': 1, 'ok registered nodes=47/256 entries=0/4096': 1, 'ok registered nodes=43/256 entries=0/4096': 1, 'ok registered nodes=46/256 entries=0/4096': 1, 'ok registered nodes=50/256 entries=0/4096': 1, 'ok registered nodes=51/256 entries=0/4096': 1, 'ok registered nodes=55/256 entries=0/4096': 1, 'ok registered nodes=59/256 entries=0/4096': 1, 'ok registered nodes=53/256 entries=0/4096': 1, 'ok registered nodes=58/256 entries=0/4096': 1, 'ok registered nodes=54/256 entries=0/4096': 1, 'ok registered nodes=57/256 entries=0/4096': 1, 'ok registered nodes=56/256 entries=0/4096': 1, 'ok registered nodes=52/256 entries=0/4096': 1, 'ok registered nodes=61/256 entries=0/4096': 1, 'ok registered nodes=62/256 entries=0/4096': 1, 'ok registered nodes=63/256 entries=0/4096': 1, 'ok registered nodes=64/256 entries=0/4096': 1, 'ok registered nodes=65/256 entries=0/4096': 1, 'ok registered nodes=60/256 entries=0/4096': 1, 'ok registered nodes=68/256 entries=0/4096': 1, 'ok registered nodes=66/256 entries=0/4096': 1, 'ok registered nodes=67/256 entries=0/4096': 1, 'ok registered nodes=69/256 entries=0/4096': 1, 'ok registered nodes=72/256 entries=0/4096': 1, 'ok registered nodes=71/256 entries=0/4096': 1, 'ok registered nodes=70/256 entries=0/4096': 1, 'ok registered nodes=73/256 entries=0/4096': 1, 'ok registered nodes=76/256 entries=0/4096': 1, 'ok registered nodes=75/256 entries=0/4096': 1, 'ok registered nodes=74/256 entries=0/4096': 1, 'ok registered nodes=77/256 entries=0/4096': 1, 'ok registered nodes=78/256 entries=0/4096': 1, 'ok registered nodes=81/256 entries=0/4096': 1, 'ok registered nodes=80/256 entries=0/4096': 1, 'ok registered nodes=79/256 entries=0/4096': 1, 'ok registered nodes=82/256 entries=0/4096': 1, 'ok registered nodes=83/256 entries=0/4096': 1, 'ok registered nodes=84/256 entries=0/4096': 1, 'ok registered nodes=86/256 entries=0/4096': 1, 'ok registered nodes=87/256 entries=0/4096': 1, 'ok registered nodes=85/256 entries=0/4096': 1, 'ok registered nodes=88/256 entries=0/4096': 1, 'ok registered nodes=89/256 entries=0/4096': 1, 'ok registered nodes=93/256 entries=0/4096': 1, 'ok registered nodes=90/256 entries=0/4096': 1, 'ok registered nodes=92/256 entries=0/4096': 1, 'ok registered nodes=91/256 entries=0/4096': 1, 'ok registered nodes=94/256 entries=0/4096': 1, 'ok registered nodes=96/256 entries=0/4096': 1, 'ok registered nodes=97/256 entries=0/4096': 1, 'ok registered nodes=95/256 entries=0/4096': 1, 'ok registered nodes=98/256 entries=0/4096': 1, 'ok registered nodes=99/256 entries=0/4096': 1, 'ok registered nodes=100/256 entries=0/4096': 1, 'ok registered nodes=101/256 entries=0/4096': 1, 'ok registered nodes=105/256 entries=0/4096': 1, 'ok registered nodes=106/256 entries=0/4096': 1, 'ok registered nodes=102/256 entries=0/4096': 1, 'ok registered nodes=103/256 entries=0/4096': 1, 'ok registered nodes=104/256 entries=0/4096': 1, 'ok registered nodes=110/256 entries=0/4096': 1, 'ok registered nodes=107/256 entries=0/4096': 1, 'ok registered nodes=112/256 entries=0/4096': 1, 'ok registered nodes=109/256 entries=0/4096': 1, 'ok registered nodes=108/256 entries=0/4096': 1, 'ok registered nodes=111/256 entries=0/4096': 1, 'ok registered nodes=113/256 entries=0/4096': 1, 'ok registered nodes=114/256 entries=0/4096': 1, 'ok registered nodes=115/256 entries=0/4096': 1, 'ok registered nodes=116/256 entries=0/4096': 1, 'ok registered nodes=120/256 entries=0/4096': 1, 'ok registered nodes=121/256 entries=0/4096': 1, 'ok registered nodes=119/256 entries=0/4096': 1, 'ok registered nodes=118/256 entries=0/4096': 1, 'ok registered nodes=122/256 entries=0/4096': 1, 'ok registered nodes=124/256 entries=0/4096': 1, 'ok registered nodes=125/256 entries=0/4096': 1, 'ok registered nodes=126/256 entries=0/4096': 1, 'ok registered nodes=117/256 entries=0/4096': 1, 'ok registered nodes=123/256 entries=0/4096': 1, 'ok registered nodes=128/256 entries=0/4096': 1, 'ok registered nodes=129/256 entries=0/4096': 1, 'ok registered nodes=130/256 entries=0/4096': 1, 'ok registered nodes=132/256 entries=0/4096': 1, 'ok registered nodes=127/256 entries=0/4096': 1, 'ok registered nodes=133/256 entries=0/4096': 1, 'ok registered nodes=131/256 entries=0/4096': 1, 'ok registered nodes=134/256 entries=0/4096': 1, 'ok registered nodes=136/256 entries=0/4096': 1, 'ok registered nodes=137/256 entries=0/4096': 1, 'ok registered nodes=138/256 entries=0/4096': 1, 'ok registered nodes=135/256 entries=0/4096': 1, 'ok registered nodes=139/256 entries=0/4096': 1, 'ok registered nodes=140/256 entries=0/4096': 1, 'ok registered nodes=141/256 entries=0/4096': 1, 'ok registered nodes=142/256 entries=0/4096': 1, 'ok registered nodes=143/256 entries=0/4096': 1, 'ok registered nodes=144/256 entries=0/4096': 1, 'ok registered nodes=146/256 entries=0/4096': 1, 'ok registered nodes=147/256 entries=0/4096': 1, 'ok registered nodes=148/256 entries=0/4096': 1, 'ok registered nodes=149/256 entries=0/4096': 1, 'ok registered nodes=150/256 entries=0/4096': 1, 'ok registered nodes=151/256 entries=0/4096': 1, 'ok registered nodes=153/256 entries=0/4096': 1, 'ok registered nodes=152/256 entries=0/4096': 1, 'ok registered nodes=154/256 entries=0/4096': 1, 'ok registered nodes=155/256 entries=0/4096': 1, 'ok registered nodes=156/256 entries=0/4096': 1, 'ok registered nodes=157/256 entries=0/4096': 1, 'ok registered nodes=159/256 entries=0/4096': 1, 'ok registered nodes=160/256 entries=0/4096': 1, 'ok registered nodes=163/256 entries=0/4096': 1, 'ok registered nodes=158/256 entries=0/4096': 1, 'ok registered nodes=165/256 entries=0/4096': 1, 'ok registered nodes=162/256 entries=0/4096': 1, 'ok registered nodes=161/256 entries=0/4096': 1, 'ok registered nodes=166/256 entries=0/4096': 1, 'ok registered nodes=164/256 entries=0/4096': 1, 'ok registered nodes=170/256 entries=0/4096': 1, 'ok registered nodes=167/256 entries=0/4096': 1, 'ok registered nodes=168/256 entries=0/4096': 1, 'ok registered nodes=169/256 entries=0/4096': 1, 'ok registered nodes=171/256 entries=0/4096': 1, 'ok registered nodes=145/256 entries=0/4096': 1, 'ok registered nodes=172/256 entries=0/4096': 1, 'ok registered nodes=173/256 entries=0/4096': 1, 'ok registered nodes=177/256 entries=0/4096': 1, 'ok registered nodes=175/256 entries=0/4096': 1, 'ok registered nodes=174/256 entries=0/4096': 1, 'ok registered nodes=176/256 entries=0/4096': 1, 'ok registered nodes=179/256 entries=0/4096': 1, 'ok registered nodes=180/256 entries=0/4096': 1, 'ok registered nodes=178/256 entries=0/4096': 1, 'ok registered nodes=181/256 entries=0/4096': 1, 'ok registered nodes=183/256 entries=0/4096': 1, 'ok registered nodes=182/256 entries=0/4096': 1, 'ok registered nodes=186/256 entries=0/4096': 1, 'ok registered nodes=184/256 entries=0/4096': 1, 'ok registered nodes=185/256 entries=0/4096': 1, 'ok registered nodes=188/256 entries=0/4096': 1, 'ok registered nodes=187/256 entries=0/4096': 1, 'ok registered nodes=190/256 entries=0/4096': 1, 'ok registered nodes=189/256 entries=0/4096': 1, 'ok registered nodes=191/256 entries=0/4096': 1, 'ok registered nodes=194/256 entries=0/4096': 1, 'ok registered nodes=192/256 entries=0/4096': 1, 'ok registered nodes=193/256 entries=0/4096': 1, 'ok registered nodes=195/256 entries=0/4096': 1, 'ok registered nodes=197/256 entries=0/4096': 1, 'ok registered nodes=199/256 entries=0/4096': 1, 'ok registered nodes=196/256 entries=0/4096': 1, 'ok registered nodes=198/256 entries=0/4096': 1, 'ok registered nodes=201/256 entries=0/4096': 1, 'ok registered nodes=200/256 entries=0/4096': 1, 'ok registered nodes=202/256 entries=0/4096': 1, 'ok registered nodes=203/256 entries=0/4096': 1, 'ok registered nodes=204/256 entries=0/4096': 1, 'ok registered nodes=205/256 entries=0/4096': 1, 'ok registered nodes=207/256 entries=0/4096': 1, 'ok registered nodes=206/256 entries=0/4096': 1, 'ok registered nodes=208/256 entries=0/4096': 1, 'ok registered nodes=209/256 entries=0/4096': 1, 'ok registered nodes=211/256 entries=0/4096': 1, 'ok registered nodes=210/256 entries=0/4096': 1, 'ok registered nodes=212/256 entries=0/4096': 1, 'ok registered nodes=213/256 entries=0/4096': 1, 'ok registered nodes=216/256 entries=0/4096': 1, 'ok registered nodes=214/256 entries=0/4096': 1, 'ok registered nodes=215/256 entries=0/4096': 1, 'ok registered nodes=217/256 entries=0/4096': 1, 'ok registered nodes=221/256 entries=0/4096': 1, 'ok registered nodes=222/256 entries=0/4096': 1, 'ok registered nodes=219/256 entries=0/4096': 1, 'ok registered nodes=223/256 entries=0/4096': 1, 'ok registered nodes=220/256 entries=0/4096': 1, 'ok registered nodes=224/256 entries=0/4096': 1, 'ok registered nodes=225/256 entries=0/4096': 1, 'ok registered nodes=218/256 entries=0/4096': 1, 'ok registered nodes=227/256 entries=0/4096': 1, 'ok registered nodes=226/256 entries=0/4096': 1, 'ok registered nodes=228/256 entries=0/4096': 1, 'ok registered nodes=229/256 entries=0/4096': 1, 'ok registered nodes=230/256 entries=0/4096': 1, 'ok registered nodes=233/256 entries=0/4096': 1, 'ok registered nodes=232/256 entries=0/4096': 1, 'ok registered nodes=235/256 entries=0/4096': 1, 'ok registered nodes=236/256 entries=0/4096': 1, 'ok registered nodes=234/256 entries=0/4096': 1, 'ok registered nodes=238/256 entries=0/4096': 1, 'ok registered nodes=237/256 entries=0/4096': 1, 'ok registered nodes=240/256 entries=0/4096': 1, 'ok registered nodes=239/256 entries=0/4096': 1, 'ok registered nodes=241/256 entries=0/4096': 1, 'ok registered nodes=242/256 entries=0/4096': 1, 'ok registered nodes=243/256 entries=0/4096': 1, 'ok registered nodes=244/256 entries=0/4096': 1, 'ok registered nodes=245/256 entries=0/4096': 1, 'ok registered nodes=246/256 entries=0/4096': 1, 'ok registered nodes=249/256 entries=0/4096': 1, 'ok registered nodes=248/256 entries=0/4096': 1, 'ok registered nodes=231/256 entries=0/4096': 1, 'ok registered nodes=247/256 entries=0/4096': 1, 'ok registered nodes=250/256 entries=0/4096': 1, 'ok registered nodes=252/256 entries=0/4096': 1, 'ok registered nodes=251/256 entries=0/4096': 1, 'ok registered nodes=253/256 entries=0/4096': 1, 'ok registered nodes=254/256 entries=0/4096': 1, 'ok registered nodes=256/256 entries=0/4096': 1, 'ok registered nodes=255/256 entries=0/4096': 1}
+N2 REGISTER x256 overflow approved (257..512): n=256 mean=27.55ms p50=12.65 p95=82.35 max=109.95
+N2 REGISTER x256 overflow approved (257..512): wall=0.50s throughput=507.2 req/s errors=0 []
+N2 replies: {'err store_full nodes=256/256 entries=0/4096 code=STORE_FULL': 256}
+N3 REGISTER x88 beyond JOIN table 512: n=88 mean=5.08ms p50=2.36 p95=8.15 max=73.20
+N3 REGISTER x88 beyond JOIN table 512: wall=0.28s throughput=311.8 req/s errors=0 []
+N3 replies: {'err rate limited register retry later': 88}
+N-check query after registers: hits=0 nodes=256 entries=0 role=mid index=mid join=approved
+main HQ RSS after 600 register attempts: 6MiB
+N4 REPORT 128 frames x32 entries =4096 (to cap): n=128 mean=195.39ms p50=183.69 p95=511.29 max=1020.14
+N4 REPORT 128 frames x32 entries =4096 (to cap): wall=1.79s throughput=71.6 req/s errors=0 []
+N4 entries throughput=2291 entries/s sample reply: ok reported eid=bff6e2d417a43d4c0f00865b1f7522cb +32 dedup=0 total=32
+N5 REPORT overflow 10 frames x32 =320 entries: n=10 mean=2.86ms p50=3.36 p95=6.23 max=6.23
+N5 REPORT overflow 10 frames x32 =320 entries: wall=0.03s throughput=323.6 req/s errors=0 []
+N5 sample replies: ['err store_full eid=77495d7bf62c532c93abb15835902f7c +0 dedup=0 rejected=32 total=4096 entries=4096/4096 code=STORE_FULL', 'err store_full eid=e4024660b73ef943a3cd8aa1b212a51e +0 dedup=0 rejected=32 total=4096 entries=4096/4096 code=STORE_FULL', 'err store_full eid=0ea8612de670e88cc1cbd4c7ab85d3f9 +0 dedup=0 rejected=32 total=4096 entries=4096/4096 code=STORE_FULL']
+N6 QUERY common 'study math' 20conn x10 at 256/4096: n=200 mean=212.21ms p50=206.15 p95=597.55 max=883.98
+N6 common 'study math': throughput=83 req/s first reply: hits=50 nodes=256 entries=4096 role=mid index=mid join=approved
+N6 QUERY rare 'uniquetok1234' 20conn x10 at 256/4096: n=200 mean=162.62ms p50=166.14 p95=405.75 max=613.16
+N6 rare 'uniquetok1234': throughput=102 req/s first reply: hits=1 nodes=256 entries=4096 role=mid index=mid join=approved
+N7 on-disk: store.txt=1104572B nodes=256 entries=4096 seen.txt=135168B join.state=48420B HQ RSS=9MiB
+N8 HQ restart recovery to listening: 96ms: ipin hq ipin1bt7x2iyv7lbljbapodqvkoo6kysc2pehhrc5nyehm3blwvw4ymra role=mid listening 51079 nodes=256 entries=4096 backup=-
+N8 first query after restart 418.6ms: hits=1 nodes=256 entries=4096 role=mid index=mid join=approved RSS=5MiB
+== native phase done

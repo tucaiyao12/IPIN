@@ -1,0 +1,46 @@
+IPIN production upgrade B evidence 2026-12-26 10:56-11:00 CST (PARTIAL, not published, no GitHub push)
+Scope: Aliyun HQ new core (core-audit fixes) + gateway dual-db (public.db); Azure JP node sync upgrade. Yeshu zero impact.
+
+[1] Pre-check: duplicate names in live store (new core deserialize fails whole load on name conflict)
+- Aliyun /opt/ipin/home/store.txt: nodes=15 entries=42, dup name groups=0, dup id groups=0 (awk N-line name/id count)
+- Local rehearsal: prod store copy + new binary HQ alt-port 18099: listening nodes=15 entries=42, search azure-jp hits=1 (copy deleted after)
+- Gateway local: test_public.py dual database 26/26 OK, py_compile ok (same tree as evidence-dualdb)
+- Baseline public: ipin.yaoyaoai.top/health 200; /devices no-token 401, bad-token 401; yaoyaoai.top 200/14434, web 200/2654
+
+[2] Build (zig cc musl static -Oz -flto -s, shell/linux/ipin.c + core/*.c excl tests)
+- x86_64 ipin-hq-static 158864B sha256 2bd050843053f57c7a255deabd3ebeb7f4576f4a29be0fba484e4ace873aa1df
+- aarch64 ipin-azure-static 152464B sha256 e8f005786999d22db596a0e0af5d85155497d335cd9c11c0fb0f7c3dd05880d2
+- gateway ipin_gateway.py 67014B sha256 06f801de9c0ad9151696b9f2e89002b95879cdb2d2ecf045325c65b2b5033136 (was 25097B 7ceaadb6...)
+
+[3] Aliyun HQ upgrade (hq.example.com:8093, /opt/ipin, systemd ipin-hq + ipin-gateway)
+- Backup: /opt/ipin/backup-20261226-pre-upgradeB-105845 (0700: old ipin 152704B ccaf5c96..., old gateway py, tokens, store/seen/name, yaoyaoai nginx sha)
+  rollback: cp backup/ipin /opt/ipin/ipin; cp backup/gateway/ipin_gateway.py /opt/ipin/gateway/; systemctl restart ipin-hq ipin-gateway
+- Swap+restart 10:58 CST: ipin-hq active, log listening 8093 nodes=15 entries=42 (no data loss)
+- Gateway restart: /health ok nodes=15 entries=42, public_pool enabled=false entries=0 devices=0
+  database="public.db (separate copy)" private_access=false level=2
+- public.db file absent by design (default off, created only on owner copy); not enabled on prod in this batch
+- Local gateway: health 200, owner /devices 200 (15 devices), bad token 401,
+  no-token /public/devices 200 {"devices":[],"count":0,"public":true,"level":2}, WS owner 101, WS bad 401
+
+[4] Public 443 regression (ipin.yaoyaoai.top token gate, nginx untouched)
+- /health 200 {"status":"ok","service":"ipin-gateway"}; /devices no-token 401, bad-token 401
+- owner token (server-side file, value not printed) /devices 200 15 devices; WS owner 101, WS bad 401
+- Yeshu: yaoyaoai.top 200/14434, web.yaoyaoai.top 200/2654 (same as baseline);
+  /etc/nginx/sites-enabled/yaoyaoai sha256 9ea4d74fde9da52396f671c00a60565fcc278a125afac8dc15bdd8cccc188d8f unchanged
+- ipin-hq / ipin-gateway / nginx all active
+
+[5] Azure JP node sync upgrade (vm-jp-arm aarch64, systemd ipin-node, SSH azureuser via CONNECT forward)
+- Before: ipin 147696B c92c2b3f..., active; home has no store.txt (node role, name/seed/outbox only)
+- Backup: /opt/ipin/ipin.bak-20261226-pre-upgradeB (147696B)
+- Swap+restart 10:59 CST: new ipin 152464B e8f00578... == local build; active;
+  registered, reported x2 +0 dedup=1 total=42, outbox flushed 0 pending, ok alive
+- Search from Azure: hits=1 nodes=15 entries=42 [azure-jp] marker; xray still active (untouched)
+
+[6] Post state
+- HQ health nodes=15 entries=42; meizu-meizu-20-apk last_seen 28s before final check (re-registered after HQ restart),
+  azure-jp last_seen 12s before final check. TUCAIYAO-pc old node known stuck since earlier restart, not touched.
+- Repo artifacts updated: shell/linux/ipin-hq-static (new), shell/linux/ipin-azure-static (new file)
+
+Unverified / PARTIAL: public pool not enabled on prod (no owner copy made, public.db not created);
+ordinary-user validation not done; long-run survival after this restart not measured;
+other device nodes (phone/tablet/PC/APK) not upgraded in this batch. Not published.

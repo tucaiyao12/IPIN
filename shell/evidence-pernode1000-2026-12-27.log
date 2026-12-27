@@ -1,0 +1,40 @@
+IPIN 1000 live nodes per-node full data (2026-12-27 00:08-00:12 CST, PARTIAL)
+Topology: Tu computer loopback, 1 high (127.0.0.1:1099) + 256 middle shards
++ 1000 LIVE nodes (existing512 n=0,1 + added488 n=2/3). 65536 directory
+nodes NOT counted live. Network not stopped; after test added_dead=0.
+Per-node raw: computer E:\yaoyao-work\ipin-commoncall128\pernode1000.jsonl
+(1000 rows) + pernode1000-summary.json; probes probe_pernode1000.py,
+probe_fetch1000.py (local copies shell/scratch-alllive/).
+
+Per-node results (every one of 1000, via IPIN protocol, AI level-2):
+- query hit: 1000/1000 (256 shard-topic queries, shards_ok 256/256,
+  count=256 each, avg shards_queried 4.12 Bloom, p50 17.7ms p95 22.8ms;
+  per-node eid match 1000/1000, hit min_level=2 for 1000/1000,
+  hit fields carry no title/text)
+- stranger query: 256/256 shard topics count=0 (p50 0.8ms)
+- L2 status call: 1000/1000 exact result+call_id, wall 0.69s,
+  1454/s, p50 42.4ms p95 51.6ms max 67.5ms
+- replay same call_id: denied 1000/1000 "replay call_id refused",
+  wall 0.68s p50 41.9ms
+- L2 light.sim+confirm: denied 1000/1000, allowed 0, wall 0.62s
+  p50 38.6ms; reasons: 1 node (shard0 node0, only light declarer)
+  "denied level-3 capability needs level-3 caller and owner_confirm=1",
+  999 "capability not declared by target" (permission not directly
+  proven on undeclared nodes)
+- stranger status call: denied 1000/1000, allowed 0, wall 0.18s;
+  reasons: 482 structured "denied level 1 may not call capabilities",
+  518 connection-closed (experience flaw, not bypass)
+- fetch original: added488 488/488 exact title/text/node/source=
+  live-node, wall 0.42s p50 52.3ms max 77.1ms;
+  existing512 0/512 all timeout (~10s client timeout; cap-only harness
+  nodes have no fetch handler, old midlayer code on computer replies
+  node fetch timeout / no reply type 21)
+- all expected except fetch: 1000/1000; incl fetch: 488/1000
+
+Notes: two foreground probe runs were cut by SSH close during fetch
+stage (~50s); incremental dump preserved stages, fetch completed in
+slices. Stale probe connections briefly exhausted high-layer conns
+(warm 0 once), recovered after ~60s. PARTIAL not PASS: loopback,
+simulated status/light, L3 permission direct proof only on 1 declared
+node, existing512 fetch unsupported in harness, stranger-call
+connection-close flaw, long-hold stability unmeasured.

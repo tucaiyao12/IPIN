@@ -1,0 +1,51 @@
+IPIN ordinary validation root-cause fix, 2026-12-27 01:10-01:25 CST, PARTIAL
+No user seed read. 1000-live hold untouched. Real node ipin.exe pid21636 untouched.
+
+Diagnosis:
+- Production HQ log: no REGISTER frame from tutu id ever arrived
+  (only manual join request/approve + queries). Entries stayed 62.
+- Mechanism itself sound: old bin exe isolated chain on computer
+  (pending -> join -> approve -> rerun) registered, flushed outbox
+  2->0, HQ search hits=1, stranger denied.
+- Old exe temp identity search to production HQ reached HQ
+  (join gate deny), so network/frame path fine.
+- Tool design flaws found:
+  1) HQ address not persisted: config.json had no hq; DEFAULT_HQ
+     evaluated at import from $IPIN_HQ, else placeholder
+     hq.example.com:8093. Any launch missing the bat preset
+     reports to placeholder, connect fails, outbox stuck, failure
+     buried in JSON tail. No install log saved.
+  2) Silent worker only wrote local status.json; it never ran
+     node/report, so approval never auto-flushed outbox.
+  3) Status did not show HQ or outbox pending.
+
+Fix (shell/tool/ipin_tool.py, merged with UI seed-label changes):
+- resolve_hq at call time: arg > $IPIN_HQ > config.json hq >
+  placeholder. Real HQ persisted into config.json at install.
+- Placeholder HQ: install refuses plainly (hq_missing,
+  next_step_zh), nothing reported, telemetry ok=false.
+- install.log appended with hq/marker/exit/outbox + node output.
+- status shows hq, hq_missing, outbox_pending.
+- tool_silent_worker: status heartbeat + outbox auto-flush every
+  >=60s when real HQ configured and outbox non-empty (lock file
+  dedups duplicate workers); approval now flushes by itself.
+
+Isolated retest on computer, new pyz, temp identity fix2-node,
+isolated HQ 127.0.0.1:18795:
+- install1: installed=false pending=true outbox=2
+- join pending, owner approve ok
+- install2 rerun WITHOUT --hq (config persisted):
+  installed=true verified=true outbox 3->0 flushed,
+  search hits=1 entries=3, config hq persisted, install.log ok
+- placeholder fresh root: installed=false hq_missing=true,
+  clear Chinese next step
+- HQ log: register pending -> join approve -> register ->
+  report x3 -> query hits=1
+
+Sync: built on computer, pyz 1612875B sha256
+1a7828fa98d72e7835c4efabb1fe30e562ddd807808c4745b10ec40a59ac97fd
+copied to E:\yaoyao-work\projects\IPIN\tool\ipin-tool.pyz,
+hash verified equal; local bat HQ preset retained.
+User rerun: double-click ipin-tool.bat, menu 2, name tutu.
+Approved already; report should register+flush, search hit.
+Then recheck HQ entries/search/outbox for ordinary validation.

@@ -1,0 +1,60 @@
+IPIN UDP 8094-8095 evidence 2026-12-26 10:34-10:37 Asia/Shanghai (PARTIAL, not PASS, not published)
+Ports: HQ TCP 8093, discovery UDP 8094 (p+1), punch rendezvous UDP 8095 (p+2). Server hq.example.com (Hangzhou).
+
+== 1 All non-console paths checked (existence only, no secret values read) ==
+VM: aliyun/aliyun-cli/ossutil NOT_FOUND; no ~/.aliyun; no aliyun env names; custom-connectors has no aliyun; connector_search aliyun = no matches.
+Server: aliyun/ossutil NOT_FOUND; no /root/.aliyun; no aliyun env names; metadata ram/security-credentials empty = no RAM role attached.
+=> Security group cannot be opened via CLI/API from here. Console steps: shell/udp-security-group-steps.md (parent to dispatch browser).
+
+== 2 Server local firewall: WAS blocking, now fixed ==
+Before: UFW active, INPUT DROP, only TCP rules (incl 8000:9000/tcp); UDP 8094/8095 not allowed locally.
+  => Even with security group open, UFW would have dropped it. Extra blocker beyond SG.
+Ran: ufw allow 8094:8095/udp comment 'IPIN discovery+punch'
+After: 8094:8095/udp ALLOW Anywhere (+v6); iptables ufw-user-input: -p udp multiport dports 8094:8095 ACCEPT.
+nft/firewall-cmd not installed. Yeshu nginx 80/443 untouched, local https 200 after change.
+
+== 3 Punch/discovery service on server: listening + local logic OK ==
+Prod HQ pid 3407265: UDP 0.0.0.0:4712, 0.0.0.0:8094, 0.0.0.0:8095; TCP 0.0.0.0:8093.
+Local unsigned probe to 127.0.0.1:8094/8095: no reply, no ICMP unreachable (listening, unsigned dropped by design).
+Isolated instance (tmp HQ 18093, discovery 18094, punch 18095, killed after):
+  punch reg udp-a observed=127.0.0.1:37157; punch reg udp-b observed=127.0.0.1:54897
+  udp-a: DIRECT hello from udp-b verified=1; DIRECT established (no HQ in path); exit 0
+  udp-b: DIRECT hello from udp-a verified=1; DIRECT established (no HQ in path); exit 0
+
+== 4 External test: UDP still NOT reaching host (security group) ==
+VM sandbox: unconnected UDP sendto = EPERM (so `ipin punch` from VM never sends; earlier VM punch FAIL is invalid, discarded).
+Connected UDP from VM works: DNS query to 8.8.8.8:53 got 29-byte reply (egress+inbound control OK).
+Signed frames built with core/ipin_proto.c packer (identity vm-udp-probe), validated against local HQ first:
+  local HQ logged "punch reg vm-udp-probe observed=127.0.0.1:45320" and "discovery reply to 127.0.0.1:55463"
+  (reply itself blocked by VM sandbox unconnected-sendto on loopback sender side; frame validity proven by HQ log).
+External connected-UDP, 3 tries each, after UFW allow:
+  hq.example.com:8095 PUNCH_REG signed frame: no reply x3
+  hq.example.com:8094 DISCOVER signed frame: no reply x3
+Control: TCP hq.example.com:8093 connect OK.
+Server iptables counter for udp 8094:8095 ACCEPT rule after external probes: pkts 0 bytes 0
+  => external UDP packets never reached host firewall. Blocker = Aliyun security group inbound UDP not open. Confirmed, isolated.
+
+== Next ==
+Browser agent opens SG per shell/udp-security-group-steps.md (custom UDP 8094/8095, source 0.0.0.0/0, allow).
+Then re-probe: expect observed/hq replies + counter >0; then PC+Samsung public punch for NAT DIRECT.
+UNVERIFIED: public NAT punch DIRECT (needs SG first), UDP 8094/8095 external reachability (blocked at SG as of 10:37).
+
+== 5 After SG opened (2026-12-26 ~11:00-11:15 CST) PARTIAL ==
+SG UDP 8094/8095 opened by parent browser task. Server counter before: 0 pkts.
+VM probe invalid: VM UDP egress only DNS53 works (8.8.8.8:53 reply 29B; NTP123 timeout;
+  signed frames to 8094/8095 no reply, counter stayed 0) => VM sandbox/proxy blocks UDP, discarded.
+PC (Windows, NAT, E:\yaoyao-work\tmp\udp-probe pc-udp-probe) punch via hq.example.com:8093:
+  observed=223.106.36.254:64197 (HQ reply received) => SG+UFW+HQ rendezvous PUBLIC OK.
+  Server counter 0 -> 2 pkts/343B after first PC run (conntrack established bypasses user rule, undercounts).
+Azure Japan (40.115.140.10, azure-udp-probe) punch: observed=40.115.140.10:39666, peer addr correct.
+PC<->Azure DIRECT: FAILED both ways. Causes: Azure NSG inbound only 22/443 (UDP ephemeral closed);
+  PC carrier/proxy symmetric NAT (observed IP alternates 223.106.36.251/.254, port changes per run);
+  stale-peer bug: punch queries once, have_peer=1 stops re-query, old rendezvous entry misleads early starter.
+PC<->Aliyun-host peer (aliyun-udp-probe): rendezvous addrs correct both sides, DIRECT FAILED;
+  temp UFW allow 223.106.36.0/24 -> 40000:65535/udp counter stayed 0 => PC HELLO to ephemeral
+  port never reached server (outbound UDP to non-rendezvous port dropped on PC path). Temp rule removed.
+Final counter 21 pkts/3619B on 8094:8095 rule. ipin-hq active, yeshu https 200 untouched.
+VERIFIED: public rendezvous 8095 (register/observed/query) from NAT PC + Azure public node.
+UNVERIFIED: NAT DIRECT bidirectional hello (blocked by PC symmetric NAT/proxy + Azure NSG);
+  8094 discovery from external (VM probe invalid, no other external DISCOVER sent).
+Fix candidates: re-query peer periodically + rendezvous entry TTL; relay fallback stays default for symmetric NAT.

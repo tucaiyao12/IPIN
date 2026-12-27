@@ -1,0 +1,50 @@
+IPIN outbox device evidence 2026-12-26 01:50-02:07 CST (Asia/Shanghai) PARTIAL, no PASS, not published, no GitHub push
+scope: MatePad Air DBY-W09 root (192.168.137.75:5555) wifi-off outbox resend + Samsung SM-G9900 (192.168.137.61:5555, no shutdown/reboot/clear-data) install -r v0.2.3; Meizu 20 8h survival NOT touched
+hq: hq.example.com:8093 (old HQ, no type14, legacy REPORT fallback)
+apk: shell/apk/ipin-opt.apk v0.2.3 versionCode5 123393B sha256 f5371fc7e40bfac63ae32eabb2b0468870bd3e130ea0b0db3ce0250f5a08cf94 (local sha256sum + PC certutil E:\yaoyao-work\ipin-opt.apk match; E:\2 untouched)
+
+[precheck 01:50-01:52 tablet]
+adb 192.168.137.75:5555 device (42425 stale offline), wifi_on=1 Wi-Fi enabled, root su uid=0 magisk
+org.ipin.node versionCode=5 versionName=0.2.3 lastUpdateTime 2026-12-26 01:47:29, app pid20432 native libipin.so pid20485
+/data/local/tmp/wifi-test.log: No such file (previous wifi script had NOT run)
+outbox /data/data/org.ipin.node/files/ipin-home/outbox/: empty
+share: note.txt 127B + tabletfix.txt 60B "matepad-air tabletfix20261226t1749q readAllBytes fix verify"
+ipin.log: 01:48:04 node start outbox pending=1, outbox 3 report entries 4 pending, registered, 01:48:07 no type14 ack falling back to REPORT, reported x4, flushed 4 entries (legacy REPORT) pending 0, alive every 30s through 01:50:38
+identity matepad-air ipin1fmmnxszy27vovtua3r7nii3xczjqak3xnk73bqjl3kyhfewf6afa
+HQ search from tablet native: wifioff20261226t0152z9 hits=0 nodes=12 entries=39; tabletfix20261226t1749q hits=1 [matepad-air] tabletfix.txt; new marker wifioff20261226t0153k7 hits=0 nodes=12 entries=39 (baseline)
+
+[tablet wifi-off test launched 01:52:30]
+script /tmp/tablet-wifi-test.sh (2098B, sh -n ok) scp to E:\yaoyao-work\tablet-wifi-test.sh, adb push /data/local/tmp/tablet-wifi-test.sh, root setsid launch, echo launched
+script design: log /data/local/tmp/wifi-test.log; independent watchdog setsid sleep130 -> svc wifi enable + cmd wifi set-wifi-enabled enabled; trap EXIT/INT/TERM wifi enable; svc wifi disable + cmd wifi set-wifi-enabled disabled; sleep3; write share/wifioff.txt "matepad-air wifioff20261226t0153k7 wifi off outbox resend verify" chown10225 chmod600 restorecon; kill -9 native pid (NodeService 10s restart queues share into outbox, HQ unreachable); outbox+ipin.log snapshots ~+28s and ~+68s into wifi-test.log; restore wifi ~+80s (expected ~01:53:51), watchdog force ~01:54:40
+observed: tablet adb offline by 01:53:28, ping 192.168.137.75 timeout from 01:54:36 onward (wifi disable took effect)
+NOT observed: wifi-test.log contents, offline outbox snapshots, wifi_on after restore (device unreachable, see breakpoint)
+
+[samsung install -r v0.2.3 01:52:40-01:55:03]
+before: versionCode=3 versionName=0.2.1 lastUpdate 01:19:27 pid13173, name samsung-sm-g9900-apk, ipin-home name+seed only (no outbox dir), last alive 01:40:51 (frozen since)
+certutil E:\yaoyao-work\ipin-opt.apk sha256 f5371fc7...cf94 match; adb install -r -> Success 01:52:48
+after: versionCode=5 versionName=0.2.3 lastUpdateTime 01:52:48 firstInstallTime 2025-12-25 21:18:57 preserved; name/seed timestamps unchanged (2025-12-25 21:19), data preserved
+start am start -n org.ipin.node/.MainActivity --ez autostart true 01:53:02: start formal level2, already initialized samsung-sm-g9900-apk ipin1xs4hlxccpz7xvj72sg2sfyhearpdqqtdyvuiv5wo6qiw2s6bazaq (identity preserved), node start outbox pending=0, outbox 2 report entries 2 pending, registered, 01:53:05 no type14 ack legacy REPORT fallback, reported x2, flushed 2 entries pending 0, ok alive 01:53:05; outbox dir created empty
+freeze: no further alive at +30/+60/+90s (checked 01:55:03, last alive still 01:53:05), app pid20514 native20564 alive as processes, mWakefulness=Dozing. Same Freecess freeze pattern as v0.2.1 (logcat proof was previous round; this round logcat not captured before wifi drop). Manual never-sleeping list still the known missing step, UNVERIFIED.
+
+[breakpoint: both devices off hotspot, tablet resend UNVERIFIED]
+samsung adb device at 01:55:03, offline + ping timeout by ~01:55:56; tablet still offline
+PC hotspot: TetheringOperationalState=On SSID=TUCAIYAO ClientCount=0 (02:02 and 02:04 checks), hotspot adapter 192.168.137.1 up; adb mdns services empty; ping .75/.61 timeout 01:54-02:06
+HQ search from PC (E:\yaoyao-work\projects\IPIN\tool\ipin.exe, temp identity searchprobe-pc in E:\yaoyao-work\ipin-search-home): wifioff20261226t0153k7 hits=0 nodes=13 entries=41 at 01:57:53, 02:00:06, 02:02:36, 02:04:41, 02:06:46; tabletfix hits=1 entries=41
+entries 39->41 and nodes 12->13 in window containing Samsung 01:53 report + searchprobe identity; exact attribution UNVERIFIED. Marker increment NOT seen: tablet has not flushed to HQ as of 02:06.
+interpretation: wifi disable worked; restore commands were scheduled (main ~+80s, watchdog +130s, trap) but tablet did not rejoin TUCAIYAO while screen-off/dozing (or wifi still off) - cannot distinguish until device reachable. Samsung independently dropped off hotspot in same window, consistent with dozing clients not rejoining.
+UNVERIFIED this round: offline outbox queue contents, wifi-test.log, outbox clear after reconnect, HQ marker hits=1, restart-node dedup (entries unchanged). Do NOT claim resend passed.
+recovery: wake tablet screen on (user hand) to rejoin hotspot; NodeService 10s retry loop should flush outbox automatically. Then verify: cat /data/local/tmp/wifi-test.log (offline snapshots), outbox empty, HQ search wifioff20261226t0153k7 hits=1, kill native restart node, entries unchanged. Wake samsung similarly for any further check; never-sleeping manual add while awake.
+status PARTIAL: samsung v0.2.3 installed identity preserved reported once then frozen; tablet wifi-off executed but resend not yet proven, device unreachable breakpoint. Meizu untouched, nothing published.
+
+[wake/reconnect attempt 02:09-02:21 CST, PARTIAL, breakpoint unchanged]
+marker wifioff20261226t0153k7, outbox /data/data/org.ipin.node/files/ipin-home/outbox/, baseline HQ hits=0 entries=41 (02:06)
+02:09-02:11 PC via SSH: adb devices empty, adb mdns services empty; hotspot adapter 192.168.137.1 up, TetheringOperationalState=On SSID=TUCAIYAO ClientCount=0 MaxClientCount=8; arp stale 192.168.137.75 04-34-f6-b1-36-92 (tablet) + .61 (samsung); ping .75/.61 100% loss; adb connect .75:5555/.61:5555 timeout 10060
+port scan 5555: hotspot 192.168.137.0/24 none open; dorm LAN 192.168.48.0/20 (PC WLAN 192.168.54.56) none open -> tablet not on dorm wifi either (or adbd tcpip not listening)
+poll 02:12:09-02:15:21 every ~24s x9: state=On clients=0 ping75=False all
+hotspot restart as wake trigger 02:15:58 StopTetheringAsync Success state=Off, 02:16:04 StartTetheringAsync Success state=On clients=0 (SSID/config preserved, no clients were connected, Meizu 8h not on this hotspot, untouched)
+poll 02:16:27-02:19:23 x8: clients=0 ping75=False all; adb connect .75:5555 timeout again
+02:19 HQ search from PC existing searchprobe-pc identity (E:\yaoyao-work\ipin-search-home, no new identity): wifioff20261226t0153k7 hits=0 nodes=15 entries=41 (entries unchanged from 02:06 baseline; nodes 13->15 from other registrations, attribution not this test)
+02:19:55 WoWLAN magic packet to tablet MAC via 192.168.137.255:9/7, poll 02:20:19-02:21:07 x3 clients=0 ping=False; adb mdns/devices empty; arp .75/.61 entries expired, only broadcast left
+conclusion: tablet wifi either still off (watchdog/trap restore did not take effect in doze) or wifi on but not associating while screen-off/dozing; cannot distinguish remotely, no remote wake channel left (no adb, no association, not on dorm LAN). Samsung also still off hotspot (not touched this round).
+acceptance numbers this round: outbox before=UNVERIFIED (device unreachable, offline snapshot in wifi-test.log unread) after=UNVERIFIED (not cleared, not observed); HQ hits 0->0 (target 1 NOT met); entries 41->41 (no increment, but dedup-on-restart NOT tested because no flush happened)
+status PARTIAL (not PASS, not published): resend still UNVERIFIED. Recovery unchanged: physically wake tablet screen on to rejoin TUCAIYAO (or toggle its wifi), NodeService retry should flush outbox automatically; then verify wifi-test.log offline snapshots, outbox empty, HQ hits=1, kill native restart node entries unchanged. If tablet wakes on its own maintenance window it may flush later without intervention; re-search marker before manual steps.

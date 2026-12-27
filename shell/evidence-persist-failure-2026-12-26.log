@@ -1,0 +1,10 @@
+IPIN store persist silent-failure fix 2026-12-26 PARTIAL
+- store_save() now returns int; LAST_SAVE/SAVE_DIRTY only cleared on success, failed save stays dirty and heartbeat retries
+- REGISTER/REPORT/DELETE/CAP_DECLARE/SYNC reply err store_persist_failed code=STORE_PERSIST_FAILED, never ok, on persist failure
+- REPORT seen eids recorded only after store persist succeeds; dedup-only retry re-attempts persist while SAVE_DIRTY (no ok from memory-only state)
+- fsync optimization: fdatasync (fsync on macOS) + parent-dir fsync after rename for rename durability; heartbeat-only saves batched per HEARTBEAT_SAVE_SEC (30s), mutations synchronous one save per frame (batch within frame)
+- isolated test (store.txt.tmp blocked by directory): normal ok; blocked REGISTER/REPORT/CAP_DECLARE all err STORE_PERSIST_FAILED, node outbox kept 3/3 rc=1 (not flushed)
+- regression test_overflow_fs 61/61
+- production: musl static 249024B sha256 477364ae0e82775a4263789ea925f85dec8d43e2f2d360d2fa0d1cfe42dd4cbf deployed /opt/ipin/ipin, backup /opt/ipin/backup-20261226-173846-pre-persist, rollback not triggered
+- prod verify: store.enc loaded nodes=19 entries=60, ipin-hq/gateway/collect/nginx active, health443=200 devices_notoken=401 yeshu=200, meizu/tablet re-register+heartbeat after restart, store.enc rewritten 17:39
+- unverified: Windows/mac/Android new builds real-device, power-loss durability, ordinary-person validation

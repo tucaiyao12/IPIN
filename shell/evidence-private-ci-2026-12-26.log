@@ -1,0 +1,22 @@
+2026-12-26 IPIN private CI attempt PARTIAL
+- Owner authorized using GitHub quota; code private only.
+- Connector account tucaiyao12 connected. create_repository ipin-private-ci private=true
+  -> 403 Resource not accessible by integration (GitHub App lacks repo-creation permission).
+- No repo created, no code pushed anywhere, public IPIN untouched.
+- Staging prepared: ~/workspace/device-server/private-ci-staging (35 files, 428K)
+  core/*.c|h (tests excluded), shell/linux/ipin.c, shell/mini, mini_harness,
+  .github/workflows/macos-ios.yml (workflow_dispatch + push main, timeout-minutes 15,
+  macos-14, macOS build+smoke, iOS simulator harness, artifact 7d)
+- Local verify: workflow compile lists build on Linux, harness result=42.
+- Manifest: ~/workspace/device-server/private-ci-paths.bin (NUL-delimited)
+- Next: owner creates private repo ipin-private-ci (empty, no README) and selects it
+  in Muse GitHub App installation; then push-files triggers workflow on push.
+  Connector has no Actions dispatch/status tool; run result checked in Actions tab.
+
+2026-12-26 private CI push PARTIAL (workflow blocked)
+- Repo tucaiyao12/ipin-private-ci confirmed private, initially empty (409), then empty README Initial commit d17923a.
+- push_files 35 files incl workflow -> 403 create tree Resource not accessible by integration.
+- Diagnosis: README alone OK 34d5779; 34 non-workflow files OK 42443f1274c8daf05a16730ee21b89a395e4284c.
+- Workflow alone push_files 403; create_or_update_file .github/workflows/macos-ios.yml 403.
+  => Muse GitHub App lacks workflows write permission. Actions NOT triggered, no quota spent.
+- Next: browser/owner adds .github/workflows/macos-ios.yml from private-ci-staging (push trigger, timeout-minutes 15, macos-14), then check Actions run.

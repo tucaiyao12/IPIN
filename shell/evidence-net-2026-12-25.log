@@ -1,0 +1,70 @@
+IPIN net evidence 2026-12-25 evening (PARTIAL, not PASS)
+Protocol additions (core/ipin_proto.h, v1 frame unchanged): RELAY=7 PUNCH_REG=8 PUNCH_QUERY=9
+PUNCH_HELLO=10 SYNC=11 DISCOVER=12 (6=ENCRYPTED by parallel group).
+Commands: discover | node/search/send/listen auto | listen <hq> [sec] |
+send <hq> <target> <text> | punch <hq:port> <peer-name> [sec] | hq [port] [--backup ip:port] [--standby]
+Ports: HQ TCP p, discovery UDP 4712 and p+1, punch rendezvous UDP p+2.
+Devices: PC Windows 192.168.137.1 (hotspot host), Samsung SM-G9900 192.168.137.61:5555 adb,
+Aliyun HQ hq.example.com:8093. Old PC HQ 4711 + Samsung old node untouched.
+Blocker found+fixed: Windows Firewall blocked new exe inbound (Samsung TCP/UDP to 4713 timeout,
+PC local ok). Added program rule 'IPIN net test' allow ipin-net2.exe inbound. Rule left in place.
+
+== 1 LAN discovery: DONE on PC+Samsung ==
+PC: candidate 192.168.137.1:4713 hq-pc primary verified=1; candidate 4715 standby;
+    discovered primary; node auto ok registered/reported/alive; search auto pc-alpha hits=1.
+Samsung: discover candidate 4715 standby + 4713 primary verified=1 (signed HQ reply);
+    discovered 192.168.137.1:4713 (primary); node auto ok registered/reported/alive. No IP typed.
+    (Before firewall rule: no HQ found; broadcast = limited + multicast 239.255.71.71 +
+     per-interface directed broadcast on Linux/Android.)
+Standby-only discovery waits full 4s window before accepting standby (slow, known).
+VM sandbox blocks UDP sendto (EPERM); Aliyun VPC broadcast no reply (expected). Not counted.
+
+== 2 UDP hole punching: LAN direct DONE; public NAT BLOCKED at server UDP port ==
+LAN PC<->Samsung via PC HQ rendezvous (same hotspot = LAN, stated as such):
+  PC observed=192.168.137.1:50031 peer samsung-net 192.168.137.61:55881
+  DIRECT ack from samsung-net verified=1
+  Samsung observed=192.168.137.61:55881 peer tutu-pc-net 192.168.137.1:61049
+  DIRECT hello from tutu-pc-net at 192.168.137.1:50031 verified=1; DIRECT established (no HQ in path)
+Aliyun loopback two nodes via rendezvous 8095: DIRECT both sides (logic proof, not NAT).
+Public attempt PC+Samsung via Aliyun rendezvous hq.example.com:8095:
+  punch FAILED have_peer=0, no observed reply; Aliyun hq.log has NO punch reg from public IPs
+  (only 127.0.0.1 ali-a/ali-b). TCP 8092/8093 reachable, UDP 8095 not: Aliyun security group
+  UDP inbound not open = card point, NAT itself not yet tested.
+STUN from PC (same socket, 2 google servers): same mapped addr both (cone-like mapping);
+  public IP changed between runs 112.20.103.21 -> 223.106.35.61 (CGNAT/dual egress), punch will be hard.
+Next: open Aliyun security group UDP 8094-8095 (console, needs owner), retry public punch;
+  relay fallback covers failure meanwhile.
+
+== 3 Relay fallback: DONE cross-device, signature verified ==
+Live: PC send -> hq: ok relayed to samsung-net; Samsung listen:
+  RELAY from=ipin1y6fnwuf3ezlgvz7oxotnh37uktdxgzsda5can2ylgvwq4ehjcc7q (tutu-pc-net)
+  verified=1 payload=samsung-net / relay-live-pc-to-samsung
+  HQ forwards raw signed frame; receiver verifies sender signature directly (HQ cannot forge).
+Queued: earlier PC send while Samsung offline delivered on Samsung register
+  (relay-pc-to-samsung-4713 received in node auto run).
+Local VM + Aliyun HQ 8093 relay also verified=1. Queue is HQ-memory only (lost on HQ restart).
+
+== 4 Takeover: DONE PC primary -> standby, Samsung rediscovery ==
+Primary 4713 --backup 127.0.0.1:4715; standby 4715 --standby.
+Sync after register/report: standby log sync received nodes=2 entries=4 (full snapshot frame).
+Before kill: search primary samsung-beta hits=1 nodes=2 entries=4.
+Kill primary pid30164. Samsung discover -> only standby candidate,
+  discovered 192.168.137.1:4715 (standby, no primary replied);
+  search auto samsung-beta hits=1 nodes=2 entries=4 (identical); node auto ok registered/reported/alive.
+Local VM same flow: kill primary, standby search hits=1 nodes=2 entries=4.
+Limits: snapshot cap 60000 bytes (skip+log above); standby does not whitelist primary identity
+(frame signature verified only); no automatic primary re-election/merge if primary returns.
+
+== Binaries (final rebuild after punch-log dedupe) ==
+windows ipin.exe 138240 md5 171a4c901bd550093e344654a8629072
+android ipin-android-s 135152 md5 f4027364f3c991a6085cecde9adb5cff
+aliyun static 162192 md5 08bc0e983b48a8ad4be14bfc033fc144 (deployed /opt/ipin/ipin, systemd active,
+  old binary /opt/ipin/ipin.bak-20261225, store preserved)
+Tested-on-device builds were one log-dedupe commit earlier (win a3119898..., android 318b6096...);
+final builds same protocol/logic, md5-verified on transfer, not re-run full matrix. PARTIAL.
+Transfer: scp/stdin to PC failed, chunked base64 too slow; temporary HTTP on Aliyun 8092
+random-token dir used, removed after sync. PC ssh (Tailscale proxy) intermittent throughout.
+
+UNVERIFIED: public NAT punch (blocked UDP 8095 security group), discovery on other brands/networks,
+relay queue persistence, snapshot >60000B, primary-return merge, Space node update
+(subagent has no artifact.invoke_action; exact node updates in report to parent).

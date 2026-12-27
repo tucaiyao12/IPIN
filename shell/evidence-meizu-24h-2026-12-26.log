@@ -1,0 +1,42 @@
+IPIN Meizu 20 24h survival segment confirmation
+Checked: 2026-12-26 11:23:50-11:24:51 Asia/Shanghai (device clock CST)
+Method: ADB read-only (ps / dumpsys battery / dumpsys package / run-as cat files/ipin.log). No UI tap, main screen untouched. Process NOT restarted, APK NOT upgraded by this check.
+Status: PARTIAL (segment only ~21 min old at check time; 24h not yet run)
+
+CONCLUSION
+- Current 24h segment start (node log): 2026-12-26 11:03:46 CST
+- 24h expiry if same process runs continuously with no heartbeat gap: 2026-12-27 11:03:46 CST
+- The 11:03 restart is real, so the timer IS reset to 11:03:46. The previous report's start/expiry (11:03:46 -> next day 11:03:46) is correct; any earlier start (e.g. 01:09 8h segment, 10:35 / 10:59 restarts) does NOT carry over.
+
+EVIDENCE - restart chain in files/ipin.log (org.ipin.node)
+2026-12-26 10:35:23 start mode=formal level=2 name=meizu-meizu-20-apk
+2026-12-26 10:36:33 ipin: hq connection lost (recv), exiting for restart -> 10:36:43 node start
+2026-12-26 10:45:44 ipin: hq connection lost (send), exiting for restart -> 10:45:54 node start
+2026-12-26 10:58:56 ipin: hq connection lost (recv), exiting for restart -> 10:59:06 node start
+2026-12-26 11:02:06 ipin: hq: ok alive st2 [st2:bat=93,chg=0,wifi=0,bt=1]   <- last heartbeat before gap
+  (gap 100s; dumpsys package org.ipin.node lastUpdateTime=2026-12-26 11:02:24, versionName=0.2.6 versionCode=8 -> APK update killed old process)
+2026-12-26 11:03:46 start mode=formal level=2 name=meizu-meizu-20-apk
+2026-12-26 11:03:46 node start -> hq.example.com:8093 outbox pending=0
+2026-12-26 11:03:46 ipin: hq: ok registered
+2026-12-26 11:03:46 ipin: hq: ok alive st2 [st2:bat=92,chg=0,wifi=0,bt=1]
+
+EVIDENCE - live process at check time
+2026-12-26 11:24:51 CST
+PID 13966 PPID 1322 STIME 11:03:45 ETIME 21:05 org.ipin.node
+PID 14002 PPID 13966 STIME 11:03:45 ETIME 21:05 libipin.so
+(ps STIME 11:03:45 vs log node start 11:03:46 = process spawn vs first log line, 1s apart; segment counted from log line 11:03:46)
+dumpsys activity: org.ipin.node fg-service (NodeService), isFrozen=0
+
+EVIDENCE - heartbeat in current segment
+- alive lines 11:03:46-11:23:48: 41, then 11:24:18 and 11:24:48 confirmed live (43 total by 11:24:48)
+- interval: min 30s, max 31s, avg 30.05s (38x30s + 2x31s in first 41); gaps >35s: none
+- latest at final check: 2026-12-26 11:24:48 ipin: hq: ok alive st2 [st2:bat=90,chg=0,wifi=0,bt=1] (3s before 11:24:51 check)
+
+EVIDENCE - battery
+- segment start heartbeat: bat=92, chg=0
+- 11:24:51 dumpsys battery: level=90, status=3 (discharging), AC powered=false, USB powered=false, voltage=4214mV, temperature=200 (20.0C)
+- drain in segment so far: 92 -> 90 in ~21 min (includes other phone use; not IPIN-only drain)
+
+NOTE
+- org.ipin.probe (PID 22137, started 11:21:33, lastUpdateTime 11:21:33) is a separate package; it did not restart org.ipin.node.
+- Validity condition for 2026-12-27 11:03:46 expiry: PID 13966/14002 unchanged and heartbeat gaps stay ~30s with no node start / connection lost lines in between. Any restart resets the 24h timer again.

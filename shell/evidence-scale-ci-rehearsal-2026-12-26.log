@@ -1,0 +1,52 @@
+== IPIN real-scale experiment B 2026-12-26 08:30:49 UTC tmp=/tmp/ipin-real-scale-5s73p9j6
+topology: 1 mid shard HQ process(es) x 256 real signed identities x 16 entries = 256 nodes / 4096 entries; per-shard caps 256 nodes / 4096 entries; shard_ids=[0]
+host: cpu=4 memavail=117MiB self_RSS=19MiB workers=32
+path note: cross-shard query = client fan-out to each shard HQ + client-side aggregate; NO high-layer HQ in this topology
+rate note: IPIN_RATE_* env raised on isolated HQs only (default global register cap would throttle the burst)
+build HQ from /home/hatch/workspace/device-server/private-ci-staging: 285472B in 9.5s sha256=5ce0a4f4dcf74e50 sources=18 missing_candidates=['core/ipin_classify.c']
+shard 0: join.state pre-approved 264 ids (identity gen 0.2s, excluded)
+shard 0: HQ pid=54304 port=49899 start 11ms RSS=5MiB: ipin hq ipin1yianufa3u7j2j7rwe25ox5c27j5xkmyzoxxevq4m2wtf3c3zhn3q role=mid listening 49899 nodes=0 entries=0 backup=-
+all 1 HQ resident: total HQ RSS=5MiB memavail=325MiB
+shard 0: client prep 256 identities + 512 signed frames in 0.5s (excluded from throughput) self_RSS=20MiB
+S0 REGISTER x256 (32 workers, 1 conn/req): n=256 mean=24.52ms p50=13.19 p95=71.31 max=103.78
+S0 REGISTER x256 (32 workers, 1 conn/req): wall=0.27s throughput=941.6 req/s errors=0 []
+S0 register ok=256/256 kinds_sample=[('ok registered nodes=1/256 entries=0/4096', 1), ('ok registered nodes=3/256 entries=0/4096', 1)]
+CHECK ok: shard0 register 256/256 
+S0 REPORT x256 frames x16 entries: n=256 mean=80.08ms p50=70.52 p95=206.23 max=388.96
+S0 REPORT x256 frames x16 entries: wall=0.79s throughput=323.0 req/s errors=0 []
+S0 report ok_frames=256/256 entries_added=4096 entries_throughput=5169 entries/s
+CHECK ok: shard0 report 4096 entries 
+S0 on-disk store.txt=766601B nodes=256 entries=4096 HQ_RSS=9MiB self_RSS=22MiB memavail=336MiB
+CHECK ok: shard0 store.txt 256 nodes/4096 entries 
+TOTAL register: 256 nodes in 0.27s aggregate=942 nodes/s (shards loaded sequentially, HQs resident)
+TOTAL report: 4096 entries in 0.79s aggregate=5169 entries/s
+XQ shard0 rare uniquetokS0N7E3: 110.3ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+CHECK ok: shard0 rare query exact hit 
+XQ shard0 common shardtok0: 1.8ms hits=50 nodes=256 entries=4096 role=mid index=mid join=approved (hits capped at 50 by HQ)
+XQ concurrent QUERY 1 shards x10 threads x5 common: n=50 mean=21.82ms p50=11.45 p95=70.24 max=79.88
+XQ concurrent throughput=252 req/s errors=0 []
+S0 REGISTER overflow x8: n=8 mean=12.83ms p50=1.78 p95=47.51 max=47.51
+S0 REGISTER overflow x8: wall=0.05s throughput=152.1 req/s errors=0 []
+S0 register overflow STORE_FULL=8/8 sample=err store_full nodes=256/256 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard0 register overflow STORE_FULL 
+S0 REPORT overflow 8x4 entries: n=8 mean=2.23ms p50=2.21 p95=3.40 max=3.40
+S0 REPORT overflow 8x4 entries: wall=0.01s throughput=1065.3 req/s errors=0 []
+S0 report overflow STORE_FULL=8/8 rejected_entries=32/32 sample=err store_full eid=c54c9e2220656e826175085d2c509749 +0 dedup=0 rejected=4 total=4096 entries=4096/4096 code=STORE_FULL
+CHECK ok: shard0 report overflow STORE_FULL 
+S0 after overflow store nodes=256 entries=4096
+CHECK ok: shard0 overflow did not grow store 
+KILL pre-kill shard0 store nodes=256 entries=4096
+KILL shard0 HQ pid=54304 SIGKILL
+KILL shard0 query fails as expected: ConnectionRefusedError: [Errno 111] Connection refused
+CHECK ok: killed shard unreachable 
+RESTART shard0 HQ pid=54997 to listening 87ms RSS=5MiB: ipin hq ipin1yianufa3u7j2j7rwe25ox5c27j5xkmyzoxxevq4m2wtf3c3zhn3q role=mid listening 49899 nodes=256 entries=4096 backup=-
+RESTART shard0 first rare query 109.8ms hits=1 nodes=256 entries=4096 role=mid index=mid join=approved token_in_reply=True
+RESTART shard0 store.txt=766601B nodes=256 entries=4096
+CHECK ok: restart recovery counts + query 
+RESTART shard0 re-register existing node0 3.5ms: ok registered nodes=256/256 entries=4096/4096
+CHECK ok: re-register existing after restart 
+cleanup: all HQ stopped memavail=335MiB tmp=/tmp/ipin-real-scale-5s73p9j6
+cleanup: tmp removed
+== real-scale done checks 10/10 ALL PASS (this experiment only)
+
+CI status 2026-12-26: staging synced to current source, local rehearsal 10/10; code pushed to PRIVATE ipin-private-ci a14e7f08, stale classify removed fd7f0a50; workflow file write via GitHub App 403 (no workflows permission), Actions matrix NOT yet run. Workflow ready at private-ci-staging/.github/workflows/scale-matrix.yml for web-UI creation.

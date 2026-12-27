@@ -1,0 +1,9 @@
+Meizu 20 IPIN 8h survival result (checked 2026-12-26 ~10:13 CST via phone_adb run-as org.ipin.node files/ipin.log)
+Window: 2026-12-26 01:09:24 to 09:09:24 CST
+Alive heartbeats in window: 958 (first 01:09:24, last in window 09:09:04; expected ~960 at 30s)
+Max gap: 41s, min 30s, gaps>45s: 0
+Interruptions: HQ connection lost twice 02:13:00 and 02:16:40, node auto-restart in 10s, re-registered/reported dedup=2 total=41, heartbeat resumed 02:13:10 / 02:16:51. No long break.
+Still alive after window: last log 10:13:11 alive; pid org.ipin.node present at check.
+Battery: 27% not charging at ~01:34 report; 20% charging later report; 37% charging 02:07 screenshot; 100% not charging at ~10:13 check (charged overnight, unplugged by check). Exact charge curve not logged.
+Samsung/tablet: computer SSH timed out (~2min no output), could not check hotspot/adb reconnect, never-sleep / outbox resend not done this round.
+Status: PARTIAL (8h Meizu survival evidenced; Samsung/tablet pending)

@@ -1,0 +1,52 @@
+IPIN defect-fix rebuild + regression 2026-12-26 (PARTIAL, local only)
+No production deploy, no Meizu touched, pyz NOT synced to E drive.
+Times UTC. Sources: linux/ipin.c 07:14:11 (STORE_FULL/fs.state/store.enc).
+Correction to task premise: windows/ipin_win.c 07:04 had store.enc only
+(STORE_FULL=0, fs.state=0). windows/build.sh gen_win.py regenerated it
+from linux/ipin.c 07:14 -> STORE_FULL=3, fs.state refs=14, then zig build.
+Windows leftover /dev/urandom: shell_random #else branch (dead on _WIN32)
+plus switch/join random-id sites (pre-existing, fallback/fail on Windows).
+
+== binaries (zig 0.14.1, musl static / windows-gnu) ==
+linux/ipin-hq-static   236272 sha256 7185cd6f3007c96fe05716a031d7d8e7caba92f81644a585cad5e0f817fec1dc
+linux/ipin-azure-static 228792 sha256 62f766eb20558c3e4c13715b21f2e828c0666fcc96709127648825b4c2c02946 (=android build)
+android/ipin-android   228792 sha256 62f766eb20558c3e4c13715b21f2e828c0666fcc96709127648825b4c2c02946
+android/ipin-android-s 228792 sha256 62f766eb20558c3e4c13715b21f2e828c0666fcc96709127648825b4c2c02946
+windows/ipin.exe       226816 sha256 32f63cd2f7fb3d6697bf0a0fc5ab7af61233911e584a8733b9a61ff6e2b2045f
+Also rebuilt for pyz payload: linux/ipin, ipin-opt, ipin-static-opt,
+android/ipin-android-opt, macos/*-opt, windows/ipin-opt.exe, mini
+(build-verify), wasm/ipin.wasm 62465 sha256 4be055ba2ff9e3d555a91ea4fce680a3f83dfaf39b8b3707ac800f09f3115421
+strings STORE_FULL/fs.state/store.enc present in hq/azure/android/win/opt.
+HQ static smoke (temp home): init/id rc0.
+
+== APK ==
+apk/AndroidManifest.xml versionCode 10->11, versionName 0.2.8->0.2.9
+apk/ipin.apk 180737 sha256 ade2df8a88ab498ad2fe2457be08263ce4fd6effd92fcf931d2428302cdce1ec
+lib/arm64-v8a/libipin.so 228792 sha256 62f766eb... (=ipin-android-s)
+apksigner verify rc0 v2+v3 true; signer cert SHA-256
+cf21678802c7c8df3b7d6d766d8a22576eafe89549413761b16bab10ffbffd43
+identical to pre-build v0.2.8 apk. aapt2 badging vc11 vn0.2.9.
+Not installed on any device.
+
+== regression (loopback/temp homes only) ==
+test_overflow_fs.py 60/60 rc0 (PARTIAL note in test)
+test_join_approval.py 31/31 rc0
+test_store_enc_replay.py 34/34 rc0 (first attempt failed: /tmp 99% full
+  "No space left"; reran with workspace TMPDIR, rc0)
+core test_cap 54/54, test_attack 58/58, test_join 63/63, test_fs 46/46 rc0
+gateway/test_gateway.py 50/50, test_gateway2.py 15/15,
+  test_gateway_index_enc.py 41/41, test_collect.py 21 ok 0 fail,
+  test_public.py 26/26, test_capability.py FAILURES none; all rc0
+midlayer/test_midlayer.py 35/35, test_midlayer_enc.py 36/36,
+  test_midlayer_frame.py checks=30 failed=0; all rc0
+
+== tool pyz (build_tool.py, not synced to E) ==
+tool/ipin-tool.pyz     1462790 sha256 02547ca0115f710ed4576d4c685d5c6c7c1b4497803a000686f8945dcc38c43b
+tool/ipin-tool-opt.pyz 1434741 sha256 a364d36ddaadeb7018c07fba2364fd113f295d6ea295112f8a0517405a32a40b
+payload android-apk == disk apk sha; windows/linux/android/macos payload
+contains STORE_FULL+fs.state; __main__/gateway contain store.enc support;
+midlayer/gateway/collect payload = current sources. pyz --help rc0.
+
+PARTIAL/unverified: Windows/macOS/Android runtime (cross-built only),
+APK on-device, production HQ/Azure/Windows upgrade, ordinary-user install.
+No PASS claim for the whole.

@@ -1,0 +1,60 @@
+IPIN mid-layer label protocol frames (PARTIAL, not published, not pushed)
+date: 2026-12-26 02:14-02:20 CST
+types appended per core/FREEZE.md (only-add, old types untouched): 16 LABEL_REPORT, 17 LABEL_ACK, 18 LABEL_QUERY, 19 LABEL_RESULT, 20 FETCH_REQUEST, 21 FETCH_RESULT, 22 LABEL_REMOVE
+reserved in core/ipin_proto.h; FREEZE.md table not edited (types 7-15 precedent, owner sign-off pending)
+implementation: shell/midlayer/ipin_midlayer.py MidServer/MidClient/make_label_packet + CLI serve/node/query-frame/fetch-frame; signing reuses shell/gateway Identity
+rules: node_id = verified sender; packet with title/text/body rejected; eid owned by another node cannot relabel/remove; effective level mapped server-side from sender id (--levels default 2, --owners), payload claim only caps
+
+== local frame test: python3 shell/midlayer/test_midlayer_frame.py ==
+mid listening 127.0.0.1:43385 id=ipin1rkeohxlubhyzl7ks3mwtzos5olfgocn7dwkbeg7toseadnapn5oa
+ok   packet has no title/body fields 
+ok   label report added {'ok': True, 'eid': '6fc0b2938e4ebaa5', 'added': True, 'catalog_entries': 1}
+ok   label report resend unchanged {'ok': True, 'eid': '6fc0b2938e4ebaa5', 'unchanged': True, 'catalog_entries': 1}
+ok   level3 label added {'ok': True, 'eid': 'ec77f4498812ac7d', 'added': True, 'catalog_entries': 2}
+ok   catalog DB has no body marker 
+ok   catalog DB has no title 
+ok   packet with body rejected {'ok': False, 'error': 'label packet must not carry text (labels only)'}
+ok   eid collision by other node rejected {'ok': False, 'error': 'eid owned by another node; label refused'}
+ok   remove by other node rejected {'ok': False, 'error': 'eid owned by another node; remove refused'}
+ok   level1 query denied {'ok': False, 'error': 'level 1 (presence) may not query the catalog', 'denied': True, 'hits': []}
+ok   level2 query hit {'query': 'english exam study', 'level': 2, 'owner': False, 'hits': [{'eid': '6fc0b2938e4ebaa5', 'node_id': 'ipin1qe4xodvipulv6vvdkrtmgtd6ztfy3curwtxdpis56yhvxd6jwoka', 'node_name': 'frame-node', 'owner': 'owner-a', 'category': 'study', 'min_level': 2, 'keywords': ['english', 'exam', 'notes', 'plan'
+ok   query hits carry labels only 
+ok   level2 cannot see level3 entry {'query': 'health doctor sleep', 'level': 2, 'owner': False, 'hits': [], 'count': 0, 'vector_backend': 'tfidf-sparse', 'fts5': True, 'latency_ms': 0.974, 'ok': True}
+ok   payload level claim cannot raise mapped level 
+ok   level3 sees level3 entry {'query': 'health doctor sleep', 'level': 3, 'owner': False, 'hits': [{'eid': 'ec77f4498812ac7d', 'node_id': 'ipin1qe4xodvipulv6vvdkrtmgtd6ztfy3curwtxdpis56yhvxd6jwoka', 'node_name': 'frame-node', 'ow
+ok   owner sees level3 entry 
+ok   level1 fetch denied {'ok': False, 'eid': '6fc0b2938e4ebaa5', 'error': 'level 1 (presence) may not fetch originals', 'denied': True}
+ok   level2 fetch original live from node {'ok': True, 'eid': '6fc0b2938e4ebaa5', 'node_id': 'ipin1qe4xodvipulv6vvdkrtmgtd6ztfy3curwtxdpis56yhvxd6jwoka', 'node_name': 'frame-node', 'title': 'exam-notes.txt', 'text': 'english exam study notes bodymarkerframe2026 vocabulary review plan', 'category': 'study', 'stale': False, 'source': 'live-no
+ok   level2 fetch level3 denied 
+ok   level3 fetch level3 original 
+ok   fetch unknown eid error 
+ok   fetch after node edit marked stale 
+ok   relabel changed {'ok': True, 'eid': '6fc0b2938e4ebaa5', 'changed': True, 'catalog_entries': 2}
+ok   fetch fresh after relabel 
+ok   unknown/old type ignored, next frame answered 
+ok   forged frame rejected (connection dropped) 
+ok   fetch with node offline errors honestly {'ok': False, 'eid': '6fc0b2938e4ebaa5', 'error': 'node offline; original stays on node', 'denied': False}
+ok   catalog query still works node offline 
+ok   owner node removes label {'ok': True, 'eid': 'ec77f4498812ac7d', 'removed': True}
+ok   removed label no longer queryable 
+checks=30 failed=0 []
+frame_test_exit=0
+
+== regression: existing midlayer test ==
+test_midlayer.py RESULT 35/35 ok (scale query p50=2.15ms p95=2.83ms hit@1 60/60), rerun 2026-12-26
+
+== CLI end-to-end (local) ==
+serve 127.0.0.1:18096 -> node share/cli.txt ack added eid=dc6502789a6479d7 -> query-frame hit category=study score=0.781977 latency_ms=1.558 -> fetch-frame ok source=live-node stale=false latency_ms=10.879 text matches; catalog db 81920B body marker absent
+
+== real HQ test (on Aliyun server, mid + node + real HQ 127.0.0.1:8093) ==
+entries_before=41
+hq type14: ok reported eid=cea694ec783ab0f21155dc4fbdcbc459 +1 dedup=0 total=42
+hq query realhqmarker20261226: hits=1 [midframe-node] midframe-realhq.txt (score 1)
+label ack added eid=0c4aac9b59c57365; resend unchanged; catalog db 81920B body_marker_in_db=False title_in_db=False
+level1 query denied; level2 query hit (0c4aac9b59c57365, study, 0.801332)
+level2 fetch ok source=live-node stale=false latency_ms=7.965, fetch text == HQ text True
+cleanup: label remove removed=True; HQ delete removed=1 total=41; HQ query hits=0; entries_after=41 marker_gone; gateway health ok entries=41 (nodes=15, probe node records remain)
+
+bug found+fixed during test: MidClient.close() alone sent no FIN while reader blocked in recv, server kept node registered and fetch timed out; shutdown(SHUT_RDWR) first, offline fetch now errors 'node offline' immediately
+chinese in ipin_midlayer.py: 6 lines, classification keyword data only (annotated), output English
+not verified: C core node sending LABEL_REPORT (python node only), NAT node->mid, resident mid service deployment, label encryption (keyword labels leak topic words), multi-owner catalog replication, ordinary-user validation. PARTIAL.

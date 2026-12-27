@@ -1,0 +1,28 @@
+topology: 2 runners x 8 shards x 64 nodes x 4 entries shards 1000..1015 (loopback)
+host cpus=4 python=3.12.3
+ok   high_side offset 1000+320 = 1000..1319 
+ok   high_side range 0-127 = computer shards 
+relay 127.0.0.1:39775
+ok   high_side preapproved 16 shards 1000..1015, compact proxy ports ports 57651..57666
+runner base=1000 RUNNER READY base_shard=1000 shards=8 nodes_total=512 entries_total=2048 setup_s=40.2
+runner base=1008 RUNNER READY base_shard=1008 shards=8 nodes_total=512 entries_total=2048 setup_s=40.7
+ok   both runners READY, 8 REPORTED + 8 AGENT UP each wall_setup_s=40.8
+ok   CAPNODE printed per shard (16 total) shards=[1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014, 1015]
+runner base=1000 tree_rss_mb=351.2 threads=1081 procs=9 main_rss_mb=65.1 main_threads=553 mid_rss_mb_each=35.8 (8 shards x 64 nodes)
+runner base=1008 tree_rss_mb=350.6 threads=1081 procs=9 main_rss_mb=65.1 main_threads=553 mid_rss_mb_each=35.7 (8 shards x 64 nodes)
+high {"high": "ipin1okmv3debqthcl4wponrv67x6yxdf5m7wmj3sfkqptkc7zjxsryya", "role": "high", "federation": true, "listening": "127.0.0.1:35809", "bloom": true, "approved_shards": 16}
+ok   unique sharduniqabmr hits only shard1005 count=128 queried=1 pruned=['shard1000', 'shard1001', 'shard1002', 'shard1003', 'shard1004', 'shard1006', 'shard1007', 'shard1008', 'shard1009', 'shard1010', 'shard1011', 'shard1012', 'shard1013', 'shard1014', 'shard1015'] failed=[]
+ok   unique sharduniqabmz hits only shard1013 count=128 queried=1 pruned=['shard1000', 'shard1001', 'shard1002', 'shard1003', 'shard1004', 'shard1005', 'shard1006', 'shard1007', 'shard1008', 'shard1009', 'shard1010', 'shard1011', 'shard1012', 'shard1014', 'shard1015'] failed=[]
+ok   common query count = all 16 shards' common entries count=2048 queried=16 failed=[] ms=227
+ok   fetch original via relay (runner A shard1005) title=s1005-n7-note3.txt text=shardtopicmeadoworchard sharduniqabmr harvest shardtopicmeadoworchard sharduniqa
+ok   fetch original via relay (runner B shard1013) title=s1013-n56-note3.txt
+ok   cap status L2 via relay federation light=off
+ok   cap light.sim denied for L2 despite confirm denied level-3 capability needs level-3 caller and owner_confirm=1
+ok   cap light.sim owner without confirm denied denied level-3 capability needs level-3 caller and owner_confirm=1
+ok   cap light.sim owner+confirm ok light=on
+ok   cap status reflects light=on light=on
+ok   stranger zero hits zero fanout {'ok': False, 'denied': True, 'hits': [], 'count': 0, 'error': 'level 1 (presence) may not query the federated catalog', 'role': 'high', 'index': 'mid', 'federa
+ok   stranger cap denied denied level 1 may not call capabilities
+ok   legacy single-shard runner (default K=1) exits 0 rc=0
+relay stats {'paired': 35, 'rejected': 0, 'dial_no_agent': 0}
+RESULT 18/18 ALL PASS

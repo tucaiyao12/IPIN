@@ -1,0 +1,111 @@
+IPIN 定版代码适配证据 2026-12-26 PARTIAL（不发布、不部署生产、生产共享池保持关、未动魅族24h/页书）
+范围：只动 core/ 与 shell/gateway/ shell/linux/ shell/windows/ shell/mesh/。
+生产 HQ 8093 全程未动（隔离测试前后均 LISTEN，pid 不变）；隔离端口本地 18691、服务器 18491/18492，测后清理。
+
+== 定版规则落地 ==
+每能力/每代码单独定级物主定：一级看(code.list=1)/二级读(status,files.list,code.read=2)/
+三级操控(light.sim,code.run,code.write=3，物主确认+白名单)；物主只能升不能降下限。
+共享池默认关，物主密钥逐项放只读免逐次验证；三级能力默认关，物主逐项开
+（参数白名单+限速+时间窗+撤销+记录）；三级数据不共享；执行代码/删改数据/改权限永不共享；
+共享代码只读。基底原生 C 判定 core/ipin_cap.c（ipin_cap_decide/ipin_cap_switch_decide），
+shell 只执行或镜像同一规则并注明。
+日常二级不反复验证；开三级/开共享/改定级须物主确认（桌面 CLI 敲 CONFIRM，
+移动端解锁/生物/种子码/推送批准适配同一 confirm 位，未实测移动端）；开关指令
+物主密钥签名（type29 CAP_SWITCH）+防重放（内存环+记录日志，重启后仍拒）+记录
+（节点 cap-switch.log，网关 public_call_log pool-switch），默认安全关。
+关/撤销只需物主签名（安全方向不卡）。
+运行形态纠正：IPIN 本机原生常驻运行，不是沙盒运行；沙盒仅工具试用
+（ipin try <file.py>）与共享不可信代码安全执行，物主代码三级确认后本机原生运行
+（code.run 结果 native:）。注释/README/网关描述中英同步修正。
+卸载：不能普通卸载。运行中节点/HQ 身份文件被外部删除，守护恢复并日志提示；
+只能工具抹除（ipin wipe / 网关 wipe / mesh wipe，双确认，先墓碑停守护再抹
+身份密钥/私有库/共享池/开关状态/守护状态）。平台层级如实标：进程已停或
+OS 层强制删除无法阻止，不声称能防。
+忘密码：有种子备份 restore 同 ID；无种子无后门，只能抹除重装新 ID。
+
+== 各 shell 核查（真调用 core 或镜像注明） ==
+core/ipin_cap.c：判定本体。test_cap 50/50（定级/越级/参数白名单/池永不/限速窗/
+重放/三级默认关/开关误开伪造重放/降级拒）。
+shell/linux/ipin.c（HQ+节点）：真调用 core。HQ 声明校验拒未知能力与低于下限声明
+（流氓 light.sim=1 拒）；HQ 调用判定用节点声明定级；节点终判 core（含三级开关状态、
+限速门、重放环）；开关帧 HQ 只路由在线目标，节点验物主签名/确认/重放并记录。
+shell/windows/ipin_win.c：gen_win.py 由 linux 生成，真调用 core（同上）；
+code.run 物主原生（popen python），沙盒试用 Windows 未提供（报错明说）。
+shell/gateway/ipin_gateway.py：Python 镜像（CAP_FLOORS+cap_args_ok，注明 mirror，
+HQ/节点 C 复判）；HTTP/MCP/WS 同一 Gateway.call/public_call；池开关确认+switch_id
+防重放+记录；声明低于下限不降级（max(declared,floor)）。
+shell/mesh/ipin_mesh.c：链接 core/ipin_cap.c，data.delete 三级默认关
+（IPIN_CAP_L3_ENABLED=data.delete 物主逐项开），其余数据三级 min_level 判定为
+mesh 自有镜像（grants 文件物主本地配置）；中层标签检索（shell/midlayer，本路只读
+核查未改）：query/fetch 按 min_level 过滤，三级数据二级不可见，与定版一致。
+高层三形态：原生帧 26/27/28/29、HTTP、MCP 均走同一判定（见下实测）。
+
+== 本地实测 ==
+core test_cap: cap policy 50/50 ok
+test_capability（HQ+节点+网关 HTTP/MCP）: FAILURES none。含：三级默认关物主调用拒
+verdict9、误开（确认敲错不发送 rc=2）、伪造开关 verdict10、物主逐项开三项、
+开关重放 verdict8、改定级低于下限 verdict2、status 升3后二级拒/降回2通、
+code.run 物主 native、池无确认拒/确认开/开关重放拒/永不池四项拒/逐项放/
+公开免令牌调用/限速/撤销立即拒、MCP 物主调用、撤销三级立即拒、开关记录含
+verdict10/8。
+本地隔离脚本：种子备份抹除后 restore 同 ID；忘密码无种子抹除后新 ID、
+旧标记数据不可恢复；wipe 双确认敲错两次均中止且种子保留；
+沙盒试用 evil.py 联网 NET-BLOCKED；守护恢复被删身份文件；
+伪造签名帧（翻签名字节）HQ 拒绝无结果；原生 status 调用通。
+网关 wipe：敲错中止文件保留，双确认后 store/public.db/tokens/seed 全删。
+mesh wipe：双确认删 seed+data，重装新 ID（ipin1h234... -> ipin1vorr...）。
+
+== 六套回归 ==
+1 core/test_cap 50/50
+2 shell/gateway/test_capability FAILURES none
+3 shell/gateway/test_gateway RESULT 50/50
+4 shell/gateway/test_public dual database 26/26
+5 shell/mesh/test_mesh FAILURES=0（含 delete 默认关、物主开启后删）
+6 shell/midlayer/test_midlayer RESULT 35/35
+补充：test_gateway2 15/15、test_midlayer_frame checks=30 failed=0。
+
+== 优化前基线（只报数，未优化，避免边改边优化冲突） ==
+体积（改前 -> 改后）：linux ipin 137904 -> 146096 (+8192)；
+windows ipin.exe 178176 -> 189440 (+11264)；mesh ipin-mesh 104968 -> 104968 (+0)；
+linux 静态 musl 194192。core/ipin_cap.c 7574B/213行。
+延迟（本地）：原生 CLI status 调用 median 2.6ms min2.5 max3.2 n=10（含进程启动）。
+内存（本地 RSS）：HQ 5396kB，节点 2092kB。
+基底体积构成（-Oz 目标文件 text）：core 合计 88024B。其中身份/协议：
+ipin_core 1013 + ipin_proto 10245 + ipin_keys 4132 + ed25519 vendored
+(fe9592/ge37207/sc8980/sha512 3032/sign448/verify996/keypair244/
+add_scalar584/key_exchange901/seed195) 约 65k 为密码学；
+数据索引查询：ipin_store 4268 + ipin_index 669 + ipin_classify 2402；
+能力分级判定：ipin_cap 3116(+256 data)；统一接口定义：proto 帧型 1..29 +
+cap 表，无独立接口模块。shell：linux 2528行、gateway 2274行、mesh 730行。
+基底复杂度：core ipin_*.c 共 1625 行（proto603/store213/keys225/cap213/
+classify103/index25/core66），纯计算无 OS 调用；执行适配（socket/文件/
+进程/平台确认）全在 shell，边界符合定版。
+待砍回 shell 清单（超标逻辑，后续优化路统一处理，本路未动）：
+1 ipin_classify 关键词分类表（中英词表+打分，2402B）属产品逻辑，可移 shell/中层，
+  core 只留 index 查询接口。
+2 ipin_cap 参数白名单细节（代码扩展名等执行适配，约 cap 的 1/3）与安全判定
+  同文件；如砍，core 留地板/永不池/开关判定，白名单表移 shell 但须 core 复核接口。
+3 ipin_proto 旧 type6 加密信封（已弃用发送、保留解密兼容）约 150 行，
+  冻结协议要求保留旧解析，不能砍，只能标弃用。
+4 ipin_keys 备份文件文本格式（export/import 约 80 行）属工具适配，可移 shell，
+  core 留证书/会话判定。
+不破冻结协议：帧型只增 29，旧型语义未改；FREEZE.md 1.7 增定版与 29 说明。
+
+== 电脑+服务器隔离真机（2026-12-26 下午，隔离端口 18491/18492，测后全清理） ==
+拓扑：阿里云隔离 HQ 18491 + 网关 18492 + 服务器节点 spec-server；
+电脑 Windows 节点 spec-pc 经 Tailscale 连 HQ；临时 UFW 规则测后删除；
+生产 HQ 8093（pid 3466759）与生产网关全程未动，测后仍 LISTEN。
+逐项 ok：两节点在线列出；两节点 status 二级免反复验证（服务器 HTTP 8.8ms，
+电脑 41ms）；两节点三级默认关拒 verdict9；伪造开关（陌生人身份）拒 verdict10；
+物主逐项 l3-on light.sim/code.run 两节点四项全 applied；开关重放拒 verdict8；
+开启后 light 物主调用通；code.run 两节点原生 native: hi-server-native /
+hi-pc-native；池无确认开拒 403、确认开 200、逐项放电脑 light、
+公开免令牌调用通、池撤销后公开拒 403；l3-off 撤销电脑 light 后再调拒 verdict9。
+服务器基线内存 RSS：隔离 HQ 3412kB、节点 288kB、网关 python 20736kB
+（生产 HQ 3500kB 未动）。清理：电脑任务/目录/进程删净，服务器隔离进程/目录/
+UFW 规则删净，隔离端口关闭。
+
+== 未验证/未通 ==
+移动端生物/解锁确认适配未实测（confirm 位已留）；Windows 沙盒试用未提供；
+沙盒文件系统隔离为 best-effort（断网命名空间+限额+隔离副本，非完整 FS 隔离）；
+生产未部署、生产共享池未开；普通人验证未做。PARTIAL，不写 PASS。

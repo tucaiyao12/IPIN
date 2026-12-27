@@ -1,0 +1,57 @@
+IPIN B封装组 evidence 2026-12-25 (PARTIAL, 未实测写未验证)
+Times CST. HQ=hq.example.com:8093 Samsung SM-G9900 Android16 adb 192.168.137.61:5555
+
+[toolchain] 本机已有: zig 0.14.1, JDK17, Android SDK34/build-tools34 (~/workspace/tools)
+  APK 手工链 javac->d8->aapt2->zipalign->apksigner, 不用Gradle(省内存)
+
+[1 APK] shell/apk/ipin.apk 107009 bytes, apksigner verify OK
+  前台服务specialUse+通知常驻+WakeLock, 原生核心libipin.so exec node,
+  向导三步(通知/电池白名单/自启动引导), 一键启动init+上报+30s心跳, 退出10s重启
+  21:18 adb install Success (三星)
+  21:19:13 init samsung-sm-g9900-apk id ipin1xs4hlxccpz7xvj72sg2sfyhearpdqqtdyvuiv5wo6qiw2s6bazaq
+  21:20:18 node -> HQ: hq: ok registered (锁屏Dozing状态启动)
+  发现: native stdout管道缓冲 -> ipin.c main加setvbuf无缓冲
+  发现: HQ 21:25被重启后旧node僵尸不重连 -> ipin.c心跳失败退出+SIGPIPE忽略, 监督者重启
+  (待: 新APK重装后锁屏1h心跳计数)
+
+[2 macOS] shell/macos/ zig交叉编译, file验格式:
+  ipin-aarch64-macos-s Mach-O 64-bit arm64
+  ipin-x86_64-macos-s  Mach-O 64-bit x86_64
+  无Mac真机, 运行未验证. ipin.c加_DARWIN_C_SOURCE暴露ip_mreq
+
+[3 通用极小核心] shell/mini/ 同一源码适配所有设备, ESP32只是一例
+  裁剪: 身份+协议+上报(register/report/heartbeat), 无store/index/keys,
+  无malloc固定2KB缓冲, 平台4类回调(种子/随机/TCP/sleep-log)
+  example_posix实测连本地HQ: registered/reported/heartbeat ok,
+  search knowledge hits=1 [mini-test]
+  zig多目标: x86_64/aarch64/riscv64/armhf-linux-musl + macos双架构 链接OK;
+  windows/riscv32(ESP32-C3/S3)/arm/thumb-freestanding compile-only OK;
+  classic ESP32 xtensa: zig不支持, 需esp-idf xtensa gcc, 未装未验证
+  example_esp32.c ESP-IDF胶水(NVS种子/esp_fill_random/lwip) 未验证, 无硬件
+
+[4 一键部署] shell/windows/deploy/ipin-deploy.bat + ipin.exe
+  双击: init+share目录+计划任务IPIN-Node登录自启+立即启动连HQ, 断线10s重连
+  安卓一键已在APK内(向导+一键启动按钮)
+  (待: 电脑实测)
+
+[卡点] 21:22起电脑SSH经Tailscale转发连接被重置(proxy closed), 重试中
+[1b APK魅族第二品牌] 21:51 MEIZU20 Android16 install Success(副屏display2启动,不抢主屏)
+  21:52:00 init meizu-meizu-20-apk id ipin16dukj445udrnhbruu6dm3idzytgknc4zir7nyqblqbiimtd2hnba
+  21:52:00 hq ok registered / ok reported / ok alive, 此后每30s alive
+  HQ store确认节点+note条目, 心跳epoch新鲜. 1h计时中(起21:52)
+[卡点续] 电脑SSH 21:22后间歇重置(21:35/21:44/21:57曾通), 三星新APK重装+Windows部署实测+E盘同步待电脑恢复
+[1c 魅族1h心跳] 21:52:01-22:52:47 共60.8分钟 alive=122次 max_gap=40s 无>45s间隔
+  期间Awake为主, 22:53查Dozing(已锁屏)仍alive. FGS+白名单在魅族成立
+[1d 三星锁屏冻结发现] 22:16重启APK(旧包)注册+1次心跳后HQ再无心跳;
+  进程存活/native子进程D状态, 白名单+appops+standby bucket均无效;
+  22:42唤醒重启后心跳恢复, 锁屏约1-2分钟内再次冻结(epoch停22:42:37)
+  结论: 三星OneUI深度冻结FGS应用, 必须手动加"永不休眠"名单(向导第3步),
+  adb白名单不够. 未手动加名单前三星锁屏存活未通过 PARTIAL
+  对比: 晚间adb shell后台进程锁屏20.5分钟未断(shell进程不被冻结)
+[4b Windows部署实测] 22:17 bat运行: init TUCAIYAO-pc
+  id ipin1b5s235uhb2ytzk3dwjaoxycpk7x7wzgtlu5e6khlm3txvojb7zqa,
+  计划任务IPIN-Node创建成功; start/min随ssh会话被杀->改schtasks /Run拉起,
+  22:34 HQ确认注册+上报(device/note)+心跳epoch新鲜. bat已改用schtasks /Run
+[卡点续2] 电脑SSH大stdin(>约2KB)连接被重置, 新APK/bundle传不过去;
+  E盘已有: ipin.apk(旧包21:18)/deploy bat+exe; 新文件同步PARTIAL
+  本机VM 22:19前后重启过, 转发重建后恢复

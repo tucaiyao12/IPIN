@@ -1,0 +1,96 @@
+IPIN upgrade subtask C nodes evidence 2026-12-26 (Asia/Shanghai) PARTIAL, no PASS, not published, no GitHub push
+scope: Windows PC node + MatePad Air (root, hotspot adb) + Samsung SM-G9900 (NO shutdown/reboot) + Meizu 20 (secondary display only, main screen untouched; APK upgrade restarts 24h survival, new start recorded honestly)
+hq: hq.example.com:8093
+
+[pre-check / waiting for A new binaries 10:56 CST]
+shell binaries at start: apk/ipin.apk 135681B mtime 10:33:53 CST sha256 db021ac5... (v0.2.5 vc7);
+ windows/ipin.exe 153600B mtime 2026-12-26 02:03 CST; android/ipin-android 152704B mtime 02:03 CST;
+ linux/ipin 116864B mtime 10:41 CST. core sources changed 10:52-10:53 CST (core audit fixes),
+ so A rebuild was still in flight at task start. Identity backup/status done first, then poll.
+10:57 CST: windows/ipin.exe rebuilt 159744B, linux/ipin rebuilt (same 116864B, new mtime);
+ apk/android not yet updated at that check. Polling continues before any install.
+
+[identity backup + status before upgrade 10:56-10:57 CST]
+windows: host tucaiyao, node pid29768 since 00:59:02, E:\yaoyao-work\projects\IPIN\deploy\ipin.exe
+ 303616B sha256 09c84d93... (old deployed build), cmd "ipin.exe node hq.example.com:8093 share",
+ name TUCAIYAO-pc, seed 32B. Backup: E:\yaoyao-work\projects\IPIN\backup-upgrade-20261226\
+ {windows-ipin-home, windows-ipin-old.exe, windows-share}; seed sha256 orig==backup (e7a0f38c...).
+tablet MatePad Air DBY-W09 via computer hotspot adb 192.168.137.75:5555: pid20432,
+ apk v0.2.3 vc5, name matepad-air id ipin1fmmnxszy27vovtua3r7nii3xczjqak3xnk73bqjl3kyhfewf6afa,
+ alive every 30s (last 10:56:40). Root backup /data/local/tmp/ipin-home-backup-upgrade20261226
+ (name/seed/outbox), seed sha256 orig==backup (a91ce0c0...).
+samsung SM-G9900 via computer hotspot adb 192.168.137.61:5555: pid20514, apk v0.2.3 vc5,
+ name samsung-sm-g9900-apk id ipin1xs4hlxccpz7xvj72sg2sfyhearpdqqtdyvuiv5wo6qiw2s6bazaq,
+ mWakefulness=Dozing, last alive 10:39:49 (Freecess frozen, known issue, process alive).
+ Backup in app data files/ipin-home-backup-upgrade20261226, seed sha256 orig==backup (10231a60...).
+ No shutdown/reboot/clear-data.
+meizu 20 via phone_adb.sh (adb only, main screen untouched): pid29392, apk v0.2.5 vc7
+ lastUpdate 10:34:08, name meizu-meizu-20-apk id ipin16dukj445udrnhbruu6dm3idzytgknc4zir7nyqblqbiimtd2hnba,
+ alive 30s cadence (10:56:25, bat94). 24h survival segment started 10:35:23 CST
+ (evidence-survival-24h-start-2026-12-26.log); this upgrade WILL restart it, new start recorded below.
+ Backup in app data files/ipin-home-backup-upgrade20261226, seed sha256 orig==backup (88836862...).
+
+[new binaries ready signal = shell timestamps/hashes stable]
+A rebuild landed while backing up: windows/ipin.exe 159744B 10:57:17 CST sha256 cfc0ec17...;
+ android/ipin-android(-s) 159120B 10:58:19 sha256 7b69ae03...; apk/ipin.apk v0.2.6 vc8
+ 139777B 10:59:11 sha256 54158ec9...; linux/ipin 116864B 10:57:25. Hashes unchanged on
+ recheck 11:00:48, then installs started. HQ search baseline (windows identity):
+ entries=42 nodes=15, all four unique markers hits=0 before their node reported.
+
+[windows TUCAIYAO-pc upgraded]
+scp new exe+apk to E:\yaoyao-work\projects\IPIN\backup-upgrade-20261226\, hashes match local.
+New exe id with existing IPIN_HOME: TUCAIYAO-pc ipin1b5s235uhb2ytzk3dwjaoxycpk7x7wzgtlu5e6khlm3txvojb7zqa.
+Marker share\upgrade-win.txt "winup20261226c7 ...", old pid29768 stopped 11:01:48,
+ deploy\ipin.exe replaced (sha256 cfc0ec17...), node back as pid21256 from 11:01:58
+ (a duplicate Start-Process instance pid4556 exited on its own; only 21256 remains).
+Log: registered, reported marker eid=2ba0c43a... +1 dedup=0 total 42->43, outbox flushed 0,
+ alive st2 bat=100 chg=1 wifi=1 every 30s through 11:06 check. Identity/seed unchanged.
+
+[tablet MatePad Air upgraded]
+adb -s 192.168.137.75:5555 install -r ipin-v026.apk Success, v0.2.6 vc8, seed sha256 unchanged
+ (a91ce0c0...). Start 11:02:31 already initialized matepad-air ipin1fmmn...f6afa (same id),
+ registered/reported dedup/alive st2 bat=84 wifi=1. Marker upgrade-tab.txt written by root
+ into files/share (chown 10225, chmod 600, restorecon app_data_file c225; run-as cannot
+ create files, SELinux), force-stop+autostart 11:03:26: reported marker eid=b28da2a3...
+ +1 dedup=0 total=46, outbox flushed 0, alive 30s cadence through 11:05:56. Note total had
+ risen 43->45 from parallel nodes before marker; marker increment itself +1 as logged.
+
+[samsung SM-G9900 upgraded, no shutdown/reboot/clear-data]
+adb -s 192.168.137.61:5555 install -r Success while Dozing, v0.2.6 vc8, seed sha256 unchanged
+ (10231a60...), libipin.so on device 159120B (new native). Start 11:03:50 already initialized
+ samsung-sm-g9900-apk ipin1xs4h...bazaq (same id), registered/reported dedup/alive
+ st2 bat=37 wifi=1. run-as cannot create/write share files (SELinux Permission denied), so
+ unique marker reported via on-device new native one-shot with same identity:
+ node --once /data/local/tmp/samshare -> reported eid=57ab1649... +1 dedup=0 total 46->47,
+ flushed 0 (tmp share removed after). Service heartbeat still Freecess-limited: alive
+ 11:03:51 then 11:05:32 (101s gap), mWakefulness=Dozing at end. Lock-screen survival
+ still NOT passing, unchanged by upgrade. PARTIAL.
+
+[meizu 20 upgraded by parallel task, 24h restarted honestly]
+At my check 11:05:41 Meizu was already v0.2.6 vc8 lastUpdate 11:02:24 (parallel task;
+ I did not reinstall, to avoid a second restart). Service pid13966 (was 29392), native 14002,
+ seed sha256 unchanged (88836862...), same id ipin16dukj...dhnba. Log: last alive of prior
+ segment 11:02:06, start 11:03:46 registered/reported dedup/alive st2 bat=92 (gap 100s).
+ Therefore 24h segment that started 10:35:23 is ENDED by APK upgrade; NEW 24h start =
+ 2026-12-26 11:03:46 CST, expiry 2026-12-27 11:03:46 CST, alive 30s cadence through
+ 11:05:46, battery 92% discharging. Marker reported via on-device native one-shot with
+ same identity (does not restart service): eid=bb2b283d... +1 dedup=0 total 47->48,
+ tmp share removed after. My own Meizu actions were adb read-only + tmp marker one-shot;
+ main screen not touched by me (virtual display 13 present).
+
+[true report / true store / true query acceptance 11:06 CST]
+HQ search from windows node (new exe, TUCAIYAO-pc identity), entries=48 nodes=16:
+ winup20261226c7 hits=1 [TUCAIYAO-pc] upgrade-win.txt
+ tabup20261226c7 hits=1 [matepad-air] upgrade-tab.txt
+ samup20261226c7 hits=1 [samsung-sm-g9900-apk] upgrade-sam.txt
+ meizup20261226c7 hits=1 [meizu-meizu-20-apk] upgrade-meizu.txt
+Each marker was hits=0 before, +1 dedup=0 in that node's report log, then hits=1 in HQ
+store search: report+store+query proven per node on new build, identities preserved.
+
+[status PARTIAL]
+All 4 nodes on new build (win exe cfc0ec17..., apk v0.2.6 vc8 54158ec9...) with same
+name/id/seed. Unverified/limits: Samsung lock-screen heartbeat still Freecess-frozen;
+Meizu 24h only restarted 11:03:46, result due 2026-12-27 11:03:46; Samsung/Meizu marker
+via native one-shot not service share scan (run-as SELinux); long survival, boot autostart
+after reboot (Samsung reboot banned), ordinary-user install not tested. Not published,
+no GitHub push.

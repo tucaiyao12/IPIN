@@ -1,0 +1,58 @@
+IPIN samsung+tablet sleep/background evidence 2026-12-26 (Asia/Shanghai) PARTIAL, no PASS, not published
+scope: Samsung SM-G9900 (no shutdown/reboot) + MatePad Air (root) via computer hotspot adb; Meizu 20 8h survival NOT touched
+apk: shell/apk/ipin.apk v0.2.1 versionCode=3 bytes=123393 sha256=00ef815c359cdfaa1eb71da2d0f3e1d0bbba45c3b05eb253f0735f36eb581521
+hq: hq.example.com:8093 (NodeService.HQ)
+note code audit: APK/native node has NO outbox queue (grep outbox in apk src + shell/linux/ipin.c = 0 hits); share/note.txt persists on disk and REPORT is re-sent on every node restart; node socket has no recv/connect timeout in ipin.c connect_to/recv_frame
+
+[discovery 2026-12-26 01:17-01:18 CST via computer adb]
+computer adb devices initially empty; mdns: adb-R5CRC2W3REL _adb._tcp 192.168.137.61:5555, _adb-tls-connect 192.168.137.61:44255; no tablet mdns
+adb connect 192.168.137.61:5555 -> connected, model SM_G9900 product r9qzc
+hotspot ARP 192.168.137.1 iface: .61 6e-26-9d-41-b1-f1 (samsung), .75 04-34-f6-b1-36-92 (tablet, ping ok 20-101ms then 2-3ms)
+tablet adb connect .75:5555 refused 10061; E:\yaoyao-work\tools\adb-reconnect.bat contains .61:5555 and .75:42275; .75:42275 also refused 10061, mdns no tablet (same pattern as 2026-12-25 ~21:22 drop)
+samsung: SM-G9900 samsung android16 sdk36, battery 61% not charging, mWakefulness=Dozing, deviceidle deep IDLE, screen off
+samsung old apk: versionCode=0 versionName=null lastUpdate 2026-12-25 21:20:17, pid23839+libipin.so, ipin.log last 2026-12-25 22:42:37 ok registered only (no reported/alive after, stuck >2.5h, no socket timeout in native node)
+samsung identity existing: samsung-sm-g9900-apk ipin1xs4hlxccpz7xvj72sg2sfyhearpdqqtdyvuiv5wo6qiw2s6bazaq
+
+[samsung upgrade+settings 01:19-01:20 CST]
+E盘 existing apk sha256 c2c6026a... (pre-minimal, same 123393B) NOT v0.2.1; scp local ipin.apk to E:\yaoyao-work\ipin-apk-v021-20261226.apk, certutil sha256 00ef815c359cdfaa1eb71da2d0f3e1d0bbba45c3b05eb253f0735f36eb581521 matches local
+data backup before install: adb exec-out run-as tar files > E:\yaoyao-work\ipin-samsung-backup-20261226.tar 7168B (contains seed, not in evidence)
+adb install -r -> Success; versionCode=3 versionName=0.2.1 lastUpdate 2026-12-26 01:19:27; data intact (ipin-home name/seed dates 12-25, ipin.log preserved); pid gone after install
+before settings: adaptive_battery_management_enabled=null app_standby_enabled=1 wifi_sleep_policy=2 low_power=1 standby_bucket=5(exempted, higher than active=10, kept) appops RUN_IN_BACKGROUND/RUN_ANY_IN_BACKGROUND/WAKE_LOCK/START_FOREGROUND=allow deviceidle user whitelist contains org.ipin.node uid10432
+set via adb: cmd deviceidle whitelist +org.ipin.node (Added); appops RUN_IN_BACKGROUND/RUN_ANY_IN_BACKGROUND/WAKE_LOCK/START_FOREGROUND allow; settings global adaptive_battery_management_enabled=0 wifi_sleep_policy=2 wifi_scan_always_enabled=1 wifi_on=1 low_power 1->0 app_standby_enabled 1->0; pm grant POST_NOTIFICATIONS; cmd power set-adaptive-power-saver-enabled false, cmd power set-mode 0; cmd deviceidle except-idle-whitelist +org.ipin.node (=check true, non-persistent across boot)
+after verified: adaptive=0 wifi_sleep=2 wifi_scan_always=1 wifi_on=1 low_power=0 app_standby=0 bucket=5 appops allow whitelist user,org.ipin.node,10432
+OneUI never-sleeping adb search: settings list global/secure/system grep sleep/standby/adaptive/never/background/battery/freecess/sleeping/deep_sleep/sem_ -> no never-sleeping/freecess key (only adaptive_battery, wifi_sleep_policy, sem_power_saving_*, intelligent_sleep_mode=1 etc); service list/cmd -l/dumpsys -l grep freecess -> none; settings grep ipin -> only com.samsung.android.core_app_jump_block_org.ipin.node= ; DeviceCare pkg com.samsung.android.sm_cn present. No adb API found for Never sleeping apps list; manual Settings>Battery>Background usage limits>Never sleeping apps still needed (unverified)
+
+[samsung heartbeat start + freecess freeze 01:20-01:25 CST PARTIAL]
+am start-foreground-service .NodeService -> Error Requires permission not exported (service exported=false)
+am start MainActivity --ez autostart true 01:20:23 -> pid11176+libipin.so, log start formal level2, already initialized same id, ok registered/reported 01:20:23, ok alive 01:20:24, mWakefulness=Dozing (lockscreen)
+heartbeat file: run-as org.ipin.node files/ipin.log ; alive count=1 at 01:22:28 and 01:22:50 (expected ~30s period, no 2nd alive)
+dumpsys power: PARTIAL_WAKE_LOCK ipin:node DISABLED; logcat: 01:23:41 FreecessController FZ org.ipin.node(10432) reason LEV [cached, PowerManagerService SetWakeLockEnableDisable disable=true, "disable frozen app wakelock"
+restart after extra power settings: force-stop + autostart 01:23:35 pid11890 registered/reported/alive 01:23:35, wakelock ACQ at +6s, DISABLED again by 01:24:43, alive count total=2 (1 per start), tail still 01:23:35 alive at 01:25:13
+process not frozen flag in dumpsys activity (isFrozen=false oom200 perceptible FGS) yet freecess freezes cgroup/wakelock; wifi TUCAIYAO RSSI-50 COMPLETED isUsable, deviceidle IDLE screen off not charging
+conclusion so far: adb settings all set but Samsung Freecess still freezes APK ~6s after start when screen off; lockscreen heartbeat NOT sustained. Shell-uid node survived 61min on 2026-12-25, APK uid does not. Never-sleeping manual add is the known missing step, unverified.
+
+[samsung extra attempts 01:26-01:30 CST]
+cmd deviceidle tempwhitelist -d 3600000 -> capped UID10432 +4m59s, wakelock still DISABLED, no new alive in 42s
+cmd activity set-standby-bucket options active|working_set|frequent|rare|restricted only; current bucket=5 exempted is higher than active=10, NOT downgraded
+cmd activity set-bg-restriction-level --user 0 org.ipin.node unrestricted -> unrestricted, bucket still 5; restart 01:29:02 pid13173 registered/reported/alive, wakelock DISABLED again, alive count=4 total (1/start), no 2nd heartbeat in 65s
+device_config/settings freecess search: no freecess key/service/cmd found
+root cause: Samsung FreecessController freezes APK uid ~6s after FGS start with screen off, disables wakelock, despite deviceidle whitelist+except-idle+tempwhitelist+appops allow+bucket exempted+bg unrestricted+adaptive off+low_power off. Manual Never-sleeping add remains untested missing step.
+
+[tablet MatePad Air 01:17-01:33 CST BLOCKED]
+.75 ping ok throughout (1-176ms TTL64, 01:33 ping 1/14ms), ARP present, but adb 5555 refused, 42275 (reconnect bat) refused, mdns no tablet at any check. Wireless debugging/adbd not listening (host RST, not timeout) or port changed with mdns not advertising.
+port scans from PC (python connect_ex 30000-50000 / 1024-65535 chunks, workers 300/80/40/100/10) repeatedly closed SSH session (Connection closed by remote host) and produced no open-port result; scan stopped to avoid killing PC/hotspot link. Full scan NOT completed, unverified.
+therefore tablet: APK install, root su doze/wakelock settings, wifi_sleep_policy, HQ report, survival all NOT done this round. Previous identity matepad-air ipin1fmmnxszy27vovtua3r7nii3xczjqak3xnk73bqjl3kyhfewf6afa (2026-12-25) unchanged by us.
+needed from user: wake tablet, confirm wireless debugging on + pairing/connect port shown, or USB; then install -r v0.2.1, su settings, start.
+
+[samsung disconnect breakpoint]
+last successful samsung adb ~01:30:07 CST (alive tail 01:29:02). 01:31-01:32 adb offline, ping .61 timeout, mdns empty, adb connect 10060 timeout at 01:31:55 and 01:33:43. WiFi/sleep disconnect as user warned. Settings/APK already applied before disconnect; heartbeat was already freecess-frozen before disconnect, so disconnect is not the heartbeat root cause.
+no shutdown/reboot attempted on samsung. Meizu not touched.
+
+[disconnect/outbox/guardian PARTIAL]
+true WiFi-off test NOT done on samsung/tablet: samsung frozen+disconnected, tablet no adb; disabling WiFi over wireless adb would also kill adb with no local restore guarantee on frozen app.
+code audit: no outbox in APK/native (grep=0); share/note.txt persists, REPORT re-sent on node restart, duplicates accumulate (known no dedup).
+local linux simulation 2026-12-26 01:33 CST (not a real device): local HQ18093 node --once registered/reported/alive, search hit; kill HQ -> node connect refused exit1, no outbox file created in IPIN_HOME (only name/seed); note v2 written while down; restart HQ+node -> registered/reported/alive, search hits=2 (v1+v2, duplicate). Resend-on-restart works locally; queued-while-offline outbox does not exist.
+guardian: NodeService loop restarts native after 10s + START_STICKY (code reviewed); kill-native auto-recovery NOT tested on samsung/tablet (frozen/no adb). Force-stop+manual autostart recovered 3 times on samsung (01:20/01:23/01:27/01:29 starts, each 1 alive then freeze).
+cloud HQ check: cloud linux search/node to hq.example.com:8093 gave no valid result / connection lost (send) while samsung reported ok same HQ; cloud egress/HQ-side filtering unverified, not used as evidence.
+
+status PARTIAL: samsung settings+APK done, heartbeat frozen by freecess, then WiFi disconnect ~01:31; tablet unreachable via adb despite ping; outbox/guardian/survival unverified on real devices.

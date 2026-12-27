@@ -1,0 +1,14 @@
+IPIN low-profile mark 2026-12-26 PARTIAL not released
+- core/ipin_*.h/.c (12 IPIN-owned files) first line: /* IPIN by Tu Caiyao (涂财铫) */
+  vendored Ed25519 files untouched.
+- core/ipin_core.h: #define IPIN_VERSION "IPIN 0.2 by Tu Caiyao" (unused macro, not emitted)
+- shell/tool/ipin_tool.py VERSION="IPIN tool-0.2-partial by Tu Caiyao (涂财铫)", docstring byline
+- shell/tool/README.md byline. ipin-tool.pyz NOT rebuilt.
+- Regression: test_core/test_proto/test_keys/test_classify/test_aead/test_attack all exit 0, attack 58/58
+- Linux base binary before/after: 120984B both, sha256 identical 30b6444e... base growth 0
+IPIN mark changed 2026-12-26 PARTIAL not released
+- mark: IPIN by Tu Caiyao Ciallo~(∠・ω< )
+- core ipin_*.h/.c 12 files first line, IPIN_VERSION, tool docstring/VERSION/README replaced; vendored untouched
+- regression six tests exit 0, attack 58/58, tool py parse ok
+- Linux base same harness before/after 157936B sha256 cda882ae... cmp identical, growth 0
+- ipin-tool.pyz NOT rebuilt, production untouched

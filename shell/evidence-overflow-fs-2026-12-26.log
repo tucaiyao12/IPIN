@@ -1,0 +1,108 @@
+IPIN overflow + forward-secrecy shell wiring evidence 2026-12-26 (PARTIAL)
+Scope: only shell/linux/ipin.c modified, shell/test_overflow_fs.py added.
+No paper/spec/production touched. All runs loopback + temp IPIN_HOMEs.
+Build: gcc -O2 -Wall -pthread linux shell + core (in test), rc0.
+New test: python3 shell/test_overflow_fs.py -> 60/60 passed (below).
+Regression: shell/test_store_enc_replay.py -> 34/34 ok;
+            shell/test_join_approval.py -> 31/31 ok.
+Note: enc-send HQ-cache QUERY only under --require-fs (default stays
+single-frame: persisted announce -> type33, none -> legacy type25),
+after test_store_enc_replay capture regression was found and fixed.
+PARTIAL / unverified: HQ rotates/announces/caches but does not decrypt
+relayed type33; resident node announces/rotates, decryption is
+enc-listen; current-epoch session seed persisted 0600 in fs.state
+(retired seeds overwritten, not identity-derived, not identity-key
+encrypted -- assessment in ipin.c FS comment); Windows flock path,
+Android/APK, production HQ upgrade, multi-process same-home rotation
+race beyond flock, and filesystem remnants of retired seeds unverified.
+--- test_overflow_fs.py output (lines truncated to 240 chars) ---
+ok   build linux shell 
+ok   build raw-frame helper 
+ok   register existing node at cap ok ok registered nodes=256/256 entries=0/4096
+ok   register new node at cap err store_full err store_full nodes=256/256 entries=0/4096 code=STORE_FULL
+ok   register name conflict explicit err err name_conflict name=alice nodes=256/256 entries=0/4096 code=NAME_CONFLICT
+ok   rejected registers not persisted 
+ok   report partial: err store_full +1 rejected=1 err store_full eid=04f4e23b868e97232a240746d0809b9e +1 dedup=0 rejected=1 total=4096 entries=4096/4096 code=STORE_FULL
+ok   seen only for stored entry, not rejected 
+ok   report new at cap +0 rejected=1 err store_full eid=04f4e23b868e97232a240746d0809b9e +0 dedup=0 rejected=1 total=4096 entries=4096/4096 code=STORE_FULL
+ok   report true duplicate at cap ok dedup ok reported eid=5aeef6a70140897576ce7194b0fc689e +0 dedup=1 total=4096
+ok   report seen duplicate at cap ok dedup ok reported eid=91ccf8c673ef42474b97a524b56088da +0 dedup=1 total=4096
+ok   partial report persisted exactly 4096, rejected absent 
+ok   seen full: ok reported seen_full=1 ok reported eid=b0d9eec0c1c428c6e3197971f7ca7f4a +1 dedup=0 total=1 seen_full=1
+ok   seen-full entry actually stored/searchable hits=1 nodes=1 entries=1 role=mid index=mid join=approved
+[alice] seenfulltitle: seenfulltext (score 3)
+
+ok   register stranger join full err err join_table_full joins=512/512 code=JOIN_TABLE_FULL
+ok   join request join full err err join_table_full joins=512/512 code=JOIN_TABLE_FULL
+ok   join decision decided-table full err err join_table_full joins=0/512 decided=512/512 code=JOIN_TABLE_FULL
+ok   join decision full: join.state rows unchanged 
+ok   hqE1-overcap-txt: HQ refuses rc2 store.txt content invalid/over caps (nodes<=256 entries<=4096): refusing to start, file untouched
+
+ok   hqE1-overcap-txt: file untouched 
+ok   hqE2-oversize-txt: HQ refuses rc2 store.txt unreadable/oversized (>8388607 bytes or IO error): refusing to start, file untouched
+
+ok   hqE2-oversize-txt: file untouched 
+ok   oversize txt not treated as fresh store.txt unreadable/oversized (>8388607 bytes or IO error): refusing to start, file untouched
+
+ok   hqE3-corrupt-txt: HQ refuses rc2 store.txt content invalid/over caps (nodes<=256 entries<=4096): refusing to start, file untouched
+
+ok   hqE3-corrupt-txt: file untouched 
+ok   hqE4-overcap-enc: HQ refuses rc2 store.enc content invalid/over caps (nodes<=256 entries<=4096): refusing to start, file untouched
+
+ok   hqE4-overcap-enc: file untouched 
+ok   over-cap enc deserialize refusal named store.enc content invalid/over caps (nodes<=256 entries<=4096): refusing to start, file untouched
+
+ok   absent store.txt still starts fresh 
+ok   sync over-cap err, store kept err sync_invalid nodes=1/256 entries=1/4096 code=SYNC_INVALID
+ok   sync refusal: old entry still searchable hits=1 nodes=1 entries=1 role=mid index=mid join=approved
+[alice] keepme: keeptext (score 3)
+
+ok   fs-announce epoch1 + announce hex fs: session epoch=1 owner=ipin1kfvfqs6fguabcdjyyhd6glokvslaokjcvfgcpx6i43tgndt4ylmq rotate_at=1798272900
+fs owner=ipin1kfvfqs6fguabcdjyyhd6glokvslaokjcvfgcpx6i43tgndt4ylmq epoch=1 pub=cd3203af4a9e5c93a205df0e7931e5578ea3
+ok   fs.state mode 0600 
+ok   session seed persisted, not identity seed 
+ok   fs-import announce ok fs: session epoch=1 owner=ipin13vcx6ezuykwrco3vrznnzxoaulnxddtlitoc4mx76kq5zbmbcbfq rotate_at=1798272900
+fs imported owner=ipin1kfvfqs6fguabcdjyyhd6glokvslaokjcvfgcpx6i43tgndt4ylmq epoch=1
+
+ok   fs-peer persisted epoch1 fs peer owner=ipin1kfvfqs6fguabcdjyyhd6glokvslaokjcvfgcpx6i43tgndt4ylmq epoch=1 pub=cd3203af4a9e5c93a205df0e7931e5578ea33775d1b4f46cb9c84619e9131638 not_before=1798269240 not_after=1798272960 valid=1
+
+ok   enc-send prefers type33 epoch1 enc frame type=33 bytes=223 to=ipin1kfvfqs6fguabcdjyyhd6glokvslaokjcvfgcpx6i43tgndt4ylmq fs_epoch=1 ciphertext=e662cfdf483926d7cc2dbc3dbf85ded95ebf8d3a1610fb65...
+hq: ok queued (target offline)
+
+ok   fs-rotate epoch2 new announce fs: session epoch=2 owner=ipin1kfvfqs6fguabcdjyyhd6glokvslaokjcvfgcpx6i43tgndt4ylmq rotate_at=1798272900
+fs owner=ipin1kfvfqs6fguabcdjyyhd6glokvslaokjcvfgcpx6i43tgndt4ylmq epoch=2 pub=d6f538681eb306e8fd8cd40d67001806401e
+ok   retired session seed overwritten in fs.state 
+ok   old-epoch type33 rejected after rotation fs announce epoch=2 announce=4950494e01206970696e316b667666717336666775616263646a7979686436676c6f6b76736c616f6b6a637666676370783669343374676e647434796c6d71000000380000000000000002d6f538681eb306e
+ok   fs-import epoch2 ok fs imported owner=ipin1kfvfqs6fguabcdjyyhd6glokvslaokjcvfgcpx6i43tgndt4ylmq epoch=2
+
+ok   announce rollback refused locally err fs announce rejected r=0 owner=ipin1kfvfqs6fguabcdjyyhd6glokvslaokjcvfgcpx6i43tgndt4ylmq epoch=1 code=FS_ROLLBACK
+
+ok   enc-send type33 epoch2 enc frame type=33 bytes=223 to=ipin1kfvfqs6fguabcdjyyhd6glokvslaokjcvfgcpx6i43tgndt4ylmq fs_epoch=2 ciphertext=c54e4e44a96dc3db6e73bc783ab0ddd8f4497ab54b763bfb...
+hq: ok queued (target offline)
+
+ok   new-epoch type33 decrypts fs announce epoch=2 announce=4950494e01206970696e316b667666717336666775616263646a7979686436676c6f6b76736c616f6b6a637666676370783669343374676e647434796c6d71000000380000000000000002d6f538681eb306e8fd8cd40d670018
+ok   enc-send legacy type25 explicit enc frame type=25 bytes=217 to=ipin1kfvfqs6fguabcdjyyhd6glokvslaokjcvfgcpx6i43tgndt4ylmq legacy25_no_forward_secrecy ciphertext=b6fb30ef1ce5977c5fa1ffb22392d5fa4c2511c8d035fb6b...
+hq: ok queued (target offline)
+
+ok   legacy type25 still decrypts fs announce epoch=2 announce=4950494e01206970696e316b667666717336666775616263646a7979686436676c6f6b76736c616f6b6a637666676370783669343374676e647434796c6d71000000380000000000000002d6f538681eb306e8fd8cd40d670
+ok   enc-listen announces to HQ (timeout rc1) fs announce epoch=2 announce=4950494e01206970696e316b667666717336666775616263646a7979686436676c6f6b76736c616f6b6a637666676370783669343374676e647434796c6d71000000380000000000000002d6f538681eb306e
+ok   enc-send type33 via HQ announce cache fs: session epoch=1 owner=ipin1m4pzb4bi7akhplfwshvienp7rbieoic3vzysq6zhiz6h5rgk3pia rotate_at=1798272903
+fs: announce from hq cache owner=ipin1kfvfqs6fguabcdjyyhd6glokvslaokjcvfgcpx6i43tgndt4ylmq epoch=2
+enc frame type=3
+ok   HQ-cache type33 decrypts fs announce epoch=2 announce=4950494e01206970696e316b667666717336666775616263646a7979686436676c6f6b76736c616f6b6a637666676370783669343374676e647434796c6d71000000380000000000000002d6f538681eb306e8fd8cd40d6700180
+ok   HQ own announce queryable ok session_key owner=ipin1hp24i5fvdcoxrdya4drlj6m7mrmxbogenytllfrxqhetajrlzo5a epoch=1 announce=4950494e01206970696e31687032346935667664636f78726479613464726c6a366d376d726d78626f67656e79746c6c66727871686574616
+ok   fs-rotate epoch3 fs: session epoch=3 owner=ipin1kfvfqs6fguabcdjyyhd6glokvslaokjcvfgcpx6i43tgndt4ylmq rotate_at=1798272903
+fs owner=ipin1kfvfqs6fguabcdjyyhd6glokvslaokjcvfgcpx6i43tgndt4ylmq epoch=3 pub=bcceaaa7882f64a31375df377f9921160028
+ok   fs-announce to HQ ok epoch3 fs owner=ipin1kfvfqs6fguabcdjyyhd6glokvslaokjcvfgcpx6i43tgndt4ylmq epoch=3 pub=bcceaaa7882f64a31375df377f9921160028145c9b9e32b48cf875a4367b74b1 not_before=1798269243 not_after=1798272963 created=1798269303 r
+ok   announce rollback refused at HQ err session_key_rollback owner=ipin1kfvfqs6fguabcdjyyhd6glokvslaokjcvfgcpx6i43tgndt4ylmq epoch=2 code=FS_ROLLBACK
+ok   node announces session key to HQ fs: session epoch=1 owner=ipin16cd2bcggqblt4vcsunra4pbg4ppsvsbm7hzai3vwvvmuczt24kaa rotate_at=1798272903
+outbox: 2 report entries, 2 pending in /home/hatch/workspace/.tmp-overflow-fs/ipin-overflow-fs-1_e2gry6/alice/outbo
+ok   auto rotation in enc-listen (epoch>=4) fs announce epoch=3 announce=4950494e01206970696e316b667666717336666775616263646a7979686436676c6f6b76736c616f6b6a637666676370783669343374676e647434796c6d71000000380000000000000003bcceaaa7882f64a31
+ok   restart enc-listen keeps epoch (no rollback) fs announce epoch=6 announce=4950494e01206970696e316b667666717336666775616263646a7979686436676c6f6b76736c616f6b6a637666676370783669343374676e647434796c6d7100000038000000000000000666d04043ab2
+ok   HQ log session_key + fs epoch 
+ok   HQ auto rotation advances epoch before=1 after=4
+ok   HQ restart epoch no rollback after=4 restart=4
+ok   corrupt fs.state refuses rc2, untouched fs: fs.state corrupt/oversized/owner mismatch: refusing (epoch rollback risk), file untouched
+
+overflow+fs: 60/60 passed
+PARTIAL: shell wiring verified locally; HQ does not decrypt relayed type33, resident node decrypt is enc-listen, current-epoch seed persisted 0600 (see ipin.c FS comment)

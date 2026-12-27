@@ -1,0 +1,36 @@
+IPIN simultaneous read+call, 1000 live + 256 middle shards, 2026-12-26 23:35 CST, PARTIAL
+Topology: Tu computer loopback, high 127.0.0.1:1099, AI identity cc-ai level2,
+256 middle shards, 1000 live nodes (512 existing cap-only + 488 added with
+fetch handler, own identity+conn). Directory 65,536 nodes are NOT live.
+All ops via IPIN protocol (FedClient query/fetch/cap_call), 64 AI conns,
+mixed tasks submitted together in one pool. Network left holding
+(status checked_at 23:35:45, added_dead_now=0, avail_phys ~4852MiB).
+
+Warmup unique-topic query (route learn): ok=256/256 wall=2.39s parallel.
+
+A) fetch-original + cap_call simultaneous (1488 ops: 488 fetch + 1000 call)
+r0: wall=1.14s ops/s=1303
+    call  ok=1000/1000 p50=46.2ms p95=64.8ms max=111.3ms
+    fetch ok=488/488   p50=49.1ms p95=58.4ms max=68.7ms
+r1: wall=1.14s ops/s=1308
+    call  ok=1000/1000 p50=45.5ms p95=58.6ms max=72.9ms
+    fetch ok=488/488   p50=50.1ms p95=61.9ms max=78.6ms
+Baselines same network: call-only 1000 wall=0.69-0.71s p50~43ms;
+fetch-only 488 wall=0.42s p50=52.3ms. Mixed wall ~ sum of separate
+walls: shared 64 conns + high layer serialize, per-op latency barely moves.
+
+B) unique-topic query + cap_call simultaneous (1256 ops: 256 query + 1000 call)
+r0: wall=3.07s ops/s=409
+    call  ok=1000/1000 p50=143.7ms p95=190.1ms max=235.6ms
+    query ok=256/256   p50=170.5ms p95=226.8ms max=273.8ms
+r1: wall=3.08s ops/s=408
+    call  ok=1000/1000 p50=139.8ms p95=203.5ms max=251.1ms
+    query ok=256/256   p50=188.1ms p95=278.7ms max=346.2ms
+Query contention is the slow path: each query fans out / verifies at high
+layer, dragging concurrent calls from p50~43ms to ~140ms. Zero errors,
+zero wrong results (call_id + result text checked, fetch source/node checked,
+query count=256 each checked).
+
+PARTIAL: loopback one computer, simulated status, existing 512 have no
+fetch handler so fetch leg is 488 not 1000, no WAN, no real actuator,
+long-duration holding stability not yet measured. Not PASS.

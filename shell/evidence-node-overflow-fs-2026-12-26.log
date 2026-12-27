@@ -1,0 +1,134 @@
+IPIN node upgrade + tool sync: overflow/fs/store.enc batch
+2026-12-26 15:41-15:48 CST, PARTIAL, no PASS, not published, no GitHub push
+Scope: tool sync to E drive + Windows node + MatePad Air + Samsung SM-G9900
+  (NO shutdown/reboot/flash/clear-data) + Azure Japan node (xray untouched).
+Meizu 20: NOT touched (no install, no adb).
+Production HQ already on store.enc build before this task (nodes18 entries56
+  at baseline; nodes became 19 during this task from parallel work, not from
+  any identity created here - all four nodes kept their existing identity).
+HQ: hq.example.com:8093. Markers (all hits=0 before, checked from Windows
+  identity TUCAIYAO-pc at 15:42 CST, nodes=18 entries=56):
+  overflowfix20261226win / overflowfix20261226tab /
+  overflowfix20261226sam / overflowfix20261226azure
+
+New builds (local sha256 verified == task spec before any deploy):
+  windows ipin.exe 226816B 32f63cd2f7fb3d6697bf0a0fc5ab7af61233911e584a8733b9a61ff6e2b2045f
+  apk v0.2.9 vc11 180737B ade2df8a88ab498ad2fe2457be08263ce4fd6effd92fcf931d2428302cdce1ec
+  azure/android aarch64 228792B 62f766eb20558c3e4c13715b21f2e828c0666fcc96709127648825b4c2c02946
+  tool ipin-tool.pyz 1462790B 02547ca0115f710ed4576d4c685d5c6c7c1b4497803a000686f8945dcc38c43b
+  tool ipin-tool-opt.pyz 1434741B a364d36ddaadeb7018c07fba2364fd113f295d6ea295112f8a0517405a32a40b
+Note: shell/apk/ipin-opt.apk on disk is stale (135681B, 2026-12-26 02:59,
+  pre-overflow) and was NOT synced; only the new ipin.apk was.
+
+[1] Tool sync E:\yaoyao-work\projects\IPIN\tool\ (scp via computer_ssh
+    forward 12224, 15:43 CST, folder 2 untouched)
+  ipin-tool.pyz     1462790 02547ca0... == local
+  ipin-tool-opt.pyz 1434741 a364d36d... == local
+  ipin.apk           180737 ade2df8a... == local (was 164353B v0.2.8)
+  Also staged backup-overflow-20261226\ipin-new.exe 226816 32f63cd2... == local.
+  tool\ipin.exe (146432B stale) and tool python sources left as-is (not in scope).
+
+[2] Windows TUCAIYAO-pc ipin1b5s235uhb2ytzk3dwjaoxycpk7x7wzgtlu5e6khlm3txvojb7zqa
+  Before: deploy\ipin.exe 199168B e00d92c7fc0db78a9de2b135e719b9bc2f5c8b984dd353962a7bf4eb27e07022,
+    task IPIN-Node Running, pid27588 since 15:39:18, seed sha256
+    e7a0f38c3423d63a00b8eac14b6444c278d3615e4c10d4d16a693358489c7419.
+  15:43:35 Stop-ScheduledTask IPIN-Node (bat loop exited, orphan ipin
+    pid27588 stopped explicitly, verified no ipin process).
+  Backup: backup-overflow-20261226\ipin-old.exe 199168B e00d92c7...;
+    seed hash recorded (seed file itself not copied/moved).
+  Marker share\overflow-fix.txt written while node stopped, deploy\ipin.exe
+    replaced 226816B 32f63cd2..., new exe id = same TUCAIYAO-pc identity.
+  15:43:53 Start-ScheduledTask IPIN-Node, pid26988 from 15:43:54, task Running.
+  Log: fs session epoch=1, registered nodes=19 entries=56, session_key ok,
+    reported eid=0e3d69b3bc2fc1c66fe820ca55fe506b +1 dedup=0 total 56->57
+    (other 4 share entries dedup=1), outbox flushed 5 pending 0, caps ok,
+    alive 30s bat=100. Seed hash unchanged e7a0f38c... after restart.
+  Search: overflowfix20261226win hits=1 [TUCAIYAO-pc] overflow-fix.txt.
+
+[3a] Tablet MatePad Air matepad-air
+     ipin1fmmnxszy27vovtua3r7nii3xczjqak3xnk73bqjl3kyhfewf6afa
+  Before: v0.2.8 vc10 pid12716, alive 30s bat78 Awake, seed sha256
+    a91ce0c0ea88b87c40c127fcc680053352919d9ac2147375a9046ca8f3601f30.
+  Root backup /data/local/tmp/ipin-home-backup-overflow20261226 (seed hash
+    == orig). 15:44:32 adb 192.168.137.75:5555 install -r tool\ipin.apk
+    Success, v0.2.9 vc11, seed unchanged a91ce0c0..., name matepad-air.
+  Marker files/share/overflow-fix.txt via push+root cp (chown u0_a225
+    chmod600 restorecon; first attempt root-redirect write failed
+    Permission denied, no file created, redone via cp).
+  First am start without autostart extra started UI only (no NodeService,
+    no log) - MainActivity only starts service with autostart=true.
+  15:45:20 force-stop + am start --ez autostart true, pid4974:
+    already initialized same id, fs session epoch=1, registered
+    nodes=19 entries=57, reported eid=0a7afc672e89e9b8e2e4f6e5e4823597
+    +1 dedup=0 total 57->58 (6 old dedup=1), flushed 7 pending 0,
+    caps ok, alive 30s bat=77 through 15:48:21 check.
+  Search: overflowfix20261226tab hits=1 [matepad-air] overflow-fix.txt.
+
+[3b] Samsung SM-G9900 samsung-sm-g9900-apk
+     ipin1xs4hlxccpz7xvj72sg2sfyhearpdqqtdyvuiv5wo6qiw2s6bazaq
+     NO shutdown/reboot/flash/clear-data.
+  Before: v0.2.8 vc10 pid30628, Dozing bat17, seed sha256
+    10231a603941d23b62032b7ce8d5dc7cc5acb414c00fd682333175cf4aad1e38;
+    node had exited 15:38:49 on HQ restart and not recovered (frozen).
+  Backup files/ipin-home-backup-overflow20261226 via run-as (seed hash
+    == orig). 15:46:04 adb 192.168.137.61:5555 install -r Success while
+    Dozing, v0.2.9 vc11, seed unchanged 10231a60..., on-device
+    lib/arm64/libipin.so 228792B sha256 62f766eb... (new native).
+  15:46:12 am start --ez autostart true, pid10972: already initialized
+    same id, fs session epoch=1, registered nodes=19 entries=58,
+    reported dedup x2, flushed 0 pending, caps ok, alive bat=17.
+  Marker via on-device new native one-shot same identity (run-as cannot
+    create share files, SELinux): IPIN_HOME=files/ipin-home libipin.so
+    node HQ /data/local/tmp/samshare-overflow --once 15:46:51:
+    reported eid=f79b46e13471ee1641abe3e42563e628 +1 dedup=0 total 58->59,
+    flushed 0. Tmp share removed after.
+  Search: overflowfix20261226sam hits=1 [samsung-sm-g9900-apk] overflow-fix.txt.
+  FREEZE REPRODUCED on v0.2.9: alive 15:46:12 and 15:46:53 only; at
+    15:48:35 check no alive for 102s (expected ~3), process pid10972
+    alive, mWakefulness=Dozing, bat=17. Lock-screen survival still NOT
+    passing, unchanged by upgrade.
+
+[4] Azure Japan vm-jp-arm azure-jp
+    ipin12bilwzfv7zccyu2gtrqrjyxs22zclqksesz4lihrdt6lskyb2kya
+    (ts_forward 12223 -> 100.x.x.x:22, azureuser, ~/.ssh/azure-jp.pem)
+  Before: /opt/ipin/ipin 194928B c3dcf922f644345757d4e11ea04408e4d6cf41b124c1db8f4786d6efec735452,
+    ipin-node active pid75745, xray active pid2847 since 2026-12-17,
+    seed sha256 77d8d33a00a211772a52fac69ed33d5eb39274e6227fe6336658d08bd1de5620,
+    alive 30s entries=56.
+  scp new binary staging sha256 62f766eb... 228792B == local.
+  Backup /opt/ipin/ipin.bak-overflow-20261226-074714 (UTC) 194928B
+    c3dcf922... 755; rollback: cp backup /opt/ipin/ipin; systemctl
+    restart ipin-node. Marker /opt/ipin/share/overflow-fix.txt written,
+    ipin-node stopped, install -o root -g root -m 755 new binary
+    228792B 62f766eb..., started 07:47:14 UTC pid76135.
+  Journal: fs session epoch=1, registered nodes=19 entries=59,
+    session_key ok, reported eid=6dfb61720f091cd7184c1f703c5da8e6
+    +1 dedup=0 total 59->60 (3 old dedup=1), flushed 4 pending 0,
+    caps ok, alive 30s (07:47:45, 07:48:15 UTC). Seed unchanged
+    77d8d33a..., id = same azure-jp identity. Staging file removed.
+  xray untouched: still active pid2847, ActiveEnterTimestamp
+    2026-12-17 16:24:28 UTC (never restarted).
+  Search (from Azure, new binary): overflowfix20261226azure hits=1
+    [azure-jp] overflow-fix.txt.
+
+[final verification 15:47:37 CST, search from Windows new exe]
+  overflowfix20261226win   hits=1 [TUCAIYAO-pc]
+  overflowfix20261226tab   hits=1 [matepad-air]
+  overflowfix20261226sam   hits=1 [samsung-sm-g9900-apk]
+  overflowfix20261226azure hits=1 [azure-jp]
+  nodes=19 entries=60 (baseline 18/56; +4 markers here, nodes 18->19
+  from parallel work during task, no new identity created here).
+  Each marker hits=0 before, +1 dedup=0 in that node's own report log on
+  the new build, hits=1 after: true report / true store / true query
+  per node, identities/seeds preserved on all four.
+
+[status PARTIAL]
+All four nodes on overflow/fs/store.enc build (win 32f63cd2, apk v0.2.9
+vc11 ade2df8a / native 62f766eb, azure 62f766eb), tool pyz/opt/apk synced
+to E drive with matching hashes. Unverified/limits: Samsung lock-screen
+heartbeat still Freecess-frozen on v0.2.9 (reproduced above, bat17);
+Samsung marker via native one-shot not service share scan (run-as
+SELinux); stale ipin-opt.apk not rebuilt/synced; long survival / boot
+autostart (Samsung reboot banned); ordinary-user install not tested;
+nodes count 19 origin (parallel work) not investigated here.
+Meizu 20 not touched at all. Not published, no GitHub push.

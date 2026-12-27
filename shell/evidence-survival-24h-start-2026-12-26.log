@@ -1,0 +1,55 @@
+Meizu 20 IPIN 24h survival START record (PARTIAL, not published)
+Checked read-only 2026-12-26 10:34-10:39 CST via ~/workspace/tools/phone_adb.sh
+  shell pidof/ps/dumpsys battery + run-as org.ipin.node cat/tail files/ipin.log
+No main-screen touch, no data clear, no language/account change, no heavy load.
+
+== Prior segment (8h window segment, now ended) ==
+Segment: 2026-12-26 01:09:24 to 10:33:43 CST (last alive of that segment)
+Alive heartbeats: 1127 in segment, max gap 41s, gaps>45s: 0
+  (8h window 01:09:24-09:09:24 already evidenced: 958 alive,
+   shell/evidence-survival-8h-result-2026-12-26.log)
+Segment ended by APK upgrade restart (parallel task, APK v0.2.5 per
+ACCEPTANCE section 19; not this task): gap 10:33:43 -> 10:35:23 = 100s.
+Therefore the 01:09 segment is NOT extended into the 24h clock;
+24h starts as a new segment on the current build (stricter, honest).
+
+== 24h start (current segment) ==
+24h START: 2026-12-26 10:35:23 CST (Saturday)
+  = first "hq: ok alive" after upgrade restart
+    (start mode=formal level=2, registered/reported dedup, outbox flushed 2 pending 0,
+     alive st2 bat=96 chg=0 wifi=0 bt=1)
+24h EXPIRY / acceptance time: 2026-12-27 10:35:23 CST (Sunday)
+Process at check: org.ipin.node pid=29392 (ETIME 04:48 at 10:39:10 device time,
+  i.e. APK process started ~10:34:22 CST), native child libipin.so pid=31008
+Battery at start check (10:34:58 and 10:39:10 CST, dumpsys battery):
+  level=96%, status=3 (discharging), AC/USB/Wireless powered=false (not charging),
+  voltage=4294mV, temperature=210 (21.0C), health=2
+Heartbeat observed after start:
+  10:35:23 alive, 10:35:53 alive,
+  10:36:33 hq connection lost (recv) -> auto-restart in 10s (same pattern as 8h window),
+  10:36:44 alive again (gap 51s), then 10:37:14 / 10:37:44 / 10:38:14 / 10:38:44 alive (30s cadence)
+Identity unchanged: meizu-meizu-20-apk (seed preserved across upgrade, log line 10:35:23)
+
+== Counting rules (same as 8h) ==
+- Heartbeat = "hq: ok alive" lines in files/ipin.log, nominal 30s cadence.
+- HQ-lost auto-restart recovering within 120s does NOT reset the clock
+  (8h window counted two such events); it is recorded as an interruption + gap.
+- Clock resets (24h must re-start) if: APK upgrade/reinstall, manual restart,
+  process killed and not auto-recovered, or heartbeat gap >120s.
+- Daily use must not be interrupted for this test: no keeping screen on,
+  no charging requirement; battery/charging state is only recorded at checks.
+
+== How to accept at expiry (2026-12-27 10:35:23 CST or later) ==
+Read-only, secondary-screen/adb only:
+  ~/workspace/tools/phone_adb.sh shell pidof org.ipin.node
+  ~/workspace/tools/phone_adb.sh shell dumpsys battery
+  ~/workspace/tools/phone_adb.sh shell run-as org.ipin.node cat files/ipin.log
+Then count alive lines with timestamp in [2026-12-26 10:35:23, 2026-12-27 10:35:23]:
+  expected ~2880 at 30s cadence; report actual count, first/last in window,
+  max gap, gaps>45s, gaps>120s, every non-alive interruption line,
+  pid still present + last alive after expiry, battery level/charging at check.
+Pass bar (proposed, parent/Tutu to confirm): no gap>120s, no manual/upgrade
+restart inside window, still alive after expiry. Anything else = PARTIAL with
+the break point stated, not PASS.
+
+Status: PARTIAL (24h clock started 2026-12-26 10:35:23 CST; result due 2026-12-27 10:35:23 CST)

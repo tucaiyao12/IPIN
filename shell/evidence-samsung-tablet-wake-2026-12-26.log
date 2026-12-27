@@ -1,0 +1,30 @@
+IPIN Samsung + tablet wake retest 2026-12-26 10:34-10:50 CST (Asia/Shanghai) PARTIAL overall (tablet resend proven; Samsung still frozen), no PASS claim for Samsung, not published, no GitHub push
+scope: Samsung SM-G9900 (no shutdown/reboot/flash/clear-data) never-sleeping UI + >=10min locked heartbeat; MatePad Air DBY-W09 root wifi-off outbox resend verify marker wifioff20261226t0153k7. Meizu untouched.
+method: computer SSH ~/workspace/tools/computer_ssh.sh -> adb (hotspot 192.168.137.0/24), uiautomator dump each UI step, ipin.log alive timestamps, HQ search via PC ipin.exe searchprobe identity (E:\yaoyao-work\ipin-search-home) to hq.example.com:8093
+
+[connect 10:34-10:35 CST]
+adb devices: 192.168.137.61:5555 device SM_G9900; mdns also 192.168.137.75:5555 (tablet) + samsung tls 44255
+adb connect 192.168.137.75:5555 -> connected, MatePad_Air DBY-W09 device
+samsung initially Dozing (AOD, screen timeout 30000ms, battery 40%, not charging), tablet Awake. Woke samsung keyevent 224 + dismiss-keyguard/swipe; temporarily screen_off_timeout 600000 + svc power stayon true for UI work, both restored before lock test (timeout back to 30000, stayon false). Tablet stayon also restored false after.
+
+[tablet outbox resend: PROVEN]
+wifi-test.log (written 01:52, read now): wifi disabled 01:52:34 wifi_on=0; marker share/wifioff.txt written; native killed; offline snapshots 01:53:00 and 01:53:40 outbox=4 files incl f654fd5b... wifioff.txt marker; ipin.log offline: connect hq Network unreachable, 4 entries kept for resend, NodeService restart every 10s; wifi restore 01:53:49 wifi_on=2, watchdog 01:54:41. Device then did not rejoin hotspot while dozing (previous rounds).
+On wake/rejoin: ipin.log 10:33:48 registered; reported b057db4e +0 dedup=1 total=41, b7dd40b3 +0 dedup=1 total=41, 90c9080d +0 dedup=1 total=41, f654fd5b (marker) +1 dedup=0 total=42; outbox flushed 4 entries pending 0; alive every 30s after (10:33:48,10:34:18,...10:50:09).
+Outbox dir now empty (ls total 6, 0 files; final wc -l = 0).
+HQ search wifioff20261226t0153k7: hits=1 nodes=15 entries=42 [matepad-air] wifioff.txt (10:36, 10:39:56, 10:40:17, 10:50 all hits=1 entries=42). Baseline before flush was hits=0 entries=41.
+Restart dedup: kill -9 native libipin.so 10:39:58 exit=137, NodeService restart 10:40:08, 4 report entries all +0 dedup=1 total=42, flushed pending 0, outbox empty again; HQ search after: hits=1 entries=42 (42->42, no increment).
+
+[samsung UI: actual path differs from old OneUI naming]
+org.ipin.node v0.2.3 versionCode5, identity ipin1xs4h...bazaq preserved. Locale zh-Hans-CN, 1080x2340.
+Settings main -> scroll -> 电池 (省电模式•后台控制•充电) -> tap -> 电池 page (39%) -> 后台控制 (this firmware has no 后台使用限制/永不休眠应用 list; equivalent is per-app 后台运行 category) -> list 全部(152): IPIN row already shows 不受限制 + 正在运行 -> tap IPIN -> 后台运行 page IPIN 0.2.3, options 不受限制/优化/受限制/深度休眠; RadioButton checked=true on 不受限制 BEFORE any tap this round; tapped 不受限制 row (540,660) to reaffirm, checked=true unchanged.
+More options -> 更多设置: 自适应电池, 睡眠待机优化 switch checked=true (每天 00:00-07:00, not active at 10:xx), 高耗电限制. No separate never-sleeping list found in this UI.
+Pre-lock heartbeat (screen on): alive 10:34:09,10:35:23,10:36:13,10:36:43,10:37:19,10:37:49,10:38:19,10:38:49,10:39:19 (~30s, two gaps 74s/50s/36s).
+
+[samsung locked heartbeat >=10min: FROZEN]
+10:39:39 start IPIN autostart (already running pid20514/native6182), restore timeout/stayon, lock keyevent 223 at 10:39:46, mWakefulness=Dozing.
+Alive after lock: exactly 1, at 10:39:49 (3s after lock). No further alive at checks 10:40:34, 10:42:32, 10:44:45, 10:49:03, 10:50:07 (observation 10:39:46-10:50:07 = 10m21s). Expected ~20 heartbeats at 30s; got 1. Last alive age at end 10m18s.
+logcat: 10:39:51.597 FreecessController: FZ : org.ipin.node(10432) [20514,6182] reason: LEV [cached:X ; 10:39:51.600 disable frozen app (org.ipin.node,10432) wakelock. No UFZ for ipin in window. Native process still exists state D, app pid20514 state S, adb/ping still reachable (ping 220ms TTL64 at 10:42) - frozen, not dead, wifi still associated this time.
+Despite: UI 不受限制 checked, deviceidle whitelist system-excidle+user org.ipin.node, appops WAKE_LOCK/RUN_IN_BACKGROUND/RUN_ANY_IN_BACKGROUND/START_FOREGROUND allow, standby bucket 5 (exempted), FGS proc state. isFreezeExempt=false in dumpsys activity.
+Conclusion: on this SM-G9900 firmware, 不受限制 (the never-sleeping equivalent exposed in UI) does NOT stop Freecess freezing ~5s after screen off. Samsung locked survival still NOT passing. PARTIAL.
+Not done: no shutdown/reboot/flash/clear-data; no settings changed except temporary timeout/stayon restored; 睡眠待机优化 not toggled (00:00-07:00 schedule, untested as factor); 自适应电池 toggle state not changed.
+Next candidates (untested): alarm/packet wake like WeChat/QQ UFZ reasons seen in logcat, exact-alarm periodic unfreeze, notification/FGS type change, Samsung-specific freecess exemption via other UI (e.g. lock app in recents), charging state difference.

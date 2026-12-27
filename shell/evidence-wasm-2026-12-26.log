@@ -1,0 +1,56 @@
+IPIN WASM sandbox evidence 2026-12-26 (PARTIAL, not published, not pushed)
+toolchain: Ubuntu clang version 23.1.8 (++20261201074025+07d1eed783f3-1~exp1~20261201194036.104); node v24.22.1; no emscripten, no headless browser on this VM
+
+== build ==
+-rwxrwx--- 1 root root 61561 Dec 25 17:57 ipin.wasm
+
+== sizes (bytes) ==
+61561 shell/wasm/ipin.wasm
+ 6225 shell/wasm/index.html
+ 7973 shell/wasm/ipin_wasm.c
+ 3715 shell/wasm/test.mjs
+ 1441 shell/wasm/README.md
+80915 total
+gzip -9 ipin.wasm: 40845
+page total (html+wasm): 67786
+
+== product English check (CJK grep, expect 0) ==
+shell/wasm/index.html: 0
+shell/wasm/README.md: 0
+shell/wasm/ipin_wasm.c: 0
+shell/wasm/test.mjs: 0
+
+== node test.mjs ==
+ok identity ipin1/57 — ipin1pg2vmlup4zkpsqdywejorkmlu6ib7bj242k35v7a4oiqxlieszsa
+ok identity deterministic
+ok pack frame — 153 bytes
+ok unpack verifies — type=2 sender=ipin1pg2vmlup4zkpsqdywejorkmlu6ib7bj242k35v7a4oiqxlieszsa
+hello from the sandbox
+ok tampered frame rejected
+ok tampered payload rejected
+ok classify study — class=study scores=0,6,0,0,0,0
+ok reset nodes=0 entries=0
+ok sim register — ok registered nodes=1 entries=0
+ok sim report — ok reported entries=1 class=study dedup=0
+ok sim report dedup — ok reported entries=1 class=study dedup=1
+ok sim heartbeat — ok alive nodes=1
+ok sim search hit — hits=1 nodes=1 entries=2
+[sandbox-node] english-plan.txt: English study plan and exam notes (score 4)
+ok sim stats — nodes=1 entries=2 classes: other=0 study=1 health=0 money=1 device=0 file=0
+RESULT all checks ok (PARTIAL: browser UI not verified here)
+exit=0
+
+== local HTTP serve + page script under DOM stub ==
+GET /index.html 200 6225B
+GET /ipin.wasm 200 61561B type=application/wasm
+ok page identity — ipin15y722kvyaabiqxlrmfqroqj45zxxcd2irukxrkb6n4oxboc3mpbq
+ok page pack+verify — frame 153 bytes: 49 50 49 4e 01 02 69 70 69 6e 31 35 79 37 32 32 6b 76 79 61 61 62 69 71 78 6c 72 6d 66 71 72 6f 71 6a 34 35 7a 78 78 63 64 32 69 72 75 6b 78 72 …
+ok page tamper rejected — tampered frame 153 bytes
+verify: REJECTED (forged/tampered)
+ok page classify — class=study scores=0,6,0,0,0,0
+ok page sim flow — ok reset nodes=0 entries=0 | hq: ok registered nodes=1 entries=0 | hq: ok reported entries=1 class=study dedup=0 | hq: ok reported entries=2 class=health dedup=0 | hq: ok reported entries=3 class=money dedup=0 | hq: ok alive nodes=1 | nodes=1 entries=3 classes: other=0 study=1 health=1 money=1 device=0 file=0
+ok page sim search — hits=1 nodes=1 entries=3 | [sandbox-node] english-plan.txt: English study plan and exam notes (score 4)
+RESULT page script ok under DOM stub (real browser rendering unverified)
+exit=0
+
+unverified: real-browser rendering/clicks (no headless browser on VM), mobile browsers, public hosting, file:// (browsers block wasm fetch there; needs static server)

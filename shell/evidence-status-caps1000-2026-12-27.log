@@ -1,0 +1,60 @@
+IPIN status generic capability states, 1000 live nodes, 2026-12-27 00:40-00:55 CST, PARTIAL
+Topology: 1 high + 256 mid shards + 1000 live (512 existing + 488 added), computer loopback.
+65536 directory nodes NOT live. All verification via IPIN protocol through high layer.
+Simulated light, not a real actuator. No WAN/real-device test (per approval: status only).
+Real node ipin.exe pid21636 (node hq.example.com:8093 share) command-line checked, untouched.
+E:\2 untouched.
+
+Fix (generic, not test-only):
+- shell/midlayer/ipin_midlayer.py MidClient: capability-state registry.
+  status reply = legacy handler text + ' caps={cap:state,...}' JSON suffix
+  (old prefix parsers keep working). States from cap_state_provider()
+  (host truth incl. initial state), set_cap_state(), or auto-record of a
+  successful non-status call whose result ends in '=value'.
+  Declared caps with unknown state report "declared".
+  Example: status ok shard0 node0 caps={"light.sim":"on","status":"declared"}
+- scratch-alllive/test_all_live_scale.py (488 added host): LiveNode.cap_states
+  generic registry, status appends caps JSON, light change updates registry.
+- computer test_256_common.py via scratch-v2/patch_status_caps.py:
+  cap_state_provider for 512 existing nodes, internal status checks accept
+  caps suffix, owner-light self-test turns light back off.
+- hold1000.py / test_all_live_scale.py status checks accept caps suffix.
+- Computer backups: *.pre-statuscaps beside each changed file.
+- Hashes local==computer for ipin_midlayer.py 45ba6402..., test_all_live_scale.py
+  e0d3c281..., hold1000.py c736cad0..., probe_status_caps1000.py 9a69c389...
+
+Deploy: stopped 488 (STOP1000) then 256 net (STOP256), rebuilt.
+First 256 rebuild failed 3/256 shards (shard181 KeyError listening,
+shard184/187 pending join approval), left 255 python procs; cleaned only
+ipin-commoncall128 python procs, retry succeeded. Internal 256 self-test
+initially 6/13 due to exact status-text checks (fixed by patch above,
+applies next rebuild); holding net itself up.
+hold1000 verify: call-all-1000-live ok=1000/1000 wall=0.67s p50=40.8ms,
+fetch-added-488 ok=488/488, HOLDING 1000 dead=0.
+
+Probe scratch-v2/probe_status_caps1000.py, run 2026-12-27 00:54:42-00:54:51
+(64 conns/pool; first run had probe field bug result-vs-error and shard0
+node0 left on by build self-test, both fixed and rerun clean):
+- status_initial_all_off      1000/1000 wall=0.77s p50=47.0ms (L2 status read)
+- perm_l2_light_denied        1000/1000 wall=0.71s p50=43.2ms
+- perm_owner_no_confirm_denied 1000/1000 wall=0.70s p50=42.4ms
+- perm_stranger_status_denied 1000/1000 wall=0.36s p50=18.2ms
+- matrix_set (IPIN 124 lit)   1000/1000 wall=0.76s p50=46.2ms
+- status_readback_pattern     1000/1000 wall=0.77s p50=46.0ms
+  status-only caps light.sim matched pattern, lit readback=124
+- matrix_all_off              1000/1000 wall=0.77s p50=45.9ms
+- status_confirm_all_off      1000/1000 wall=0.78s p50=46.5ms
+- final_all_off + final_status_all_off 1000/1000 each
+- pool dead conns replaced=0
+
+Regression on computer: test_federation_cap.py RESULT 10/10
+(status shows caps JSON suffix). Local run blocked by exec write sandbox.
+
+Final state: ipin256hold + ipin1000hold Running, 1000 live dead=0,
+lights all off (status-confirmed), free physical memory ~4985 MiB
+(hold1000 status.json avail_phys ~5173 MiB at 00:55:14 check).
+Computer outputs: E:\yaoyao-work\ipin-commoncall128\status-caps1000.log,
+status-caps1000-summary.json, probe_status_caps1000.py.
+Boundary: loopback single machine, simulated light/status, no WAN,
+no real actuator, long-hold/ordinary-person validation pending.
+Project PARTIAL, not PASS.

@@ -1,0 +1,16 @@
+IPIN tool one-click install 2026-12-26 PARTIAL not released
+No GUI. Tool bundles payload/: windows-x86_64, linux-x86_64/aarch64/arm/riscv64(mini musl),
+macos-arm64/x86_64, android-arm64, android-apk, wasm, mini-thumb/arm/riscv32 freestanding
+objects, mini-src (ESP32/low-end). manifest.json sha256 per build, install refuses mismatch.
+pyz 1938933B opt 1925898B (tool may grow; base unchanged).
+Detect: system+machine alias (AMD64/arm64/armv7l) -> matching build; unknown -> mini fallback note.
+Menu 2 = one-click install (bilingual numbered menu kept, L switch). CLI install/detect/payload.
+Linux test_install.py 24/24: detection table 8, payload 10, real install vs local HQ:
+  detect linux-x86_64, sha extract, native ipin1 identity, report exit0, search marker hits=1.
+Windows real (tucaiyao, E:\yaoyao-work\ipin-install-test, prod HQ hq.example.com:8093):
+  detect windows/x86_64, identity ipin1wp5jihqvcqskynd2z3r2bdtli4vla7njqghq434kwiq7j4s3clzq,
+  marker ipin-install-271947c9fc0c reported total 44->45, search hits=1 nodes=16 entries=45.
+  Test silent/guard pids killed after; files kept at E:\yaoyao-work\ipin-install-test.
+APK v0.2.7 versionCode9 menu2 renamed one-click install, apksigner OK 139777B,
+  NOT installed on phone (protect 24h survival) -> device unverified.
+Unverified: macOS/arm/riscv/android payload run, ordinary-user trial, ESP32 flash.

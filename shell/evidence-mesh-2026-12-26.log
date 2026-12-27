@@ -1,0 +1,36 @@
+IPIN node mesh evidence 2026-12-26 (PARTIAL)
+Sat Dec 26 02:29:59 UTC 2026
+-rwxrwx--- 1 root root 92680 Dec 26 02:29 shell/mesh/ipin-mesh
+-rw-rw---- 1 root root 23040 Dec 26 02:29 shell/mesh/ipin_mesh.c
+ok   ids are ipin1 57 chars 
+ok   level2 two-hop get ok via=127.0.0.1:47605 target=ipin1szuzh7uyvsvom2duxvf4imcqfdeifvrjyp3pxyz4rslw6kwvht4a
+fetch reply ok	meshsecret20261226z9
+ok   level1 read denied t=ipin1szuzh7uyvsvom2duxvf4imcqfdeifvrjyp3pxyz4rslw6kwvht4a
+fetch reply denied	level=1 presence only, read needs level 2
+ok   level1 still discovers neighbour (presence) 
+ok   level2 cannot read level3 entry  target=ipin1szuzh7uyvsvom2duxvf4imcqfdeifvrjyp3pxyz4rslw6kwvht4a
+fetch reply denied	entry needs level 3, caller level 2
+ok   level2 delete denied 
+ok   tampered relay frame gets no data 
+ok   level3 reads level3 entry on via=127.0.0.1:47605 target=ipin1szuzh7uyvsvom2duxvf4imcqfdeifvrjyp3pxyz4rslw6kwvht4a
+fetch reply ok	level3-only-value
+ok   level3 delete ok 
+ok   deleted entry gone 
+ok   relay discovered sensor (ble,ir) 
+ok   sensor discovered only relay 
+ok   announce carries no data (relay log has no secret) 
+ok   relay forwarded hops relayed=15
+ok   sensor rejected tampered frame 
+ok   relay metering count/bytes name=relay
+id=ipin12x2js3cruwwr6pijgylmqj7lvv7ww4uxghtbg6rn5mlvbihhcf3a
+relay_count=15
+relay_bytes=5012
+announce_sent=25
+discovered=4
+rejected=0
+neighbors=4
+
+ok   announce sent metered 
+ok   data file after delete keeps temperature only 
+tmp: /tmp/ipin-mesh-test-hvne4o9r
+FAILURES=0 []

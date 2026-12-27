@@ -1,0 +1,78 @@
+IPIN task C evidence 2026-12-26 17:02-17:06 CST (PARTIAL, not PASS, no publish)
+Scope: Actions matrix read-only summary; prod FS rotation isolated drill +
+prod read-only check; gateway seed rotation isolated drill. Production and
+Meizu node NOT modified/restarted (SSH read-only only, no token/seed read).
+
+[1] Actions scale-matrix 8 shards: RESULT UNKNOWN / NOT VERIFIED
+- Private repo tucaiyao12/ipin-private-ci: workflow file now EXISTS
+  (.github/workflows/scale-matrix.yml, blob 8bac172a), added by web-flow
+  commit 643160784a534164d02ec53a00dd77a638b10e75 "ci: add scale-matrix
+  workflow" 2026-12-26T08:33:06Z = 16:33:06 CST. Push paths include the
+  workflow itself + core/**, so a run should have triggered ~16:33 CST;
+  matrix shard [0..7] x 256 nodes x 16 entries, summary aggregate job.
+  This supersedes evidence-scale-ci-rehearsal "Actions matrix NOT yet run"
+  (that was before 16:33). Prior commits a14e7f08 sync, fd7f0a50 cleanup.
+- Cannot read run/jobs/artifacts from here: gh CLI not logged in
+  (no GH_TOKEN); unauthenticated api.github.com/.../actions/runs = 404
+  (private); web fetch of /actions = 404 login wall; Muse GitHub MCP
+  connector connected (tucaiyao12) but its tool list has NO Actions
+  runs/jobs/artifacts tool (only repo/file/commit/issue/PR reads).
+- => 8 shard pass/fail, per-shard totals, aggregate: UNVERIFIED.
+  Local rehearsal of exact per-shard command was 10/10 (1 shard,
+  evidence-scale-ci-rehearsal), NOT a substitute for 8-shard CI result.
+  Next: owner/parent with logged-in browser opens Actions tab, or
+  gh auth login, then: gh run list -R tucaiyao12/ipin-private-ci;
+  gh run view <id> --log-failed; check 8x scale-shard-N artifacts.
+
+[2] Production read-only check 17:03-17:06 CST (Aliyun, SSH read-only)
+- ipin-hq/ipin-gateway/ipin-collect/nginx all active; HQ+gateway
+  restarted 16:20:07 CST by earlier deploy (backup-20261226-162007-
+  pre-shellchain), NOT by this task. /opt/ipin/ipin sha256 28492dfd...
+  (= local shell/linux/ipin-hq-static), gateway py 9e8c7147...
+  (differs from local f76fd77b...; local source newer, un-deployed here).
+- home 0700; store.enc 0600 11184B updating 17:03; seed/gateway.seed
+  0600 32B; join.state 21 lines/19 approved-grep; fs.state 0600 2789B.
+- FS in prod already auto-rotated: epoch=2 created 16:38:51 CST,
+  rotate_at 17:38:51 CST, peers=4; hq.log fs epoch1->epoch2 lines.
+- Gateway health (no token) {"status":"ok","level":1}; 8093/8443/
+  8444/443 listening. Meizu heartbeat present in hq.log tail
+  (bat=8, chg=1 at 17:06; was chg=0 earlier - low battery, charging now;
+  24h segment from 11:03:46 untouched by this task, expiry 12-27 11:03).
+
+[3] FS rotation isolated drill (current source, tmp homes, loopback)
+- shell/test_overflow_fs.py: 61/61 passed (was 60/60 earlier today):
+  type33 epoch1, fs-rotate epoch2 old-epoch ciphertext ENC REJECT,
+  announce rollback FS_ROLLBACK local+HQ, HQ cache, auto-rotation
+  enc-listen+HQ, restart no rollback, corrupt fs.state fail-closed.
+- Prod-shape extra drill (store.enc HQ, IPIN_FS_ROTATE_SEC=2):
+  HQ auto epoch>=3 in 5s, fs.state 0600, approved search hits=1 during
+  rotation, restart epoch no rollback. Combined drill script 29/29.
+
+[4] Gateway seed rotation isolated drill (29/29 incl. findings)
+A. Store-seed (=HQ owner seed gateway uses via --store-seed): NO built-in
+   rotate/re-encrypt command exists; operator procedure drilled:
+   backup home -> store-rollback (unseal) -> swap seed (new identity)
+   -> delete stale fs.state (old-owner fs.state fails closed, verified)
+   -> store-migrate re-encrypts under new seed. Gateway new seed reads
+   (1 node/1 entry), OLD seed rejected decrypt-failed + file hash
+   unchanged, HQ new-seed search hits, old-seed store-status refuses.
+   Rollback = restore backed-up home wholesale: gateway+HQ read/search
+   ok again. Caveats: plaintext store.txt.bak during window (delete
+   after verify); new owner id = join approvals/decisions signed by old
+   owner, fs peers, caps owner list all need re-issue (not drilled);
+   do NOT do this in prod without a written runbook.
+B. Gateway identity seed (gateway.seed): old approved writes; new seed
+   pending before approve; FINDING: approved new identity with hardcoded
+   name "gateway" -> NAME_CONFLICT (old node record permanent, no
+   node-delete), so prod gateway.seed rotation as-is breaks writes;
+   workaround name=gateway2 writes ok (gateway CLI has no name option,
+   code change needed). Revoke old -> old rejected (pending). FINDING:
+   revoke is one-way: re-approve revoked id denied verdict=5 both with
+   new join_id (mismatch) and same join_id (replay) - rollback after
+   revoke impossible via approve; rollback must restore old seed BEFORE
+   revoking, or edit join.state/env approved list (undrilled).
+
+PARTIAL: Actions 8-shard result unverified (access), seed rotation has
+no built-in command + NAME_CONFLICT/revoke-one-way blockers, ordinary-
+person verification and Meizu 24h completion not verified here.
+Tmp drill dirs deleted; no GitHub push, no prod change.

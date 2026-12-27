@@ -1,0 +1,85 @@
+IPIN ordinary-person validation check, 2026-12-27 00:52-00:57 CST, PARTIAL
+User personally ran tool menu 2 on his Windows computer and reported deployed.
+No seed/private key read or output. 1000-live hold and status-fix work untouched.
+Real node ipin.exe pid21636 command line checked, untouched.
+
+Local deployment (computer, read-only check 00:55-00:57):
+- Tool: E:\yaoyao-work\projects\IPIN\tool\ipin-tool.pyz (2026-12-26 17:08 build),
+  local bat presets IPIN_HQ=hq.example.com:8093.
+- Fresh identity created 00:52:35: name=tutu,
+  id=ipin1tdibuv6wsocnmozszohj33zyhv4zcoarie4lqtvbmzyvqadxqn3a,
+  id_mode=C core binary (real Ed25519 wire id), layer=app.
+- Root C:\Users\<user>\.ipin-tool: app/state.json, app/status.json,
+  config.json, report/install-check.txt, bin/ipin.exe present.
+  No local store.enc/store.txt database file in app/ (identity/state/outbox only).
+- Silent worker python pid53104 running since 00:52:35, status.json
+  last_heartbeat updating; guard A/B heartbeat files updating.
+  No ipin.exe process for the new tutu node (only pre-existing pid21636).
+- Install marker: ipin-install-ce550275c32a (report/install-check.txt 00:52:39).
+- app/outbox still holds 2 queued entries (device + install-check):
+  report had NOT reached HQ at check time.
+
+Production HQ (Aliyun, ipin-hq/ipin-gateway active):
+- Before approval: HQ log had no register/report for tutu id or marker;
+  entries=62, nodes=20. Search as HQ owner identity:
+  ipin-install-ce550275c32a hits=0 nodes=20 entries=62.
+- Search as tutu identity returned: err pending join approval level=1.
+- Join request sent for tutu identity: join_id=join-1798304241,
+  pending join approval node->mid.
+- Owner approval (HQ owner identity): ok join approve
+  ipin1tdibuv6wsocnmozszohj33zyhv4zcoarie4lqtvbmzyvqadxqn3a node->mid;
+  join.state row approved, name tutu. HQ log join decision approve recorded.
+- After approval recheck 00:57:38: marker search hits=0, tutu search hits=0,
+  nodes=20 entries=62 (unchanged); local outbox still 2.
+
+Verdict PARTIAL, three items not yet all met:
+1) Local deploy state/process: yes; local store database file: not present.
+2) HQ received real report and stored entry: NO (outbox queued, entries 62->62).
+3) Another identity can query the node data via IPIN: NO (marker hits=0).
+Next step: user reruns tool menu 2 now that join is approved; install should
+flush outbox, report marker, and search-hit. Then recheck entries/search.
+Seed explanation for user: seed is the 32-byte identity secret generated at
+deploy; same seed = same node identity/owner code; keep offline backup,
+never send it in chat; lost seed without backup = cannot restore identity.
+
+Recheck after screenshot, 2026-12-27 01:06-01:09 CST, PARTIAL
+Screenshot top showed uploaded=1 queued_local=0. In tool code those fields
+are telemetry upload status, not node REPORT delivery to HQ.
+No seed/private key read or output. 1000-live hold, UI relabel work, and
+archive work untouched. Real node ipin.exe pid21636 still present, untouched.
+
+Local deployment (computer, read-only):
+- Menu-2 rerun evidence at 00:59: report/install-check.txt updated with new
+  marker ipin-install-9e93afabe1f3; app/status.json silent worker pid19480
+  started 00:59:25 CST and last_heartbeat updated to 01:09:19 CST.
+- Earlier silent worker python pid53104 also still running; status pid19480
+  python process present. Only ipin.exe process remains pre-existing pid21636.
+- Identity state remains name=tutu,
+  id=ipin1tdibuv6wsocnmozszohj33zyhv4zcoarie4lqtvbmzyvqadxqn3a.
+- app/ still has no store.enc/store.txt local database file.
+- app/outbox grew from 2 to 3 queued files: device entry, old marker
+  ipin-install-ce550275c32a, and new marker ipin-install-9e93afabe1f3.
+  Node reports therefore still have not flushed to HQ.
+
+Production HQ (Aliyun, ipin-hq/ipin-gateway active):
+- join.state still approved for tutu node->mid (join-1798304241).
+- hq.log has no register/report/heartbeat line for tutu id after approval;
+  only join pending/approve and later query lines.
+- Protocol search as HQ owner identity (another identity vs tutu):
+  ipin-install-9e93afabe1f3 hits=0 nodes=20 entries=62;
+  ipin-install-ce550275c32a hits=0 nodes=20 entries=62;
+  tutu hits=0 nodes=20 entries=62.
+  Control query ipin-install hits=1, but that hit is old install-test-win
+  marker ipin-install-271947c9fc0c, not tutu.
+- store-status: store.enc loaded/readable, nodes=20 entries=62.
+  Entries did not increase from 62.
+
+Verdict remains PARTIAL, three items not all met:
+1) Local deploy identity/silent process/status heartbeat: yes;
+   local store database file: not present.
+2) HQ received tutu register/report and stored entry: NO
+   (no HQ register/report line, outbox=3, entries 62->62).
+3) Another identity can query tutu data via IPIN: NO
+   (new/old marker and tutu all hits=0).
+Next step: fix/debug why approved tutu node reports remain in outbox and do
+not register/report to HQ, then user reruns menu 2 and recheck all three.

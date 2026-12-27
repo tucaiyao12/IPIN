@@ -1,0 +1,106 @@
+IPIN upgrade rebuild all shells 2026-12-26 10:56-11:05 CST (PARTIAL, not published, no GitHub push)
+New core = type25 AEAD + core-audit fixes (test_attack 58/58 pre-existing).
+Baseline = binaries on disk before rebuild (some opt variants stale since
+2026-12-25 17:38, so their delta includes type25 + core fix, not core fix alone).
+
+== Code changes in this task ==
+- APK menu 11 dual-DB sync: MainActivity ITEMS+publicDialog (zh/en, same
+  wording as tool menu 11), IpinConfig.publicSharing (default off/private,
+  prefs + files/public-sharing.txt, wipeAll removes it), NodeService note
+  declares public=1 only when on. Honest boundary: phone records the owner
+  declaration; the one-way copy into separate public.db happens on the
+  gateway/tool side, private store never opened to public reads.
+- APK versionCode 7->8, versionName 0.2.5->0.2.6 (installed build below).
+  NOTE parallel task later bumped disk sources to 0.2.7/vc9 at 11:03:31 CST
+  and rebuilt shell/apk/ipin.apk (139777B sha256 eeb9ad73...) at 11:03:42;
+  that build was NOT installed by this task. Phone runs 0.2.6/vc8 below.
+- shell/linux/build-opt.sh: windows opt link libs += -liphlpapi -lsetupapi
+  (was broken since caps added SetupDi usage; ipin-opt.exe was stale).
+- shell/mini/freestanding/string.{h,c}: add strcmp (new core canonical-ID
+  check uses it; bare-metal mini build broke without it).
+
+== Sizes before -> after (bytes) ==
+linux ipin                 116864 -> 116864  sha256 2696926a...
+linux ipin-opt              96176 -> 107024  (stale pre-type25 baseline)
+linux ipin-static         1030488 -> 1034584 (gcc -static)
+linux ipin-static-s        132520 -> 160536  (musl static stripped)
+linux ipin-static-opt      148032 -> 158864
+linux ipin-hq-static       152704 -> 158864  (rebuilt locally only,
+                                              production HQ NOT deployed)
+windows ipin.exe           153600 -> 159744  sha256 cfc0ec17...
+windows ipin-opt.exe       150528 -> 159744  (byte-identical to ipin.exe)
+android ipin-android-s     152704 -> 159120  sha256 7b69ae03...
+android ipin-android-opt   142208 -> 152464
+apk ipin.apk (0.2.6 vc8)   135681 -> 139777  sha256 54158ec9... (installed)
+apk ipin-opt.apk           123393 -> 135681  sha256 507dace6...
+macos aarch64-s            168800 -> 187264  Mach-O arm64, compile only
+macos x86_64-s             145820 -> 164222  Mach-O x86_64, compile only
+macos aarch64-opt          137032 -> 137112
+macos x86_64-opt           105912 -> 114153
+mesh ipin-mesh             104968 -> 104968  sha256 a2fc3cd5...
+mesh ipin-mesh-android-s   128816 -> 133728
+wasm ipin.wasm              61561 -> 62465   sha256 4be055ba...
+mini ipin-mini-s (x86_64 stripped) 102976 -> 120000
+mini hosted unstripped: x86_64-musl 1316048, aarch64-musl 1346784,
+  riscv64-musl 2167512, arm-musleabihf 1305068, aarch64-macos 110056,
+  x86_64-macos 92524; windows compile-only .o; bare-metal riscv32/arm/
+  thumb compile-only OK; xtensa NOT supported by this zig (unchanged).
+
+== Signature / identity compatibility ==
+- APK cert unchanged: signer SHA-256 cf21678802c7c8df3b7d6d766d8a22576e
+  afe89549413761b16bab10ffbffd43 for old 0.2.5, new 0.2.6 and opt apk
+  (apksigner verify OK all). Same-signature complete-package upgrade.
+- Identity: old binary init compat-old-node ipin1be3o7...f4ga read by new
+  linux binary = same id; new binary init compat-new-node ipin1awxlx...fea
+  read by old binary = same id; old backup -> new restore = same id/name.
+- All 6 linux variants: id on old home identical, classify identical
+  (class=study scores=0,3,0,0,0,0).
+
+== Regression tests ==
+- core ASan+UBSan (gcc -fsanitize=address,undefined, no-recover):
+  test_core/test_proto/test_keys/test_classify/test_aead exit 0,
+  test_attack 58/58 ok. UBSan clean.
+- Local E2E: new HQ + new node report/search hits=1 (alpha marker),
+  old node (pre-rebuild binary) report to new HQ + search hits=1 (beta),
+  nodes=2 entries=4, heartbeat ok both.
+- mesh test_mesh.py FAILURES=0; test_mesh_multihop.py 12 ok, 3 FAIL all
+  broadcast-discovery: sandbox denies UDP broadcast send (python probe
+  Errno 1 Operation not permitted) = known environment limit, not a
+  regression from this rebuild. PARTIAL.
+- wasm node test.mjs all checks ok (identity/frame/sim), exit 0.
+- mini example runs (usage line), all hosted targets link, bare-metal
+  compile-only pass after strcmp fix.
+- mac: file(1) Mach-O verified only, no Mac hardware, runtime UNVERIFIED.
+- Windows real PC (E:\yaoyao-work\projects\IPIN, folder 2 untouched):
+  new ipin.exe hash on PC deploy\ + backup-upgrade-20261226\ipin-new.exe
+  = cfc0ec17... identical to local build (parallel task staged it 11:01);
+  ran on PC in upgrade-test-20261226 temp home: init/id/classify study/
+  caps os=windows bat=1 wifi=1 bt=1 cam=1. Running PC node (pid 29768,
+  old binary loaded) not restarted by this task.
+
+== Meizu 20 APK upgrade + 24h survival restart (honest clock) ==
+- Before: v0.2.5 vc7 pid 29392, last alive 2026-12-26 11:02:06 CST,
+  battery 93% discharging. Prior 24h segment started 10:35:23 CST
+  (evidence-survival-24h-start) is ENDED by this upgrade, not extended.
+- Install: adb install -r 11:02:20-11:02:23 CST Success (incremental),
+  v0.2.6 vc8, seed sha256 unchanged (compared, value not recorded here),
+  data intact. Main screen untouched (virtual display 15 via scrcpy,
+  autostart extra started the service; display session closed after,
+  service pid 13966 + native libipin.so pid 14002 persisted).
+- First alive after upgrade: 2026-12-26 11:03:46 CST (registered,
+  reported dedup=1 x2 total=46, outbox flushed 2 pending 0,
+  alive bat=92 wifi=0 bt=1); next alive 11:04:16, 11:04:46 (30s cadence).
+  Gap last-old-alive -> first-new-alive = 100s.
+- NEW 24h START: 2026-12-26 11:03:46 CST; expiry 2026-12-27 11:03:46 CST.
+  Any further APK upgrade/manual restart/gap>120s resets it again
+  (parallel 0.2.7 build on disk would do so if installed).
+- Menu 11 in installed dex verified by strings (Public sharing /
+  public=1); dialog tap-through on device NOT done this round.
+
+== Unverified / PARTIAL ==
+- Production HQ/gateway/Azure/Windows running node still old core
+  (only binaries rebuilt + Meizu APK upgraded). HQ store duplicate-name
+  check still required before HQ upgrade (core-audit warning).
+- mac runtime, xtensa/ESP32, mesh broadcast on real LAN, menu 11 dialog
+  tap + public=1 declaration end-to-end, ordinary-user install.
+- Not published, not pushed to GitHub, no PASS claim.

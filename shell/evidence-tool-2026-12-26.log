@@ -1,0 +1,26 @@
+OK sandbox-init
+OK sandbox-test-real-hq
+OK sandbox-log
+OK sandbox-discard
+OK deploy
+OK status-silent-visible
+OK perm-default-2
+OK perm-set-3
+OK perm-set-2
+OK iface-off-api
+OK serve-refused-when-off
+OK iface-on-api
+OK backup
+OK uninstall-wrong-code-refused
+OK uninstall-owner
+OK restore
+OK restore-refuse-overwrite
+OK menu-pipe
+OK menu-perm-applied
+RESULT ok=19 fail=0
+guard-kill-test: killed guard A pid, peer respawned new pid, status running/alive true, owner uninstall cleared app/guard/marker/config root_left=[]
+pyz size 21387 bytes (tool+deploy+gateway single file)
+OK menu-perm-applied
+RESULT ok=19 fail=0
+windows: E:\yaoyao-work\projects\IPIN\tool\ipin-tool.pyz+bat, deploy app-layer, menu pipe, perm/iface, silent+guard survive SSH close (DETACHED+BREAKAWAY), owner uninstall; native ipin.exe hung/locked WinError32 -> labelled python-seed fallback, exe PARTIAL
+final pyz 27035 bytes

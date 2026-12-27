@@ -1,0 +1,32 @@
+IPIN Samsung SM-G9900 never-sleeping UI evidence 2026-12-26 (Asia/Shanghai) PARTIAL, no PASS, not published, no GitHub push
+scope: Samsung SM-G9900 only (no shutdown/reboot/flash/clear-data); APK v0.2.3 versionCode5 org.ipin.node identity ipin1xs4hlxccpz7xvj72sg2sfyhearpdqqtdyvuiv5wo6qiw2s6bazaq to preserve; Meizu 20 8h survival NOT touched, main screen NOT grabbed
+method: computer SSH ~/workspace/tools/computer_ssh.sh -> adb devices/mdns/arp -> UI automation Settings>Battery>Background usage limits>Never sleeping apps>Add IPIN Node, uiautomator dump each step, then lock + >=10min heartbeat observe
+start 2026-12-25 18:09:31 UTC
+note VM clock UTC, CST=UTC+8 above
+[find samsung 02:09-02:12 CST]
+computer SSH ok (hostname tucaiyao, 2026/12/26 02:09), adb in PATH (WinGet platform-tools), E:\yaoyao-work\tools\adb-reconnect.bat = adb connect 192.168.137.61:5555 + 192.168.137.75:42275
+adb devices -l: empty; adb mdns services: empty
+arp 192.168.137.1 iface: .61 6e-26-9d-41-b1-f1 dynamic (stale), .75 04-34-f6-b1-36-92 dynamic
+ping 192.168.137.61 x2 timeout 100% loss; ping .75 x2 timeout
+adb connect 192.168.137.61:5555 -> cannot connect 10060 timeout (~21s); devices still empty
+YaoyaoAdbReconnect task Ready, LastRun 2026/12/26 2:09:01 result0, Next 2:14:00 (5min cycle running, not helping while samsung off hotspot)
+hotspot adapter 192.168.137.1/24 up; TetheringOperationalState=On SSID=TUCAIYAO ClientCount=0
+=> samsung still off hotspot (dropped ~01:55), UI automation cannot start yet. Next: one hotspot restart (wake attempt, 0 clients so nothing to disrupt; Meizu not on this hotspot/wifi off, untouched) + poll.
+hotspot restart 02:13 CST: before On/0 clients, stop Success, start Success On/0 clients
+[wait/wake attempts 02:11-02:32 CST]
+hotspot restart #1 ~02:13 CST: before On/0 clients, StopTethering Success, StartTethering Success, On/0 clients
+hotspot restart #2 02:24:14 CST: same, On/0 clients before and after
+poll loop 18 tries 02:11:44-02:30:48 CST (~67s apart: adb connect 192.168.137.61:5555 + adb devices -l + ping -n1): every try cannot connect 10060, devices empty, ping 100% loss. poll end NOT FOUND 02:31:28 CST
+broadcast ping 192.168.137.255 timeout; arp on 192.168.137.1 iface after restart: only .255/multicast, stale .61/.75 entries gone => samsung NOT associated to hotspot at all (not an adb-port/IP-change issue; mdns empty throughout)
+YaoyaoAdbReconnect 5min task running (last 02:09:01 result0) but cannot connect while samsung off hotspot; it will auto adb-connect .61:5555 when samsung rejoins
+final check ~02:32 CST: adb devices empty, mdns empty, arp 137 iface broadcast/multicast only
+
+[result PARTIAL - blocker: cannot connect]
+UI automation NOT started: 0 steps clicked (Settings>Battery>Background usage limits>Never sleeping apps not reached, no uiautomator dump possible without adb)
+Never-sleeping list contains IPIN: UNVERIFIED / not added this round (previous rounds: not added, Freecess freeze ~6s on v0.2.1 and v0.2.3)
+Heartbeat observe: 0 minutes this round (device unreachable; last known alive 01:53:05 CST then freeze, dropped hotspot ~01:55)
+Not done, not claimed: no shutdown/reboot/flash/clear-data on samsung; Meizu 20 8h untouched, main screen not grabbed; nothing published, no GitHub push
+Blocker type: connect failure (device dozing off hotspot since ~01:55, screen-off wifi not rejoining TUCAIYAO despite 2 hotspot restarts + 20min poll). Not UI-not-found, not clicked-but-ineffective - those remain untested.
+Recovery (needs Tutu hand, ~10s): wake samsung screen on (power button tap, do NOT reboot), let it rejoin TUCAIYAO wifi (toggle wifi if needed), keep screen on / plug charging; YaoyaoAdbReconnect auto-connects .61:5555 within 5min, or re-dispatch immediately. Then execute ready plan: verify org.ipin.node v0.2.3 vc5 + identity ipin1xs4h...bazaq, wake/unlock (no lockscreen per memory), uiautomator dump each step Settings>Battery>Background usage limits>Never sleeping apps>+>IPIN Node, screenshot+dump verify list contains IPIN, start IPIN, lock, observe >=10min heartbeat via run-as ipin.log / HQ, report intervals.
+Alternative if wifi wont rejoin: USB cable to computer (adb devices will show), same UI plan.
+status PARTIAL: samsung never-sleeping NOT set, heartbeat NOT observed, blocker = device unreachable off hotspot.

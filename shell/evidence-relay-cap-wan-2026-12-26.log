@@ -1,0 +1,4 @@
+ok cap declared 2
+query True 0 [{'shard': 'wanshard', 'error': 'connection closed waiting reply', 'circuit_open': False}]
+cap {'call_id': 'w1', 'ok': False, 'result': 'target shard unknown; query first so the high layer learns node->shard'}
+WAN RELAY CAP FAIL

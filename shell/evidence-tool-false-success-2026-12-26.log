@@ -1,0 +1,46 @@
+IPIN tool false-success fix + size unification + deploy retest
+2026-12-26 evening CST, PARTIAL (not PASS)
+
+FIXES
+- shell/tool/ipin_tool.py: install installed=False until deploy verified
+  + report exit0 + search hits>=1 with marker; no-report/pending/fail
+  named install_failed. deploy deployed only if seed present + silent
+  worker running (+guard alive); failed deploy telemetry ok=false, no
+  survival row. wipe wiped only if identity_gone and no remove/shred
+  failures (named); links removed themselves, never followed. mid demo
+  runs in temp catalog, real root untouched. safe_init refuses symlink
+  dest and surfaces rmtree failure.
+- shell/deploy/ipin_deploy.py: guard_start/silent_start report running
+  from pid_alive/poll; safe_delete_tree refuses symlink, realpath,
+  verifies deletion.
+
+REGRESSION (local, before /tmp filled)
+$ python3 shell/tool/test_false_success.py
+OK no-report install not installed
+OK dead silent worker deploy not deployed
+OK failed deploy telemetry ok=false, no survival row
+OK wipe removal failure not wiped ['app', '.ipin-install']
+OK mid demo leaves real root untouched
+OK safe_delete symlink refused, target intact
+false-success 6/6
+
+REPACK + SIZES (Batch E, stat/sha256sum 2026-12-26)
+ipin-tool.pyz 1605447 bc707e51d6bd9920a73da04479b3ad06108b57eb7a238202cf3e3c156ebb406d
+ipin-tool-opt.pyz 1564421 430b7a6803d3b2637b21ed48f1a646b7c793dc9e1a2a11207e614cd1cb04a1ab
+Linux ipin 187288, Windows ipin.exe 244736, APK v0.2.9 188929,
+mesh 90320, WASM 62465, aarch64 static 228792
+Synced: paper EN/ZH (abstract/contrib/tool/Batch E), promo
+measured-numbers + quickstart EN/ZH, shell/tool/README,
+notes/acceptance-matrix H2, notes/hidden-issues-audit.
+Historical batches kept labelled historical.
+
+DEPLOY RETEST BLOCKED (honest)
+- Local test_install/test_spec_final/test_remote: VM /tmp 497M/512M
+  (98%, 16M free), tempfile gettempdir fails, sqlite disk I/O.
+  test_install payload/detect/no-report checks passed before HQ leg.
+- Computer retest: SSH probe OK (Python 3.11.9), mkdir OK, then scp
+  connection closed and SSH port 12224 closed on retry. No files
+  verified on E-drive; E sync pending.
+Next: rerun test_false_success + test_install + test_spec_final +
+test_remote when /tmp freed or computer SSH back; sync pyz to E-drive
+and hash-check. Ordinary-person validation still pending.

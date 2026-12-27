@@ -1,0 +1,13 @@
+IPIN shell caller boolean-chain audit+fix (2026-12-26 CST, PARTIAL)
+Audit table: notes/shell-boolean-chain-audit-2026-12-26.md
+Fixes: ipin_sign pub/priv/id consistency; code.write content constraint core+gateway mirror;
+gateway pool expiry >= boundary + caps list hides expired; cap switch replay log BEFORE apply
+(persistence failure refuses); l3_off/pool_off state beats env bootstrap (revocable);
+spec §7 mode2 L1-reads-pooled-L2 explicit as public-pool intent.
+Isolated: cap 89/89, join 67/67, attack 73/73, core/proto/keys rc0 (ASan+UBSan);
+gateway capability FAILURES none, dualdb 41/41, join_approval 37/37.
+Prod deploy Aliyun HQ+gateway: HQ 267240B sha256 28492dfd..., gateway 148703B 9e8c7147...,
+backup /opt/ipin/backup-20261226-162007-pre-shellchain, services active,
+443 health 200, devices/public/collect-stats no-token 401, no public.db (pool off),
+yeshu apex 200. Meizu untouched.
+Unverified: Windows/APK new build real device, external audit, ordinary-person. PARTIAL.

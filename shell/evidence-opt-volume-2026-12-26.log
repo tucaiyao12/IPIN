@@ -1,0 +1,109 @@
+IPIN opt batch A: volume + code cleanup (2026-12-26, PARTIAL, not released, not pushed)
+Scope honored: core/, shell/linux/, shell/tool/, shell/apk/ (opt copy only),
+shell/windows/ipin_win.c classify source only. No device/443/DNS/Aliyun touched.
+Originals NOT replaced; *-opt variants produced for main-agent decision.
+NOTE drift: parallel agent rebuilt android/macos/windows sources+binaries during
+this batch (android 143056->142976, macos-arm 148752->167664 unstripped -O2,
+macos-x64 121879->136591, tool sources grew). Percentages below use the
+task-given baseline; current on-disk originals listed where different.
+
+== 1. Baseline -> opt bytes (measured stat, 2026-12-26) ==
+linux ipin            104496 ->  92344  -12152  -11.6%  shell/linux/ipin-opt
+linux ipin-static     132520 -> 143200  +10680   +8.1%  shell/linux/ipin-static-opt
+  static baseline is OLD source (2026-12-25 13:20 UTC, no classify/enc strings);
+  same current source with old musl flags = 144072, opt = -872 (-0.6%) apples-to-apples.
+android ipin-android  143056 -> 137600   -5456   -3.8%  shell/android/ipin-android-opt
+  (current original on disk 142976, opt still -3.8%)
+macos aarch64         148752 -> 136792  -11960   -8.0%  shell/macos/ipin-aarch64-macos-opt
+macos x86_64          121879 -> 101680  -20199  -16.6%  shell/macos/ipin-x86_64-macos-opt
+windows ipin.exe      146432 -> 146944    +512   +0.3%  shell/windows/ipin-opt.exe
+  no size gain (already -Oz; LTO variant was 148992, rejected). Opt exe only
+  carries the classify single-output source; not recommended for size.
+tool ipin-tool.pyz     27035 ->  23237   -3798  -14.0%  shell/tool/ipin-tool-opt.pyz
+apk ipin.apk          123393 -> 119297   -4096   -3.3%  shell/apk/ipin-opt.apk
+sha256 opt: linux 724df3b0.. static 9bb97356.. android f3559b0c..
+  mac-arm a2ee229d.. mac-x64 91ba6fab.. win 48c6613d.. pyz 0d42673e.. apk 7a7765c8..
+
+== 2. How (no function removed) ==
+linux: clang+lld -Oz -flto --icf=all --hash-style=sysv -fno-plt
+  -fvisibility=hidden -fmerge-all-constants -fno-ident, gc-sections,
+  strip -R .comment/.note.ABI-tag/.note.gnu.property (gcc LTO fallback
+  in shell/linux/build-opt.sh; gcc-only variant measured 100064).
+  Rejected: -Wl,-z,norelro (101288 with gcc, weakens RELRO, not used).
+static/android: zig cc musl -Oz -flto -fuse-ld=lld -s (build-opt.sh).
+macos: zig cc -Oz (was -O2) -Wl,-dead_strip -Wl,-x -Wl,-S.
+  zig objcopy cannot strip Mach-O ("not an ELF file"); linker flags used.
+windows: zig cc -Oz -s; -Os same size, -O2 172032, LTO 148992.
+tool pyz: build_tool.py --opt strips comments + function docstrings via
+  ast (module docstring kept to 1st line: argparse description), deflate 9.
+  Default build unchanged. pyc variant measured 65445, rejected.
+apk: shell/apk/build-apk-opt.sh = same manifest/java/keystore, native =
+  ipin-android-opt (137600, deflated 95143 vs 97504), d8 --release
+  (dex 28856->28404), zip -9, zipalign 4, apksigner verify OK.
+  extractNativeLibs=true already in manifest, compressed .so is legal.
+  APK opt NOT device-tested (device work is the other agent's).
+
+== 3. Source shrink (base principle: simple/small, basic only) ==
+core/ipin_index.c 1342->669, ipin_index.h 974->1996,
+core/ipin_classify.c 4791->3978, ipin_classify.h 3453->3335,
+core/test_classify.c 6073->6037: subtotal 16633->16015 (-618)
+  - lower/count_sub duplicated in ipin_index.c + ipin_classify.c and
+    hit-insertion duplicated inline vs hit_insert: merged into one
+    static-inline ipin_count_sub/ipin_hit_insert in ipin_index.h.
+    NULL-hay safe (classify passed NULL title; index behavior unchanged).
+  - ipin_class_name_zh deprecated alias deleted (h+c+test): it was the
+    root cause of duplicate 'study study' output; shells must print
+    ipin_class_name once. No remaining references (grep exit 1).
+shell/linux/ipin.c 37867->37778 (-89): unused msleep deleted
+  (was -Wunused-function; gc-sections already dropped it from binary).
+core/ed25519.c deleted (-14): file content was literally "404: Not Found",
+  referenced by no build.
+Total product source -721 bytes. build_tool.py 630->2094 (opt builder,
+not shipped in pyz); new build-opt.sh / build-apk-opt.sh scripts.
+
+Annotate-only (big change, NOT done, for owner decision):
+  - ipin_classify (text 2255B/object) is ecology, not base protocol:
+    candidate to move core->shell; leaf nodes could drop classify+index
+    (~1.9KB linked) but HQ ranker + APK native classify use it today.
+  - ipin_keys (3746B, 3-layer certs/backup) and ipin_index (680B):
+    keep in core while formats frozen (FREEZE.md); shell-ward later.
+  - core/seed.c + ed25519_create_seed decl: unused by every build
+    (shells own randomness); suggest removing vendored pair together.
+  - ge.o text 36851B is mostly precomp table: runtime-computing it is
+    the biggest remaining lever but trades speed/crypto risk; not done.
+
+== 4. Windows classify duplicate output ==
+Root cause: old shell printed English name + ipin_class_name_zh second
+%s; after English-only change alias returned English -> 'study study'
+(evidence-english-2026-12-26.log:118). Current ipin_win.c (regenerated
+from linux/ipin.c) has exactly one printf("class=%s scores=...") and no
+class_name_zh reference; alias now deleted from core so it cannot recur.
+ipin-opt.exe strings: one 'class=%s scores=%d,%d,%d,%d,%d,%d' format
+('study' x2 in strings = keyword blob + NAMES blob, expected).
+NOT tested on Windows. Exe hang issue untouched per scope.
+Same-class scan: linux/win printf exact-duplicate lines are only
+different code paths (send/enc/listen 'hq: %s', identity guards);
+no same-run duplicate output found.
+
+== 5. Verification (PARTIAL, not PASS) ==
+core tests rebuilt gcc -Oz -Wall -Wextra, all exit 0, 0 FAIL:
+  test_core 4 lines, test_proto 4, test_keys 52, test_classify 32
+  (both end RESULT: ALL CHECKS PASSED where printed).
+linux ipin vs ipin-opt vs ipin-static-opt identical output:
+  usage line; classify study exam english -> class=study scores=0,3,0,0,0,0;
+  classify money bank fund -> class=money scores=0,0,0,3,0,0;
+  unknown command exit 1.
+ipin-opt local loop: init/id ok; hq 14711 + node --once (registered,
+  reported +2, alive) + search study -> hits=1 score 6, query class=study.
+tool-opt pyz: --help exit 0 (description intact), status exit 0 same
+  JSON shape as original pyz.
+apk-opt: apksigner verify OK; not installed on any device.
+android/macos/windows opt: format checked with file(1) only,
+  runtime UNVERIFIED (no device/Mac/Windows run in this batch).
+English-only: han count in changed files = 0 except
+  core/ipin_classify.c 50 (classification keywords, data) and
+  core/test_classify.c 200 (test corpus), both annotated in-file.
+  Pre-existing Chinese UI strings inside tool/deploy/gateway sources
+  bundled into pyz were not introduced here and are out of this scope;
+  translating them is a separate batch.
+Not released, not pushed to GitHub, originals not replaced.

@@ -1,0 +1,252 @@
+IPIN gateway speed pass (batch B) - 2026-12-26 - PARTIAL (not PASS)
+Scope: shell/gateway/ipin_gateway.py, ipin_ranker.py, README.md only.
+No devices touched, no 443/DNS, no Aliyun config change, no publish,
+no GitHub push. Heavy bench on local temp HQ (shell/linux/ipin hq,
+temp IPIN_HOME) + local gateway on temp ports.
+
+METHOD
+- Seed: 2000 entries / 50 nodes written to HQ store.txt before HQ start
+  (524070 bytes); gateway --hq 127.0.0.1:<temp> --ranker auto (system
+  python3.12, no onnxruntime -> auto=tfidf). Keep-alive HTTP client,
+  warmup 5, n=60 per endpoint; concurrency 20 threads.
+- search tfidf/auto query "temperature sensor" = 960 hits (~180KB JSON,
+  client parse included); search rule same query = 0 hits (substring).
+- REPORT = POST /entries level-3 token, unique title each time,
+  native-frame write into local HQ.
+- VM: 1.5 shared CPU, other agents running; loadavg during runs
+  0.6-3.3. Two before runs + two after runs; primary table uses
+  before-2 / after-2 (closest load), raw logs for all runs below.
+  Treat p95 spikes as load noise unless repeated.
+
+HOTSPOTS FOUND (micro, 2165 entries, before)
+- Store.load() re-read+re-parsed store.txt on EVERY request, _unesc
+  char-by-char Python loop: 61.9ms mean. Dominated /health, /devices,
+  rule search.
+- TfidfRanker.rank re-tokenized all docs + rebuilt df/vectors per
+  query: 73.4ms mean.
+- Nagle + delayed ACK: /health and REPORT had ~100ms / ~52ms floors
+  (min) = parse/work + ~40ms held small second write.
+- Ed25519 pure Python: sign 2.92ms, verify 6.74ms mean (REPORT path
+  pays both: sign frame + verify HQ reply).
+- Per-request stderr log line; tokens.json re-read per request
+  (0.024ms, minor); ranker available()/auto probing per search.
+
+CHANGES
+1. Store: stat-keyed parse cache (inode, mtime_ns, size), version
+   counter bumped on change; callers get dict copies; health uses
+   counts(), devices nodes() only; legacy _rewrite seeds the cache.
+   _unesc fast path when no backslash. Store.lock -> RLock (legacy
+   write holds lock while load() may reparse; first regression run
+   deadlocked in MCP write, caught and fixed, see below).
+2. Rankers: rank(query, entries, version=store_version). rule caches
+   lowercased fields per version; tfidf builds doc vectors + inverted
+   index once per version, query touches postings only. Same formulas;
+   tfidf tie-break by index to match old stable-sort order exactly.
+   onnx available() cached 5s; gateway ranker_status/auto cached 5s.
+3. Ed25519: fixed-base 5-bit window table for [e]B (51 adds, built
+   once ~13.7ms at Identity init), width-4 wNAF for [k]A,
+   int.to_bytes encoding, decoded-point cache (128) for repeat
+   senders. Deterministic signatures byte-identical to before:
+   9/9 pre-change vectors (3 seeds x 3 msgs) pub/id/sig identical,
+   tampered msg/sig rejected.
+4. TCP_NODELAY on HTTP accepted sockets + native-HQ socket.
+5. Per-request stderr logging opt-in via IPIN_GW_LOG=1.
+6. Tokens file stat-cached.
+
+RESULTS primary (2000 entries, ms, n=60 unless noted)
+endpoint                before mean/p50/p95      after mean/p50/p95
+GET /health             168.2 / 112.0 / 394.9     0.35 / 0.28 / 0.91
+GET /devices            155.4 / 130.8 / 300.0     0.49 / 0.40 / 1.01
+GET /search rule        120.5 / 105.0 / 197.1     1.33 / 1.22 / 1.83
+GET /search tfidf       181.0 / 190.1 / 260.4     8.01 / 7.09 / 13.64
+GET /search auto        139.6 / 137.6 / 157.1    10.26 / 6.88 / 37.54*
+POST /entries REPORT     55.3 /  53.5 /  64.0     8.24 / 5.97 / 34.34*
+conc search tfidf 20x10  thr 5.9 req/s mean 3238  thr 74.4 req/s mean 203
+conc search rule  20x10  thr 14.1 req/s mean 1305 thr 110.8 req/s mean 145
+conc REPORT       20x5   thr 74.7 req/s mean 241  thr 119.1 req/s mean 150
+* p95 spikes in after auto/REPORT: periodic ~35ms (HQ store save /
+  heartbeat-triggered reparse+index rebuild and/or VM load bursts);
+  p50 is the stable figure. First search after a store change pays
+  reparse + tfidf index rebuild once (by design).
+
+MICRO after (2165 entries, n=50, mean/p50 ms)
+Store.load() cached copies 0.35/0.25 (before 61.9/60.6)
+RuleRanker.rank cached     0.46/0.46 (before 1.34/1.31, fresh obj)
+TfidfRanker.rank cached    0.90/0.90 (before 73.4/70.4)
+Identity.sign              0.52/0.52 (before 2.92/2.87)
+Identity.verify            2.80/2.77 (before 6.74/6.48)
+Gateway.search auto        2.12/1.95 (before 136.2/131.5)
+Gateway.health             0.005/0.004 (before 68.3/60.1)
+Gateway.devices            0.027/0.026 (before 64.1/60.0)
+Tokens.resolve             0.004 (before 0.024)
+
+SMALL SCALE after (20 entries, closer to current real size, n=60 p50)
+health 0.19ms, devices 0.30ms, search rule 0.22ms, tfidf 0.30ms,
+REPORT 4.82ms; conc search tfidf thr 1368 req/s, conc REPORT 202 req/s.
+
+EQUIVALENCE
+- Ed25519: 9/9 vectors byte-identical (above).
+- Rankers old vs new, 8 queries x rule/tfidf on 2165 entries:
+  identical (index, score) lists incl. order; version bump rebuilds
+  index and finds new entry.
+
+REGRESSION (after, this VM)
+- test_gateway.py: RESULT 50/50 checks ok (legacy mode; first run
+  deadlocked 36 OK then MCP timeout -> RLock fix -> 50/50).
+- test_gateway2.py (venv python + bge-small-zh onnx model):
+  RESULT 16/16 checks ok.
+- test_mcp_client.py (official mcp SDK): verification OK.
+- Product surface English-only: only non-ASCII in gateway sources is
+  the pre-existing CJK tokenization range in ipin_ranker.py.
+
+ALIYUN HQ LIGHT QUERY - UNVERIFIED from this VM
+- 1 signed QUERY (type 4) probe to hq.example.com:8093: connection
+  reset. Connect-only x3 landed on peer 198.19.0.1:3128 in 0.3-5.1ms
+  = VM egress proxy intercept, not Aliyun (matches earlier
+  evidence-paperdata note: VM egress is proxy-only). No config was
+  changed, no load sent (4 connection attempts total). Real Aliyun
+  HQ query latency (network incl.) must be measured from a device/PC
+  network; not fabricated here.
+
+PARTIAL / UNVERIFIED
+- Aliyun HQ latency (above); public-network gateway latency.
+- Bench is one VM under shared load; absolute ms will differ on
+  Aliyun/device hardware. 2000-entry seed is synthetic.
+- Store cache invalidation relies on (inode, mtime_ns, size): a
+  same-size rewrite within the same mtime_ns tick would be missed
+  until next change (HQ rewrites via replace/save; not observed).
+- onnx ranker speed not benched here (model inference dominates;
+  entry-vector cache already existed); http ranker still no key.
+- Not released, not pushed to GitHub.
+
+RAW LOGS FOLLOW
+
+=== bench before-1 ===
+seed entries=2000 nodes=50 store_bytes=524070 tmp=/tmp/ipin-bench-5lmpzb5y label=before-1
+health: {"status": "ok", "level": 3, "owner": false, "nodes": 51, "entries": 2000, "store": "/tmp/ipin-bench-5lmpzb5y/hq/store.txt", "write_path": "native-frame", "ranker_default": "auto", "rankers": {"rule": {"available": true}, "tfidf": {"available": true}, "onnx": {"available": false, "why": "no --embed-
+BENCH GET /health                  n=60   mean= 122.247 p50= 111.911 p95= 172.959 min= 100.023 max= 218.215 
+BENCH GET /devices                 n=60   mean= 123.522 p50= 106.976 p95= 234.457 min=  98.053 max= 356.980 
+search rule hits=0 ranker=rule fallback=None
+BENCH GET /search ranker=rule      n=60   mean= 155.148 p50= 122.324 p95= 300.412 min= 100.046 max= 400.007 
+search tfidf hits=960 ranker=tfidf fallback=None
+BENCH GET /search ranker=tfidf     n=60   mean= 450.128 p50= 409.514 p95= 677.351 min= 306.913 max= 905.089 
+search auto hits=960 ranker=tfidf fallback=None
+BENCH GET /search ranker=auto      n=60   mean= 292.285 p50= 286.127 p95= 496.367 min= 166.909 max= 504.998 
+BENCH POST /entries (REPORT)       n=60   mean=  54.749 p50=  53.020 p95=  61.900 min=  51.956 max=  73.423 
+BENCH conc search tfidf 20x10      n=200  mean=5580.524 p50=4982.446 p95=11390.160 min= 639.298 max=12998.943 wall=61.530s thr=3.3 req/s errs=0
+BENCH conc search rule 20x10       n=200  mean=3495.143 p50=2902.077 p95=8121.514 min=  92.864 max=11479.461 wall=36.521s thr=5.5 req/s errs=0
+BENCH conc report 20x5             n=100  mean= 227.478 p50= 250.658 p95= 288.990 min=  13.835 max= 460.322 wall=1.260s thr=79.3 req/s errs=0
+final health entries=2165 nodes=51
+bench done label=before-1
+
+=== bench before-2 (old code, /tmp/gw-before) ===
+seed entries=2000 nodes=50 store_bytes=524070 tmp=/tmp/ipin-bench-45ymxzkv label=before-2
+health: {"status": "ok", "level": 3, "owner": false, "nodes": 51, "entries": 2000, "store": "/tmp/ipin-bench-45ymxzkv/hq/store.txt", "write_path": "native-frame", "ranker_default": "auto", "rankers": {"rule": {"available": true}, "tfidf": {"available": true}, "onnx": {"available": false, "why": "no --embed-
+BENCH GET /health                  n=60   mean= 168.214 p50= 112.044 p95= 394.884 min=  99.927 max= 503.520 
+BENCH GET /devices                 n=60   mean= 155.364 p50= 130.758 p95= 299.964 min=  98.911 max= 480.028 
+search rule hits=0 ranker=rule fallback=None
+BENCH GET /search ranker=rule      n=60   mean= 120.464 p50= 104.991 p95= 197.073 min= 100.731 max= 230.754 
+search tfidf hits=960 ranker=tfidf fallback=None
+BENCH GET /search ranker=tfidf     n=60   mean= 181.044 p50= 190.082 p95= 260.401 min= 132.238 max= 356.808 
+search auto hits=960 ranker=tfidf fallback=None
+BENCH GET /search ranker=auto      n=60   mean= 139.557 p50= 137.648 p95= 157.117 min= 131.317 max= 159.774 
+BENCH POST /entries (REPORT)       n=60   mean=  55.286 p50=  53.538 p95=  64.030 min=  51.934 max=  84.203 
+BENCH conc search tfidf 20x10      n=200  mean=3238.446 p50=3186.203 p95=5616.612 min= 268.839 max=8140.623 wall=33.675s thr=5.9 req/s errs=0
+BENCH conc search rule 20x10       n=200  mean=1305.321 p50=1206.528 p95=2613.406 min=  75.578 max=3554.824 wall=14.232s thr=14.1 req/s errs=0
+BENCH conc report 20x5             n=100  mean= 241.192 p50= 263.545 p95= 304.775 min=  20.360 max= 311.542 wall=1.338s thr=74.7 req/s errs=0
+final health entries=2165 nodes=51
+bench done label=before-2
+
+=== bench after-1 ===
+seed entries=2000 nodes=50 store_bytes=524070 tmp=/tmp/ipin-bench-40id94jh label=after-1
+health: {"status": "ok", "level": 3, "owner": false, "nodes": 51, "entries": 2000, "store": "/tmp/ipin-bench-40id94jh/hq/store.txt", "write_path": "native-frame", "ranker_default": "auto", "rankers": {"rule": {"available": true}, "tfidf": {"available": true}, "onnx": {"available": false, "why": "no --embed-
+BENCH GET /health                  n=60   mean=   1.678 p50=   0.281 p95=   3.335 min=   0.238 max=  66.352 
+BENCH GET /devices                 n=60   mean=   1.999 p50=   0.434 p95=   3.481 min=   0.380 max=  65.482 
+search rule hits=0 ranker=rule fallback=None
+BENCH GET /search ranker=rule      n=60   mean=   8.156 p50=   3.508 p95=  64.168 min=   1.370 max=  65.716 
+search tfidf hits=960 ranker=tfidf fallback=None
+BENCH GET /search ranker=tfidf     n=60   mean=  27.102 p50=  12.965 p95=  79.665 min=   6.015 max= 107.590 
+search auto hits=960 ranker=tfidf fallback=None
+BENCH GET /search ranker=auto      n=60   mean=  23.150 p50=   7.590 p95=  75.020 min=   6.256 max=  80.283 
+BENCH POST /entries (REPORT)       n=60   mean=  21.481 p50=   8.422 p95=  71.976 min=   5.455 max=  78.556 
+BENCH conc search tfidf 20x10      n=200  mean= 520.519 p50= 401.771 p95=1376.917 min=  14.086 max=2303.611 wall=6.094s thr=32.8 req/s errs=0
+BENCH conc search rule 20x10       n=200  mean= 239.331 p50= 107.621 p95=1325.441 min=   5.317 max=2289.659 wall=3.295s thr=60.7 req/s errs=0
+BENCH conc report 20x5             n=100  mean= 386.855 p50= 319.496 p95= 887.763 min=  14.608 max=1211.631 wall=2.230s thr=44.8 req/s errs=0
+final health entries=2165 nodes=51
+bench done label=after-1
+
+=== bench after-2 ===
+seed entries=2000 nodes=50 store_bytes=524070 tmp=/tmp/ipin-bench-sg3_ro9y label=after-2
+health: {"status": "ok", "level": 3, "owner": false, "nodes": 51, "entries": 2000, "store": "/tmp/ipin-bench-sg3_ro9y/hq/store.txt", "write_path": "native-frame", "ranker_default": "auto", "rankers": {"rule": {"available": true}, "tfidf": {"available": true}, "onnx": {"available": false, "why": "no --embed-
+BENCH GET /health                  n=60   mean=   0.350 p50=   0.277 p95=   0.912 min=   0.234 max=   1.137 
+BENCH GET /devices                 n=60   mean=   0.488 p50=   0.395 p95=   1.010 min=   0.364 max=   1.570 
+search rule hits=0 ranker=rule fallback=None
+BENCH GET /search ranker=rule      n=60   mean=   1.331 p50=   1.215 p95=   1.832 min=   1.122 max=   5.463 
+search tfidf hits=960 ranker=tfidf fallback=None
+BENCH GET /search ranker=tfidf     n=60   mean=   8.005 p50=   7.092 p95=  13.640 min=   5.920 max=  20.493 
+search auto hits=960 ranker=tfidf fallback=None
+BENCH GET /search ranker=auto      n=60   mean=  10.262 p50=   6.878 p95=  37.538 min=   5.846 max=  55.068 
+BENCH POST /entries (REPORT)       n=60   mean=   8.242 p50=   5.967 p95=  34.340 min=   5.328 max=  36.106 
+BENCH conc search tfidf 20x10      n=200  mean= 202.692 p50= 130.813 p95= 591.096 min=  13.054 max=1795.438 wall=2.689s thr=74.4 req/s errs=0
+BENCH conc search rule 20x10       n=200  mean= 145.170 p50=  78.500 p95= 910.219 min=   5.276 max=1467.494 wall=1.804s thr=110.8 req/s errs=0
+BENCH conc report 20x5             n=100  mean= 149.658 p50= 169.240 p95= 196.081 min=   8.806 max= 238.417 wall=0.840s thr=119.1 req/s errs=0
+final health entries=2165 nodes=51
+bench done label=after-2
+
+=== bench after-small (20 entries) ===
+seed entries=20 nodes=50 store_bytes=8343 tmp=/tmp/ipin-bench-bn5lf3ov label=after-small
+health: {"status": "ok", "level": 3, "owner": false, "nodes": 51, "entries": 20, "store": "/tmp/ipin-bench-bn5lf3ov/hq/store.txt", "write_path": "native-frame", "ranker_default": "auto", "rankers": {"rule": {"available": true}, "tfidf": {"available": true}, "onnx": {"available": false, "why": "no --embed-mo
+BENCH GET /health                  n=60   mean=   0.209 p50=   0.191 p95=   0.313 min=   0.171 max=   0.527 
+BENCH GET /devices                 n=60   mean=   0.307 p50=   0.302 p95=   0.360 min=   0.280 max=   0.387 
+search rule hits=0 ranker=rule fallback=None
+BENCH GET /search ranker=rule      n=60   mean=   0.232 p50=   0.216 p95=   0.326 min=   0.191 max=   0.514 
+search tfidf hits=10 ranker=tfidf fallback=None
+BENCH GET /search ranker=tfidf     n=60   mean=   0.354 p50=   0.304 p95=   0.602 min=   0.260 max=   0.770 
+search auto hits=10 ranker=tfidf fallback=None
+BENCH GET /search ranker=auto      n=60   mean=   0.361 p50=   0.318 p95=   0.625 min=   0.267 max=   0.798 
+BENCH POST /entries (REPORT)       n=60   mean=   4.886 p50=   4.823 p95=   5.550 min=   4.448 max=   6.088 
+BENCH conc search tfidf 20x10      n=200  mean=   9.989 p50=   5.586 p95=  39.154 min=   1.062 max=  94.321 wall=0.146s thr=1368.2 req/s errs=0
+BENCH conc search rule 20x10       n=200  mean=   9.781 p50=   5.088 p95=  32.474 min=   0.849 max=  91.276 wall=0.132s thr=1514.9 req/s errs=0
+BENCH conc report 20x5             n=100  mean=  86.606 p50=  93.582 p95= 118.926 min=   6.996 max= 157.420 wall=0.496s thr=201.7 req/s errs=0
+final health entries=185 nodes=51
+bench done label=after-small
+
+=== micro before ===
+store: /tmp/ipin-bench-5lmpzb5y/hq/store.txt 543680
+nodes=51 entries=2165
+MICRO Store.load() 2000 entries          n=50 mean=  61.917 p50=  60.607 p95=  72.071
+MICRO Tokens.resolve(valid)              n=50 mean=   0.024 p50=   0.023 p95=   0.030
+verify ok: True
+MICRO Identity.sign                      n=30 mean=   2.924 p50=   2.870 p95=   3.481
+MICRO Identity.verify                    n=30 mean=   6.736 p50=   6.477 p95=   8.624
+MICRO RuleRanker.rank                    n=30 mean=   1.339 p50=   1.306 p95=   1.504
+MICRO TfidfRanker.rank (same obj)        n=30 mean=  73.421 p50=  70.356 p95=  93.905
+MICRO OnnxRanker.available (no model)    n=50 mean=   0.003 p50=   0.003 p95=   0.003
+MICRO Gateway.search auto                n=30 mean= 136.227 p50= 131.498 p95= 178.694
+MICRO Gateway.search rule                n=30 mean=  66.685 p50=  62.032 p95=  89.362
+MICRO Gateway.health                     n=30 mean=  68.262 p50=  60.059 p95= 128.123
+MICRO Gateway.devices                    n=30 mean=  64.133 p50=  60.026 p95=  99.257
+
+=== micro after (2165 entries) ===
+Identity init incl fixed-base table build ms=13.7
+entries=2165 nodes=51
+MICRO Store.load() cached copies           n=50 mean=   0.349 p50=   0.254 p95=   0.336
+MICRO RuleRanker.rank version-cached       n=50 mean=   0.464 p50=   0.464 p95=   0.518
+MICRO TfidfRanker.rank version-cached      n=50 mean=   0.904 p50=   0.899 p95=   0.954
+MICRO Gateway.search auto (960+ hits)      n=50 mean=   2.123 p50=   1.952 p95=   2.294
+MICRO Gateway.search rule                  n=50 mean=   1.249 p50=   1.243 p95=   1.276
+MICRO Gateway.health                       n=50 mean=   0.005 p50=   0.004 p95=   0.005
+MICRO Gateway.devices                      n=50 mean=   0.027 p50=   0.026 p95=   0.028
+
+=== aliyun probe ===
+probe FAILED: ConnectionResetError(104, 'Connection reset by peer')
+connect-only 1 ok 5.1ms peer=('198.19.0.1', 3128)
+connect-only 2 ok 0.3ms peer=('198.19.0.1', 3128)
+connect-only 3 ok 0.3ms peer=('198.19.0.1', 3128)
+
+=== regression tails ===
+/tmp/test-gw-after2.log:RESULT 50/50 checks ok
+/tmp/test-gw-after2.log:PARTIAL - this run is legacy store-file mode (no --hq); native-frame writes/concurrency/ranker/MCP-SDK covered by test_gateway2.py + test_mcp_client.py. UNVERIFIED: public 443/real CA cert, browser WS client, token revocation/rotation, IPv6, owner powers beyond level3+flag
+/tmp/test-gw2-after.log:RESULT 16/16 checks ok
+/tmp/test-gw2-after.log:PARTIAL - UNVERIFIED: non-linux HQ DELETE handling (windows/android/macos binaries not rebuilt), http embeddings ranker (no API key), onnx ranker quality beyond this 12-entry/10-query set, gateway seed backup/rotation, public network
+/tmp/test-mcp-after.log:MCP SDK client verification OK

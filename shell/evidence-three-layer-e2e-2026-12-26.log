@@ -1,0 +1,21 @@
+tmp /tmp/ipin-3layer-iyv1egy1
+shard0 port=35721 catalog=120
+shard1 port=37281 catalog=120
+ok   multi-node report all cataloged [120, 120]
+ok   mid catalogs hold labels only (no body/title bytes) []
+ok   high-layer cross-shard query hits all topics 6/6
+ok   query hits carry labels only, no title/text 
+ok   fetch original live from node, hash fresh 6 fetched
+ok   stranger label report denied (pending approval) {'ok': False, 'denied': True, 'error': 'pending join approval'}
+ok   stranger query level1 denied, zero content {'ok': False, 'error': 'level 1 (presence) may not query the catalog', 'denied': True, 'hits': []}
+ok   stranger fetch denied {'ok': False, 'eid': '123adaa6f08210e4', 'error': 'level 1 (presence) may not fetch originals', 'denied': True}
+ok   capability status level2 via gateway {'ok': True, 'target': 'capnode', 'node_id': 'ipin1choo4u4rpr6llhilnarbvdrsl37v32n2r22mpkbl7fbpxdctvtja', 'capability': 'status', 'required_level': 2, 'level': 
+ok   capability no-token denied 403
+ok   capability L3 non-owner denied 403
+ok   capability L3 default off even for owner {'ok': False, 'target': 'capnode', 'node_id': 'ipin1choo4u4rpr6llhilnarbvdrsl37v32n2r22mpkbl7fbpxdctvtja', 'capability': 'light.sim', 'required_level': 3, 'leve
+ok   owner signed switch enables L3 item sw-3layer-light-0001
+ok
+switch l3-on light.sim applied
+ok   capability L3 owner-confirmed simulated light on {'ok': True, 'target': 'capnode', 'node_id': 'ipin1choo4u4rpr6llhilnarbvdrsl37v32n2r22mpkbl7fbpxdctvtja', 'capability': 'light.sim', 'required_level': 3, 'level
+METRICS {"cap_call_ms_p50": 6.194, "cap_call_ms_p95": 7.457, "cap_call_samples": 22, "cross_shard_query_ms_p50": 20.213, "cross_shard_query_ms_p95": 57.274, "entries": 240, "fetch_ms_p50": 18.446, "fetch_ms_p95": 24.919, "mid0_db_bytes": 155648, "mid1_db_bytes": 159744, "nodes": 12, "report_entries_per_s": 105.2, "report_ms_p50": 8.978, "report_ms_p95": 10.907}
+three-layer E2E: 14/14 ok, fails=[]

@@ -1,0 +1,87 @@
+IPIN tool cross-device install 2026-12-26 (Asia/Shanghai) PARTIAL, not published, no GitHub push
+scope: shell/tool menu 12 + CLI scan/remote-install. Installer discovers
+targets (LAN shout / adb / ssh), pushes matching payload (sha256 checked
+against bundle manifest), installs on target, verifies THREE things on
+the target itself: (1) real report ack from HQ, (2) unique marker entry
+really stored at HQ, (3) search on target finds it. Bilingual menu kept
+(zh/en, L switch). Meizu 20 not touched. Samsung scan-only (frozen).
+tool: ipin-tool.pyz 1945151B sha256 a277166484e209d9ac50d88934489c7ed386eb467db803692055f2d8052eb4ef
+      ipin-tool-opt.pyz 1930718B sha256 878dcd7d4740bb454f809f45264ed515927b7f5f5f12bc24c5f4c4b9104d6833
+hq: hq.example.com:8093 (prod, untouched; installs used separate dirs/identities)
+
+[local tests]
+test_remote.py 12 OK + 1 SKIP (agent VM sandbox refuses UDP send;
+announce parse+sig verified locally, listen path ran):
+ ssh parse, esp32 unverified, announce sig, adb-stub scan
+ (arm64 -> android-arm64), mdns listed, stub-adb remote-install vs
+ local HQ report/store/search all true, reinstall keeps identity,
+ menu 12 bilingual.
+test_install.py regression FAILURES 0 (local one-click unchanged).
+bug found+fixed during real run: ssh/scp must pass -i ~/.ssh/id_ed25519
+explicitly when present (HOME mismatch made default identity lookup fail
+with Permission denied on the agent VM).
+
+[computer scan, Windows tucaiyao, E:\yaoyao-work\ipin-remote-test\]
+pyz copied by scp, sha256 on computer = a2771664... matches local.
+scan --lan-sec 5: adb found 192.168.137.61:5555 SM-G9900 sdk36 and
+192.168.137.75:5555 MatePad Air sdk32, both arm64-v8a ->
+payload android-arm64 installable; mdns services listed both;
+ARP neighbours_count 672-706 (dorm LAN, presence only, list capped 64);
+serial_ports [] (no ESP32 board).
+LAN shout: signed type-23 announce shouted on computer
+(255.255.255.255 + 127.0.0.1, name computer-shout-test,
+id ipin1yg5jtqesjx6ddu4gpb6krkkndqkaglyc7zrbvntix2ccwpvdweza);
+tool scan heard it from 192.168.137.1 (broadcast) and 127.0.0.1,
+sig_ok=true. NOTE: shout sender was a test identity on the computer
+itself; tablet/samsung APK nodes did not shout during scans (heard=[]
+without test shout). LAN = presence/discovery of existing nodes only;
+install channel is adb/ssh.
+menu 12 on computer (en after L): scan listed both adb targets,
+ESP32 unverified line shown, cancel returned to menu, exit 0.
+(zh menu text garbles in ssh console capture only; local zh verified.)
+
+[computer -> tablet install, REAL]
+remote-install --target adb:192.168.137.75:5555 --name matepad-air-remote
+payload android-arm64 152464B sha256 e8f005786999d22db596a0e0af5d85155497d335cd9c11c0fb0f7c3dd05880d2
+pushed to /data/local/tmp/ipin-remote/ipin (new dir; existing APK node
+and /data/local/tmp/ipin-home untouched, org.ipin.node pid 27606 same
+before/after).
+identity ipin1bpjldlkyode2mql57zu3tglb6674moiwwpqyo4ar5mga67u4g6pq
+marker ipin-remote-eb8333feec45
+1) report: hq ok registered + ok reported x2 dedup=0 (total 49->50), exit 0
+2) store: marker entry in HQ store (unique marker, dedup=0 increment)
+3) search on tablet: hits=1 nodes=17 entries=50
+   [matepad-air-remote] install-check.txt: ipin-remote-eb8333feec45 ...
+verify_three all true. installed=true.
+
+[ssh -> server install, REAL; installer host = agent VM]
+Windows computer has no ssh key for the server (~/.ssh has config/
+known_hosts only), so server install ran from the agent VM with the
+same tool; do not claim computer->server ssh.
+scan --ssh root@127.0.0.1:12222 (tailscale forward to Aliyun):
+ linux x86_64 iZbp10em0iz2qh4yxqct5iZ -> linux-x86_64 installable.
+remote-install --target ssh:root@127.0.0.1:12222 --name aliyun-remote
+ --dir ipin-remote-test
+payload linux-x86_64 158864B sha256 cad963b3550138efba85b45ed851f17ce1133c92d6759d82f2c0ed4ed5c28347
+scp to ~/ipin-remote-test/ipin (prod /opt/ipin + ipin-hq service
+untouched, systemctl active before/after).
+identity ipin1ebxpj33jwpvwgf4u5owxt5x7e3sn2luaxmoktzp43xwq53dc32cq
+marker ipin-remote-afbaf49a1abb
+1) report: hq ok registered + ok reported x2 dedup=0 (total 51->52), exit 0
+2) store: marker entry in HQ store (unique marker, dedup=0 increment)
+3) search on server: hits=1 nodes=18 entries=52
+   [aliyun-remote] install-check.txt: ipin-remote-afbaf49a1abb ...
+verify_three all true. installed=true.
+
+[unverified / PARTIAL]
+ESP32: no board, serial_ports [] on computer and VM; remote-install
+ --target esp32 returns installed=false + mini-thumb/mini-arm/
+ mini-riscv32/mini-src payload list. Flash UNVERIFIED.
+Samsung SM-G9900: scan-discovered only, NOT installed (frozen,
+ never-sleeping manual step still pending).
+Tablet/samsung APK nodes do not LAN-shout (heard only test shout).
+Windows ssh target, macOS target, ordinary-user trial: unverified.
+Long-term survival of the two new remote identities: not started
+(node --once only; no daemon left running by remote-install).
+status PARTIAL: cross-device scan+push+install+verify-three proven
+computer->tablet (adb) and VM->server (ssh); not published.

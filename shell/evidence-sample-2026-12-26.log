@@ -1,0 +1,29 @@
+IPIN system sample + AI one-click MCP access evidence 2026-12-26 CST (PARTIAL, not released, not pushed to GitHub)
+
+Sample: shell/sample/ (ipin_sample.py launcher stdlib-only, start.sh, README.md bilingual, test_sample.py)
+One command: ./shell/sample/start.sh  (= ipin_sample.py start; --detach / stop / status / check / demo / ai-config / pack)
+Stack: HQ native C (shell/linux/ipin-static-opt) + gateway HTTP/WS/MCP + mid-layer label index/frames 16-22 + dual DB (private hq/store.txt + separate hq/public.db owner-copied, fixed level2 no-token)
+Defaults: data ~/.ipin-sample, HQ 14711, gateway 18443, mid 18096 (0=auto)
+AI configs generated on start + ai-config: ai/claude-desktop.json, claude-code.mcp.json, cursor.mcp.json, generic-mcp.json, http-api.txt, README-AI.md (0600, level2 reader token default, owner token never in AI config; --level 3 optional)
+
+test_sample.py 25/25 OK:
+OK   one-command detached start; banner lists AI configs
+OK   public search no-token hits copy; private absent from public hits
+OK   dual DB separate store.txt + public.db files
+OK   4 AI configs 0600 reader-only, owner token absent
+OK   MCP ipin_search / ipin_public_search via generated config (spawned as AI client would)
+OK   launcher check 12/12 on running stack: health, HTTP reader search, public no-token, private absent, reader write 403, MCP initialize/tools-list(4 tools)/search/public-search, mid-layer labels-only query + fetch original + label-frame query
+OK   stop rc=0; all sample ports closed after stop
+OK   pack bundle 154998B in test; contains launcher/start.sh/bin/ipin/README/gateway+ranker/midlayer/MANIFEST; no tokens/data
+OK   extracted bundle demo 12/12 OK (bundle alone, temp dir)
+Foreground start.sh + SIGINT: banner, Ctrl-C stops all ("stopped"), AI configs written (timeout rc=124 is timeout's own code)
+
+Bundle: shell/sample/dist/ipin-sample.tar.gz 154997 bytes
+sha256 f29717848cce583f91174784b360ab5e8f6b653934d0143f79752addda783c31 (MANIFEST.txt inside with per-file sha256)
+Note: first demo run 11/12 was a check bug (public search response echoes query string); fixed to assert on hits, re-ran full test 25/25.
+
+Unverified / PARTIAL:
+- Bundle HQ binary Linux x86-64 static only; Windows/macOS/Android nodes not in sample bundle
+- MCP verified via raw stdio JSON-RPC spawned from generated config; specific AI hosts (Claude Desktop/Code, Cursor) not tested on this host, official mcp SDK not installed here
+- Localhost only: no TLS/public port/NAT; mid-layer sync from local HQ store at startup (label frames live); ordinary-user validation not done
+- Not released, not pushed to GitHub

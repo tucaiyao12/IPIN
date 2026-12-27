@@ -1,0 +1,96 @@
+IPIN Windows hang fix + classify duplicate + optimization measurement
+2026-12-26 ~01:17-01:35 CST, PARTIAL (not PASS), not pushed to GitHub.
+Meizu 8h survival untouched; PC deploy node pid29768 (old exe, Aliyun HQ) untouched.
+
+== 1. classify duplicate output "study study" ==
+Root cause: English-only change made ipin_class_name_zh() a deprecated
+alias returning the English name, and shell/linux/ipin.c was fixed to
+print the class once, but (a) shell/windows/ipin_win.c is a GENERATED
+file (gen_win.py) and was never regenerated, still printing
+"class=%s %s" with name+name_zh; (b) shell/linux/ipin binary was stale
+and still printed "class=study <zh>".
+Fix: regenerated ipin_win.c via gen_win.py (also brings in the DELETE
+handler from linux/ipin.c), rebuilt linux + windows (+android/macos).
+Old windows exe (138240B) had no classify command at all
+("unknown command"); new exe has it.
+Verify:
+  linux ./ipin classify study english exam -> class=study scores=0,3,0,0,0,0
+  win   ipin.exe classify study english exam -> class=study scores=0,3,0,0,0,0 exit=0
+  core test_classify rebuilt+rerun: 27 checks, RESULT: ALL CHECKS PASSED
+
+== 2. Windows ipin.exe hang / WinError32 ==
+Reproduced on tutu PC: tool\ipin.exe classify/init/id all failed
+WinError32 sharing violation; copy/hash/openread also failed.
+Restart Manager API identified the locker: sftp-server.exe pid14880,
+started 2026-12-26 00:50:56, parent process already dead. An earlier
+SFTP upload of tool\ipin.exe (mtime 00:53:26) never closed the file,
+holding an exclusive lock, so the exe could not run at all and the
+tool fell back to python-seed. Not a code hang, not Chinese username.
+Fix: killed only orphan sftp-server pid14880. Lock released; file hash
+B715F273...E9C80F matched the old local exe exactly (upload was
+complete, just never closed). Old exe backed up on PC as
+win-opt-test\ipin-old-138240.exe.
+Also found (left untouched, reported): ~50 hung cmd/powershell
+processes from 2026-12-25 21:26-22:55 blocked on
+[Console]::In.ReadToEnd() (stdin EOF never arrived). They hold no
+ipin.exe lock (verified) but should be cleaned up by owner/parent.
+Hardening fix in shell/linux/ipin.c connect_to(): 10s SO_RCVTIMEO/
+SO_SNDTIMEO (Win DWORD / POSIX timeval) so a silent/dead HQ can no
+longer hang node/search forever. HQ replies immediately and node
+sleeps 30s between heartbeats with no recv pending, so 10s only
+fires on a dead peer. Verified against silent TCP server (accept,
+never reply): linux search 10171ms exit=1 "no valid result";
+windows search 10032ms exit=1. Before: infinite block.
+Chinese-path home verified on PC: IPIN_HOME=...\win-opt-test\<zh-home>
+init+id both exit=0, same id ipin1z6ijezigpie67gedjk3cuxrktgtmwrc22hphlbr4jrrzt7yjyiqa.
+
+New exe deployed to PC E:\yaoyao-work\projects\IPIN\tool\ipin.exe and
+win-opt-test\ipin.exe, sha256 8cf82a8c6c197af0074f0531d382c41223014847c80f57014eed0891242998f0
+(matches local shell/windows/ipin.exe). PC real-device test
+(local HQ 127.0.0.1:14711 on same PC, share\note.txt unique word):
+  init  name: win-opt-5 id: ipin1fp6dxt4g5camjuqc6fxhma7ks2l4i3zjefmuiy462xvmdorxdera exit=0
+  id    win-opt-1 ipin1u63dxb3k3xc3g4xt35zquhkuhdkdmahmgnfpok3rlteahsilkfqq exit=0
+  node --once  hq: ok registered | ok reported +0 total=2 | ok alive exit=0
+  search winopt20261226  hits=1 nodes=1 entries=2 [win-opt-1] note.txt exit=0
+  tool sandbox init now native: id_mode "C core binary (real Ed25519
+  wire id)", id ipin1ftthmywr2iekn7obxrqgkqswmvgtjuj4wawsl7teea2z7px6r7sq
+  (no python-seed fallback anymore)
+
+== 3. Optimization measurement (2026-12-26, medians, process spawn included) ==
+Sizes old -> new (bytes):
+  linux ipin          104496 -> 104496    (0, page alignment absorbs fix)
+  windows ipin.exe    138240 -> 146432    (+8192: classify cmd + DELETE handler + timeout; -s strip no change, already stripped)
+  android ipin-android-s 143056 -> 142976 (-80)
+  macos arm64-s       148752 -> 167664    (stale pre-classify/enc build refreshed; -O2, no gc-sections; runtime UNVERIFIED)
+  macos x86_64-s      121879 -> 136591    (same, runtime UNVERIFIED)
+  apk ipin.apk        123393 -> 123393    (not rebuilt this task)
+  tool ipin-tool.pyz   27035 -> 27035     (not rebuilt)
+  win exe sections: .text raw 88064, .rdata raw 51712 (precomp table), .data vsize 5430816 (BSS store arrays, not file size)
+
+Latency median ms (n):
+  linux: classify 2.53(21) init-fresh 3.13(11) id 2.69(21)
+         node-once report+heartbeat 3.23(11) search 2.23(21)
+  win PC: classify 9.8(11) init-fresh 14.9(5) id 10.2(11)
+         node-once 37.6(11) search 15.9(21)
+  (first-run outliers excluded by median; local HQ both sides)
+
+Idle / power-related (heartbeat interval 30s in C node loop):
+  linux node 65s: cpu_delta 0.000s (0.000%), RSS 2072576B, 3x ok alive
+  linux hq   65s: cpu_delta 0.000s (0.000%), RSS 5140480B
+  win node   35s: cpu_delta 0s (0%), WorkingSet 5394432B, 2x ok alive
+  win hq     35s: cpu_delta 0s (0%), WorkingSet 9572352B
+  Real battery mAh drain: UNVERIFIED (no power meter; CPU~0 + 30s
+  heartbeat is the proxy). APK heartbeat is the same C 30s loop.
+
+Stability / guard respawn (linux, deploy guard, kill -9 one worker):
+  trials 0.50s / 0.63s / 0.59s, median 0.59s (poll interval 0.5s)
+  Windows guard respawn: UNVERIFIED this task.
+
+Changed files: shell/linux/ipin.c (socket timeout), shell/windows/
+ipin_win.c (regenerated), binaries shell/linux/ipin,
+shell/windows/ipin.exe, shell/android/ipin-android{,-s},
+shell/macos/ipin-*-macos{,-s}. No protocol/frame change.
+UNVERIFIED: mac runtime, APK classify output, new win exe against
+Aliyun HQ (local HQ only; old deploy node still running), real mAh,
+8/24h survival (Meizu 8h still running, not interrupted), ordinary-
+user install. PARTIAL.

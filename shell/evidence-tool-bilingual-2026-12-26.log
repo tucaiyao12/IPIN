@@ -1,0 +1,51 @@
+OK menu zh items 
+OK menu en switch 
+OK menu mid hit 
+OK menu caps 
+OK menu sandbox discard 
+OK cli lang zh {   "lang": "zh" } 
+OK cli caps {   "capability": {     "source": "probe",     "caps": "dev2:os=linux,arch=x86_6
+OK cli mid stats {   "status": "ok",   "level": 2,   "owner": false,   "nodes": 1,   "entries": 4
+OK cli perm {   "perm": 2,   "meaning": "read-only (default)" } 
+OK cli iface {   "iface": {     "native": true,     "mcp": true,     "api": true   } } 
+OK cli status {   "tool": "tool-0.2-partial",   "root": "/tmp/ipin-tool-test2",   "perm": 2,  
+OK cli mesh demo 17/17 3 modify; relay forwards ciphertext only",
+  "demo": {
+    "exit": 0,
+    "tail": [
+      "ok   data file after delete keeps temperature only ",
+      "tmp: /tmp/ipin-mesh-test-df1aks94",
+      "FAILURES=0 []"
+    ],
+    "adjacency": "simulated (--adjacent); real BLE/IR/LoRa radio unverified"
+  }
+}
+
+OK deploy {
+  "deployed": true,
+  "layer": "system",
+  "capability": {
+    "layer": "system",
+    "storage": {
+      "home_free_by
+OK backup 
+OK uninstall wrong refused Refused: refuse: owner verification failed (missing/wrong code); nothing deleted
+
+OK uninstall owner ok {
+  "uninstalled_layers": [
+    "app",
+    "guard",
+    ".ipin-install",
+    "config.json",
+    "midlayer.db"
+  ],
+  "root_left": [],
+  "note": "sandbox/ (if le
+OK restore {
+  "restored": "/tmp/ipin-tool-test2/app",
+  "fingerprint": "fp-e2184ce235ce5f3963b3abf793a05eac",
+  "note": "same seed
+OK opt pyz status 
+18/18 OK
+APK v0.2.5 versionCode7 135681B apksigner OK; Meizu20 install -r Success, seed sha256 unchanged, secondary display menu zh rendered (ui-meizu-vdisp-bilingual.png), tap 2 Deploy -> start node -> registered/reported dedup total=42 alive bat=96; L switch en verified via uiautomator (Sandbox test/Deploy), switched back zh. Main screen untouched.
+E-drive sync E:\yaoyao-work\projects\IPIN\tool\ pyz/opt/py/README/bat/apk, SHA256 match (pyz 72be0571..., apk db021ac5...). Windows menu item 9 caps: dev2:os=windows,bat=1, battery 100 charging; menu zh rendered (SSH GBK capture garble only).
