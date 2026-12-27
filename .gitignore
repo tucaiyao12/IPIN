@@ -1,0 +1,14 @@
+*.db
+*.enc
+*.state
+.env*
+*seed*
+*.keystore
+__pycache__/
+build/
+dist/
+*.exe
+*.apk
+*.pyz
+*.wasm
+*.o

@@ -1,64 +1,91 @@
 # IPIN — Information Processing Interconnection Network
 
-**Every device becomes a server. The world's data interconnects, and AI can query it. The connection must not break.**
+> **Status: PARTIAL / early.** Ordinary-person validation is still pending; phone 24-hour service continuity was measured 2026-12-26/27 (max heartbeat gap 50 s, process restarted 16 times by the OS, guardian recovered). Numbers below are measured, dated, and labeled; anything not measured is marked unverified.
 
-## Vision
+**IPIN by Tu Caiyao Ciallo~(∠・ω<)**
 
-> Let the world's data interconnect and be callable. Let the whole world become an AI knowledge base.
->
-> — Tu Caiyao (涂财铫), 2026-12-25
+Author: **Tu Caiyao (涂财铫)**, Independent Researcher.
+Implementation developed with Muse AI assistance; the concept, standard, and design decisions are the author's. AI assistance is disclosed here and in the accompanying paper draft.
 
-IPIN is a device-data interconnection protocol plus a world knowledge-base system. It does four things:
+## One sentence
 
-1. **Server** — every device becomes a server.
-2. **Interconnection** — nodes connect to each other and stay connected.
-3. **Relay** — a middle layer navigates and relays; data does not pass through the middle layer, it is only tagged there, and the original is fetched from the node at query time.
-4. **AI** — a top-layer AI brain uses the network directly, so the world becomes one knowledge base.
+Every device becomes a server. Data is reported in one unified format, stays on the device, and AI can query it — and call device capabilities — through one interface, under the owner's permission.
 
-## The five blocks
+Vision: *let the world's data interconnect and be callable, so the world becomes an AI knowledge base.* That is the vision, not the current state. Current state: PARTIAL, real-device validated on the author's own devices, no public users yet.
 
-1. **Core** — a native C core, as small and simple as possible: identity, protocol, storage, and classification. It recognizes device capabilities (sensors, Bluetooth, microphone, camera, GPS, battery, and more), declares them honestly, and reads data only within permission. Sensitive data is not read by default.
-2. **Connection** — multi-signal relay: internet, cellular, Wi-Fi Direct / LAN, Bluetooth LE, infrared, LoRa, and other last-resort signals. Speed may be slow; the connection must not break. A heartbeat is the node's status: alive, battery, online time, and whether its data changed. In the **Node Mesh**, a node announces only its identity and capabilities, never its data; neighbours discover each other, and an unreachable node is reached hop by hop through other nodes. Relay nodes forward ciphertext only and cannot read the payload.
-3. **Permission** — a deployment capability declaration plus three calling levels. Level 1 can only sense that a device exists. Level 2 is read-only and is the default. Level 3 may modify data (move, copy, delete). The owner is above level 3 and may downgrade or revoke at any time. Data is split into two physically separate stores: a **private store** under the owner's key with all three levels, and an optional **public store** with no private key and fixed level-2 read-only access, so AI can use owner-shared data and capabilities without a password each time. Everything starts private; the owner copies selected items one way into the public store and can withdraw the copy at any time. Tampering with the public store cannot reach the private store.
-4. **Security** — signed frames, encryption, a strictly encapsulated local database, resistance to deletion by anyone except the owner, a dedicated owner-verified uninstall, and silent daily running that is never hidden from the owner.
-5. **Entry** — one integrated tool outside the base system (sandbox test, one-click install, status, permission, public sharing, identity backup/restore, dedicated uninstall) and three native interfaces in parallel: the native frame protocol for devices, MCP for AI tools, and HTTP API + Token for programmers and websites. One interface definition, one data set, one permission rule set. The tool has no graphical interface; it uses a clear bilingual numbered menu. It bundles the mini edition and common system builds, detects the target system and architecture, and installs the matching build in one click. A computer or phone running the tool can also discover another device, push the matching build to it, and verify that it really reports, really creates its local store, and can really be queried.
+**Quickstart:** [docs/QUICKSTART.md](docs/QUICKSTART.md)
 
-## The three-layer system
+## Measured comparison: same task, with and without IPIN (2026-12-26, PARTIAL)
 
-- **Bottom layer — nodes.** Every device runs the base and becomes a node. Classification happens locally. Low-end devices do not run retrieval. Data stays on the device.
-- **Middle layer — navigation and index.** Retrieval AI manages only the index and tag catalog: which node holds what, under which tags, at which permission level. Data does not pass through the middle layer; the middle layer only tags it. A query checks the catalog first, then fetches the original from the node.
-- **Top layer — AI brain.** A large AI understands and answers from retrieval results. Compute belongs to AI providers; IPIN makes sure the brain can perceive real devices.
+Task: from zero, make one device's data item AI-queryable under owner permission, and query it back. Same machine, loopback only, n=5 per route, scripted end to end (`shell/compare-2026-12-26.py`, log `shell/evidence-compare-2026-12-26.log`; re-run 2026-12-26 reproduced the table).
 
-In short: IPIN is the senses and nervous system for a super AI, not the brain itself.
+**Step-counting method:** 1 step = 1 operator action as coded in the script (one command, one server start, or writing one custom program — code size is counted separately as LOC, not as steps). Wall time is script time including fixed startup waits; it is **not** human setup time and not a performance claim.
 
-A reference system sample starts the registry, middle-layer tag index, gateway, and private/public stores with one command and generates MCP configuration for AI clients, defaulting to level-2 read-only. It is a working sample of the three layers, still partial and not yet validated by ordinary users.
+| Route | Result | Operator steps | Custom code you must write | AI-facing interfaces: 1 device → 2 devices | Median script wall time |
+|---|---|---:|---:|---|---:|
+| **IPIN native** | 5/5 | 8 | **0 LOC** | **1 → 1** (one search hits both; measured 2026-12-26: one query hit computer + server) | 0.53 s |
+| Manual HTTP + token (no IPIN) | 5/5 | 3 | 11 LOC server | 1 endpoint → 2 endpoints (new port + token + process per device, 2 queries; counted by construction, not timed) | 0.40 s |
+| MQTT broker + hand-written subscriber | 5/5 if topic convention matches; **failed** when publisher/subscriber topic conventions differed | 3 | 19 LOC subscriber (MQTT itself has no query API) | 1 topic convention → new convention entry + subscriber code change (counted, not timed) | 1.10 s |
+| Hand-rolled MCP server, one device | 5/5 | 5 | 18 LOC server | 1 server/tool → 2 servers/tools + client config entry (counted, not timed) | 0.03 s |
+| Home Assistant | **Not measured** — not installed on the test machine; documented route needs install + account + integration/device-support check | — | — | — | — |
 
-## Universal mini edition
+**Honest reading:** for a single device on loopback, IPIN is *not* fewer steps (8 vs 3) and not the fastest — the manual routes win that narrow task. What the extra IPIN steps buy, and the manual routes' step counts exclude: permanent device identity, join approval (unapproved node stays level-1), permission levels, and zero custom code. The interface count is where it diverges: manual routes add an endpoint / topic convention / MCP server per device; IPIN stays at one query interface as devices are added.
 
-The base is not tied to one chip or operating system. A universal **mini** edition keeps identity, protocol, reporting, and permission in pure native C with no runtime, for low-end Bluetooth chips, ESP32-class boards, old devices, and other constrained hardware; ESP32 is only one example. Stronger devices run the fuller build. The same frozen protocol lets mini and full nodes announce, relay, and query each other. Real low-end-chip and ESP32 runs are not yet verified.
+**Not measured here:** reaching a home device from the public internet. Without IPIN that typically adds router port mapping, DDNS (or a public IP), and a TLS certificate per exposed service; IPIN's public route runs through an HQ/gateway with its own certificate (measured separately: public 443 gateway, see `measured-numbers.md`). Neither side's public-internet setup was timed in this loopback test, so no setup-time claim is made for either.
 
-## Identity and core rule
+## Why
 
-- Fixed ID = Ed25519 public-key encoding (`ipin1` + 52 lowercase base32 characters, 57 characters total), generated at installation and permanent across network and IP changes.
-- Three key layers: a fixed identity key issues time-rotating keys and one-time session keys. Copying an ID cannot impersonate a device; signatures prove possession of the private key.
-- Humans use self-chosen names. The registry maps name to ID to current address. An IP address is only a temporary address, never identity.
-- The bottom protocol is frozen and versioned. Type values are never reused; changes are additions only. Incompatible changes lose compatibility certification and network access, so all devices stay interconnected.
-- One native C core, no GUI, command-line only, no runtime environment. Platform shells are thin; compatibility first, stability second, speed and lightness next.
+The internet solves connectivity: packets from A to B. It does not solve unified device identity, permission, reporting format, or AI-callable access. Every vendor has its own account, permission model, and data format, so AI must integrate dozens of silos.
 
-## Deployment truth
+IPIN is a data layer above the internet, not a replacement for it. It unifies the device-data segment: identity, permission, reporting, and query. Lower protocols (TCP/HTTPS/UDP/Bluetooth/…) become replaceable pipes.
 
-A deployment counts as successful only when all three are real: real data is reported, the local database is actually created, and another device can actually query and find it. Missing any one means the status is partial, not done.
+## How it works
 
-Ordinary users should be able to install and use IPIN in one click, on new and old devices alike. Programmers come first; ordinary users follow.
+Three layers, one small native C core:
 
-## Status
+- **Bottom — nodes.** Every device runs the tiny native core, classifies its own data locally, and keeps the original data on the device. Low-end devices do not run retrieval.
+- **Middle — navigation.** A retrieval layer stores only tags and a directory: which node has what. **Data does not pass through the middle layer; it is only tagged by it.** Originals are fetched from the node at query time and hash-verified.
+- **High — AI brain.** A super-AI answers using middle-layer navigation, fetching only the originals it needs. Compute pressure sits with AI vendors, not with your phone.
 
-Early and partial. The idea, standard draft, and prototype are public here to fix the timestamp and attribution. Real-device long-run tests, ordinary-user validation, and several transports are still being verified; nothing unverified is claimed as done. Project code is released in stages by the author.
+Joining is approved layer by layer: a node joins a middle layer with approval, a middle layer joins a high layer with approval. A node may also join a high layer directly — simpler, but without middle-layer indexing (marked `index=none`). Middle and high layers run the same program; the role is chosen by whoever deploys it.
 
-## Honest open source
+## Five blocks
 
-IPIN is honestly open source under the Apache License 2.0. No patent is claimed. Reputation comes first: use it, build on it, and keep the attribution.
+1. **Core** — native C, as small and simple as possible: identity (permanent Ed25519 key ID, not an IP address), frozen frame protocol (additions only, types never reused), storage, local classification, and capability/permission judgment in the core itself.
+2. **Connection** — multi-signal relay: internet → cellular → Wi-Fi Direct → Bluetooth → LoRa-class links. Slow is acceptable; disconnection is not. Offline outbox stores and resends. Node mesh: nodes announce identity/capability only (never data), discover each other, and relay ciphertext for nodes AI cannot reach directly; relays cannot read plaintext.
+3. **Permission** — deployment capability declaration plus three calling levels: level 1 presence only, **level 2 read-only (default)**, level 3 modify/control with owner confirmation. Owner is above level 3. Each capability and each piece of code is graded separately by the owner. Public/private dual databases: everything is private by default; the owner copies selected items one-way into a physically separate public database (fixed level 2, passwordless read for AI); revocation deletes the copy. Data level 3 is never shared. Shared level-3 capabilities are off by default and enabled per item with parameter whitelist, rate limit, time window, revocation, and call records. Code execution, data deletion/modification, and permission changes are never shared.
+4. **Security** — every frame signed; encrypted envelope (AEAD) with replay protection; three-layer keys; seed backup/recovery (forgot password with no seed = no backdoor, wipe and reinstall with a new identity); strict local database encapsulation; anti-delete except by the owner, who wipes through the tool after verification, like a factory reset. IPIN runs natively resident on the machine — it is not sandbox software. The tool offers a sandbox trial before installation; untrusted shared code runs only in a sandbox.
+5. **Entry** — one integrated bilingual (Chinese/English) tool outside the core: sandbox trial, one-click install (built-in mini and common-device builds, auto-detect, install the matching build, verify report + database + query), cross-device installation, status, one-page permission switches, shared pool, identity backup/restore, dedicated wipe. Three parallel native forms of one interface: native frames for devices, MCP for AI tools, HTTP API + token for programmers. Same data, same permission rules.
 
-## Author and attribution
+## Measured so far (2026-12-26, author's devices)
 
-IPIN was created by **Tu Caiyao (涂财铫)** in 2026. If this work, its idea, or its protocol helps your project, please keep this attribution and the NOTICE file, as required by the Apache 2.0 license.
+See `measured-numbers.md` for the full table with dates and sources. Headlines:
+
+- Meizu 20 phone node: 8-hour locked-screen survival completed, 958 heartbeats, max gap 41 s. A 24-hour run is in progress, not yet complete.
+- Real devices reporting and being found across computer, phones, tablet, and two cloud servers; unique-marker report → stored → query `hits=1` verified per device.
+- AI-as-caller test: search, capability listing, level-2 status/files, and owner-confirmed simulated light over HTTP and MCP; non-owner level-3 rejected with 403.
+- Core attack tests 58/58, capability tests 54/54, join-approval tests 63/63.
+- BLE GATT frame transport verified on Samsung→tablet and computer→tablet legs; Meizu-as-peripheral leg unverified.
+- macOS run verified on a GitHub-hosted Mac runner; iOS Simulator harness passed. Real iPhone/iPad and a personally owned Mac are unverified.
+
+## Honest limits (PARTIAL)
+
+- No public users yet; ordinary-person validation pending.
+- ESP32 real hardware unverified (compiled/simulated only; board not yet arrived at last check).
+- Samsung OneUI freezes the APK on locked screen (known limitation, deprioritized).
+- Symmetric-NAT direct connection unreliable; relay is the default fallback.
+- No external security audit. Signatures prove who sent data, not that the content is true.
+- Single-HQ native layer caps at 256 nodes / 4,096 entries; scale comes from middle/high-layer sharding (high-layer federation measured at 64 shards / 8,192 directory nodes, query/fetch/call all passed; native real processes at 128 shards / 32,768 directory nodes; computer+GitHub relay federation at 16 shards; 2026-12-26, PARTIAL, WAN federation scale unverified; node counts are directory nodes (registered/reported identities, not simultaneously live); the largest live-node test measured 1,024 live nodes (128-shard common call, all returned in 0.82-0.86 s, about 1,200 calls/s), and no larger live-node scale is claimed). Overflow now fails loudly (explicit STORE_FULL, deployed to production 2026-12-26) instead of silently.
+- iOS form is client / intermittent node; no resident-background promise.
+
+## Open source
+
+Honest open source, no patent, fame first. Apache 2.0 with NOTICE attribution to Tu Caiyao. Code release is staged by the author after validation; this draft does not publish code.
+
+## License
+
+Apache License 2.0. See LICENSE and NOTICE.
+
+---
+
+*IPIN by Tu Caiyao Ciallo~(∠・ω<) — PARTIAL.*

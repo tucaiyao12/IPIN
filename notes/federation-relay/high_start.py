@@ -1,0 +1,15 @@
+import json,os,subprocess,sys,threading,time
+BASE=os.path.dirname(os.path.abspath(__file__))
+IPIN=r'E:\yaoyao-work\projects\IPIN'
+token=open(os.path.join(BASE,'relay-token.txt')).read().strip()
+secret=open(os.path.join(BASE,'shard-secret.txt')).read().strip()
+callers=json.load(open(os.path.join(BASE,'callers.json')))
+pre=open(os.path.join(BASE,'preapproved.json')).read()
+log=open(os.path.join(BASE,'high.log'),'a')
+p1=subprocess.Popen([sys.executable,IPIN+r'\shell\relay\high_side.py','--shards','16','--secret',secret,'--relay','hq.example.com:8092','--token',token,'--base-port','18100'],stdout=log,stderr=subprocess.STDOUT)
+time.sleep(2)
+levels=json.dumps({callers['ai']:2})
+p2=subprocess.Popen([sys.executable,IPIN+r'\shell\highlayer\ipin_federation.py','serve','--port','18097','--seed',os.path.join(BASE,'high.seed'),'--levels',levels,'--owners',callers['owner'],'--preapproved-shards',pre,'--state',os.path.join(BASE,'fed-state.json'),'--shard-timeout-s','30','--shard-fetch-timeout-s','30','--bloom-refresh-s','120'],stdout=log,stderr=subprocess.STDOUT)
+open(os.path.join(BASE,'high.pids'),'w').write(f'{p1.pid} {p2.pid}')
+print('proxies pid',p1.pid,'high pid',p2.pid,flush=True)
+p2.wait()

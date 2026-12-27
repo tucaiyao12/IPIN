@@ -2,6 +2,8 @@
 
 In one line: install a small node on any device and it becomes a server; information is reported, classified, and made callable in a unified way, so the world's data interconnects and AI can query it.
 
+> Status note (PARTIAL, 2026-12-26): present-tense statements below describe the design/target unless a measured note says otherwise. Unverified: ordinary-person one-click validation, real ESP32/low-end-chip runs, LoRa/infrared-receive/Wi-Fi Direct real-radio legs, long-run survival completion, and external-user scale. Nothing unverified is claimed as done.
+
 IPIN does four things: **server** (every device becomes a server), **interconnection** (nodes stay connected), **relay** (the middle layer navigates and tags; data does not pass through it), and **AI** (a top-layer brain uses the network as one knowledge base).
 
 ## The five blocks
