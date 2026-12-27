@@ -1,0 +1,55 @@
+# IPIN macOS build+smoke test on GitHub-hosted Mac runners.
+# STATUS: prepared locally 2026-12-26, NOT pushed anywhere.
+# This is a cloud runner, not real Mac hardware owned by the project;
+# results would be labeled "GitHub Actions macOS runner" in acceptance.
+# To use: copy to .github/workflows/macos.yml in a repo the owner
+# approves (private repo preferred; do not push to the public repo
+# without an explicit decision), then run via workflow_dispatch.
+name: ipin-macos
+on:
+  workflow_dispatch:
+jobs:
+  build-smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-14   # Apple silicon (arm64)
+            arch: arm64
+          - runner: macos-13   # Intel (x86_64)
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show environment
+        run: |
+          uname -a
+          cc --version
+      - name: Build ipin (same sources as Linux shell)
+        run: |
+          CORE="core/ipin_core.c core/ipin_proto.c core/ipin_store.c core/ipin_index.c core/ipin_cap.c core/ipin_keys.c shell/common/ipin_classify.c shell/common/ipin_backup.c core/fe.c core/ge.c core/sc.c core/sha512.c core/verify.c core/sign.c core/keypair.c core/add_scalar.c core/key_exchange.c"
+          cc -O2 -Wall -pthread -o ipin shell/linux/ipin.c $CORE
+          strip ipin
+          file ipin
+          ls -l ipin
+          otool -L ipin
+      - name: Smoke test init + hq + node + search
+        run: |
+          export IPIN_HOME="$RUNNER_TEMP/ipin-home"
+          mkdir -p "$RUNNER_TEMP/share"
+          echo "IPIN macOS runner smoke marker macsmoke20261226" > "$RUNNER_TEMP/share/note.txt"
+          ./ipin init mac-runner
+          ./ipin id
+          IPIN_HOME="$RUNNER_TEMP/hq-home" ./ipin hq 18093 > "$RUNNER_TEMP/hq.log" 2>&1 &
+          HQ_PID=$!
+          sleep 1
+          ./ipin node 127.0.0.1:18093 "$RUNNER_TEMP/share" --once
+          ./ipin search 127.0.0.1:18093 macsmoke20261226
+          ./ipin classify study english exam
+          kill $HQ_PID
+          cat "$RUNNER_TEMP/hq.log"
+      - name: Upload binary artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ipin-macos-${{ matrix.arch }}
+          path: ipin
