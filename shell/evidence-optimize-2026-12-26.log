@@ -90,7 +90,7 @@ tool pyz --help rc=0。
 == 电脑+服务器隔离真机（测后全清理） ==
 拓扑：阿里云隔离 HQ 18491（新静态 musl 二进制）+ 服务器节点 opt-server
 + 电脑 Windows 节点 opt-pc（新 ipin.exe，E:\yaoyao-work\ipin-opt-iso，
-计划任务启动）；临时 UFW 只放电脑 Tailscale IP 100.x.x.x->18491。
+计划任务启动）；临时 UFW 只放电脑 Tailscale IP 100.126.188.91->18491。
 生产 HQ 8093 pid3466759 与电脑生产节点（hq.example.com:8093）全程未动。
 实测：两节点注册/上报/能力声明；status 二级免反复验证——服务器节点
   13/6/7/7/6ms median7ms，电脑节点 45/84/41/38/39ms median41ms
