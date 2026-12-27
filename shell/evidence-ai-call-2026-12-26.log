@@ -1,0 +1,76 @@
+AI caller test 2026-12-26 PARTIAL marker aimarkerbf53be67 gateway_id ipin1jdjbp4boslfdsbi2ur7l5uhsaezwe726zl6za4ybfkf5ifgnttgq
+topology: isolated HQ+gateway on Alibaba 18481/18482; targets ai-pc(Windows) ai-server(Alibaba); prod 8093 untouched
+aliyun prep 0 
+upload ok
+aliyun start rc 0
+name: ai-server
+id: ipin1p3yefb7oxai6b756urlers2lhdwr3eit46z7w65giwecly2gbghq
+
+==> hq.log <==
+heartbeat ipin1p3yefb7oxai6b756urlers2lhdwr3eit46z7w65giwecly2gbghq st2:unknown
+register gateway ipin1jdjbp4boslfdsbi2ur7l5uhsaezwe726zl6za4ybfkf5ifgnttgq
+heartbeat ipin1jdjbp4boslfdsbi2ur7l5uhsaezwe726zl6za4ybfkf5ifgnttgq
+
+==> srv.log <==
+outbox: flushed 2 entries, pending 0
+hq: ok caps act1:status=2,files.list=2,light.sim=3
+hq: ok alive st2 [st2:unknown]
+
+==> gw.log <==
+ipin gateway http://100.x.x.x:18482 store=/tmp/ipin-ai-test-20261226/hq/store.txt tokens=/tmp/ipin-ai-test-20261226/tokens.json write_path=native-frame ranker=rule
+
+windows start rc 0
+name: ai-pc
+id: ipin1rgpdc3s7ft3stwrhuwod4qkd2sm4dt66pumogny4waebyx4iknga
+WINSTARTED=1
+#< CLIXML
+<Objs Version="1.1.0.1" xmlns="http://schemas.microsoft.com/powershell/2004/04"><Obj S="progress" RefId="0"><TN RefId="0"><T>System.Management.Automation.PSCustomObject</T><T>System.Object</T></TN><MS><I64 N="SourceId">1</I64><PR N="Record"><AV>����׼���״�ʹ��ģ�顣</AV><AI>0</AI><Nil /><PI>-1<
+HTTP search 200 1083.6 ms {"query": "aimarkerbf53be67", "hits": [{"node_id": "ipin1p3yefb7oxai6b756urlers2lhdwr3eit46z7w65giwecly2gbghq", "node_name": "ai-server", "title": "aimarkerbf53be67-server.txt", "text": "aimarkerbf53be67-server-content ", "score": 3.0}, {"node_id": "ipin1rgpdc3s7ft3stwrhuwod4qkd2sm4dt66pumogny4waebyx4iknga", "node_name": "ai-pc", "title": "aimarkerbf53be67-pc.txt", "text": "aimarkerbf53be67-pc-content ", "score": 3.0}], "count": 2, "total": 2, "limit": 50, "nodes": 3, "entries": 4, "level": 2, "ranker": "rule", "ranker_fallback": null}
+ok   HTTP search hits pc+server entries hits=2 1083.6ms
+HTTP capabilities 200 1010.0 ms {"devices": [{"name": "ai-server", "online": true, "capabilities": [{"name": "status", "level": 2}, {"name": "files.list", "level": 2}, {"name": "light.sim", "level": 3}], "id": "ipin1p3yefb7oxai6b756urlers2lhdwr3eit46z7w65giwecly2gbghq"}, {"name": "gateway", "online": true, "capabilities": [], "id": "ipin1jdjbp4boslfdsbi2ur7l5uhsaezwe726zl6za4ybfkf5ifgnttgq"}, {"name": "ai-pc", "online": true, "capabilities": [{"name": "status", "level": 2}, {"name": "files.list", "level": 2}, {"name": "light.sim", "level": 3}], "id": "ipin1rgpdc3s7ft3stwrhuwod4qkd2sm4dt66pumogny4waebyx4iknga"}], "count": 3, 
+ok   HTTP capabilities both targets {'ai-server': ['status', 'files.list', 'light.sim'], 'gateway': [], 'ai-pc': ['status', 'files.list', 'light.sim']}
+HTTP call ai-pc status 200 858.8 ms {"ok": true, "target": "ai-pc", "node_id": "ipin1rgpdc3s7ft3stwrhuwod4qkd2sm4dt66pumogny4waebyx4iknga", "capability": "status", "required_level": 2, "level": 2, "owner": false, "call_id": "cap-gw-bd4a2d80d023fe3d", "result": "name=ai-pc id=ipin1rgpdc3s7ft3stwrhuwod4qkd2sm4dt66pumogny4waebyx4iknga ca
+ok   HTTP ai-pc status L2 858.8ms
+HTTP call ai-pc files.list 200 692.6 ms {"ok": true, "target": "ai-pc", "node_id": "ipin1rgpdc3s7ft3stwrhuwod4qkd2sm4dt66pumogny4waebyx4iknga", "capability": "files.list", "required_level": 2, "level": 2, "owner": false, "call_id": "cap-gw-732464288df383e9", "result": "aimarkerbf53be67-pc.txt"}
+ok   HTTP ai-pc files.list L2 692.6ms
+HTTP call ai-pc light.sim no-token(default L2) 403 2038.7 ms {"error": "capability light.sim requires level 3", "level": 2}
+ok   HTTP ai-pc light no-confirm denied 403
+HTTP call ai-pc light.sim non-owner L3 403 1311.6 ms {"error": "level 3 execute requires owner token confirmation", "level": 3}
+ok   HTTP ai-pc light non-owner denied 403
+HTTP call ai-pc light.sim owner 200 1617.4 ms {"ok": true, "target": "ai-pc", "node_id": "ipin1rgpdc3s7ft3stwrhuwod4qkd2sm4dt66pumogny4waebyx4iknga", "capability": "light.sim", "required_level": 3, "level": 3, "owner": true, "call_id": "cap-gw-445c9edf01d2257d", "result": "light.sim=on (simulated)"}
+ok   HTTP ai-pc light owner on 1617.4ms
+HTTP call ai-server status 200 552.7 ms {"ok": true, "target": "ai-server", "node_id": "ipin1p3yefb7oxai6b756urlers2lhdwr3eit46z7w65giwecly2gbghq", "capability": "status", "required_level": 2, "level": 2, "owner": false, "call_id": "cap-gw-81f447c392beaba6", "result": "name=ai-server id=ipin1p3yefb7oxai6b756urlers2lhdwr3eit46z7w65giwecly2
+ok   HTTP ai-server status L2 552.7ms
+HTTP call ai-server files.list 200 552.7 ms {"ok": true, "target": "ai-server", "node_id": "ipin1p3yefb7oxai6b756urlers2lhdwr3eit46z7w65giwecly2gbghq", "capability": "files.list", "required_level": 2, "level": 2, "owner": false, "call_id": "cap-gw-ff7d41e78cf610a3", "result": "aimarkerbf53be67-server.txt"}
+ok   HTTP ai-server files.list L2 552.7ms
+HTTP call ai-server light.sim no-token(default L2) 403 506.2 ms {"error": "capability light.sim requires level 3", "level": 2}
+ok   HTTP ai-server light no-confirm denied 403
+HTTP call ai-server light.sim non-owner L3 403 508.9 ms {"error": "level 3 execute requires owner token confirmation", "level": 3}
+ok   HTTP ai-server light non-owner denied 403
+HTTP call ai-server light.sim owner 200 1412.3 ms {"ok": true, "target": "ai-server", "node_id": "ipin1p3yefb7oxai6b756urlers2lhdwr3eit46z7w65giwecly2gbghq", "capability": "light.sim", "required_level": 3, "level": 3, "owner": true, "call_id": "cap-gw-7ecbc9cfa19a13c4", "result": "light.sim=on (simulated)"}
+ok   HTTP ai-server light owner on 1412.3ms
+MCP owner total 6704.4ms (incl ssh) rc=0
+ MCP> {"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}}, "serverInfo": {"name": "ipin-gateway", "version": "0.1"}}}
+ MCP> {"jsonrpc": "2.0", "id": 2, "result": {"tools": [{"name": "ipin_devices", "description": "List IPIN devices (level 1: online flags only).", "inputSchema": {"type": "object", "properties": {}}}, {"name": "ipin_search", "description": "Search IPIN entries (level >= 2). Optional ranker: auto|rule|tfidf|onnx|http. Optional limit: max hits returned (default 50, max 500); total counts all matches.", "inputSchema": {"type": "object", "properties": {"q": {"type": "string"}, "ranker": {"type": "string"},
+ MCP> {"jsonrpc": "2.0", "id": 3, "result": {"content": [{"type": "text", "text": "{\"query\": \"aimarkerbf53be67\", \"hits\": [{\"node_id\": \"ipin1p3yefb7oxai6b756urlers2lhdwr3eit46z7w65giwecly2gbghq\", \"node_name\": \"ai-server\", \"title\": \"aimarkerbf53be67-server.txt\", \"text\": \"aimarkerbf53be67-server-content \", \"score\": 3.0}, {\"node_id\": \"ipin1rgpdc3s7ft3stwrhuwod4qkd2sm4dt66pumogny4waebyx4iknga\", \"node_name\": \"ai-pc\", \"title\": \"aimarkerbf53be67-pc.txt\", \"text\": \"aimarke
+ MCP> {"jsonrpc": "2.0", "id": 4, "result": {"content": [{"type": "text", "text": "{\"devices\": [{\"name\": \"ai-server\", \"online\": true, \"capabilities\": [{\"name\": \"status\", \"level\": 2}, {\"name\": \"files.list\", \"level\": 2}, {\"name\": \"light.sim\", \"level\": 3}], \"id\": \"ipin1p3yefb7oxai6b756urlers2lhdwr3eit46z7w65giwecly2gbghq\"}, {\"name\": \"gateway\", \"online\": true, \"capabilities\": [], \"id\": \"ipin1jdjbp4boslfdsbi2ur7l5uhsaezwe726zl6za4ybfkf5ifgnttgq\"}, {\"name\": \"ai
+ MCP> {"jsonrpc": "2.0", "id": 5, "result": {"content": [{"type": "text", "text": "{\"ok\": true, \"target\": \"ai-pc\", \"node_id\": \"ipin1rgpdc3s7ft3stwrhuwod4qkd2sm4dt66pumogny4waebyx4iknga\", \"capability\": \"status\", \"required_level\": 2, \"level\": 3, \"owner\": true, \"call_id\": \"cap-gw-87c3101c816e6602\", \"result\": \"name=ai-pc id=ipin1rgpdc3s7ft3stwrhuwod4qkd2sm4dt66pumogny4waebyx4iknga caps=store,report;dev2:os=windows,arch=x86_64,bat=1,wifi=1,bt=1,gps=?,mic=?,cam=1,sens=? status=st2
+ MCP> {"jsonrpc": "2.0", "id": 6, "result": {"content": [{"type": "text", "text": "{\"ok\": true, \"target\": \"ai-server\", \"node_id\": \"ipin1p3yefb7oxai6b756urlers2lhdwr3eit46z7w65giwecly2gbghq\", \"capability\": \"files.list\", \"required_level\": 2, \"level\": 3, \"owner\": true, \"call_id\": \"cap-gw-2a1860215d54c72a\", \"result\": \"aimarkerbf53be67-server.txt\"}"}], "structuredContent": {"ok": true, "target": "ai-server", "node_id": "ipin1p3yefb7oxai6b756urlers2lhdwr3eit46z7w65giwecly2gbghq",
+ MCP> {"jsonrpc": "2.0", "id": 7, "result": {"content": [{"type": "text", "text": "{\"ok\": true, \"target\": \"ai-server\", \"node_id\": \"ipin1p3yefb7oxai6b756urlers2lhdwr3eit46z7w65giwecly2gbghq\", \"capability\": \"light.sim\", \"required_level\": 3, \"level\": 3, \"owner\": true, \"call_id\": \"cap-gw-b2f7b37c4ba807dd\", \"result\": \"light.sim=off (simulated)\"}"}], "structuredContent": {"ok": true, "target": "ai-server", "node_id": "ipin1p3yefb7oxai6b756urlers2lhdwr3eit46z7w65giwecly2gbghq", "c
+ok   MCP tools listed ['ipin_devices', 'ipin_search', 'ipin_public_search', 'ipin_capabilities', 'ipin_call', 'ipin_public_capabilities', 'ipin_public_call', 'ipin_write']
+ok   MCP search hits hits=2
+ok   MCP capabilities {'devices': [{'name': 'ai-server', 'online': True, 'capabilities': [{'name': 'status', 'level': 2}, {'name': 'files.list', 'level': 2}, {'name': 'light.sim', 'level': 3}], 'id': 'ipin1p3yefb7oxai6b756
+ok   MCP call ai-pc status {'ok': True, 'target': 'ai-pc', 'node_id': 'ipin1rgpdc3s7ft3stwrhuwod4qkd2sm4dt66pumogny4waebyx4iknga', 'capability': 'status', 'required_level': 2, 'level': 3, 'owner': True, 'call_id': 'cap-gw-87c31
+ok   MCP call ai-server files.list {'ok': True, 'target': 'ai-server', 'node_id': 'ipin1p3yefb7oxai6b756urlers2lhdwr3eit46z7w65giwecly2gbghq', 'capability': 'files.list', 'required_level': 2, 'level': 3, 'owner': True, 'call_id': 'cap-
+ok   MCP call ai-server light toggle owner {'ok': True, 'target': 'ai-server', 'node_id': 'ipin1p3yefb7oxai6b756urlers2lhdwr3eit46z7w65giwecly2gbghq', 'capability': 'light.sim', 'required_level': 3, 'level': 3, 'owner': True, 'call_id': 'cap-g
+MCP non-owner L3 total 6064.9ms (incl ssh) rc=0
+ MCP> {"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}}, "serverInfo": {"name": "ipin-gateway", "version": "0.1"}}}
+ MCP> {"jsonrpc": "2.0", "id": 2, "result": {"content": [{"type": "text", "text": "level 3 execute requires owner token confirmation"}], "isError": true}}
+ok   MCP light non-owner denied {"jsonrpc": "2.0", "id": 2, "result": {"content": [{"type": "text", "text": "level 3 execute requires owner token confirmation"}], "isError": true}}
+cleanup windows node 6956
+�ɹ�: �ƻ������� "IpinAiTest" ���ɹ�ɾ����
+cleanup aliyun: isolated-ports-closed
+Rule deleted
+Rule deleted (v6)
+LISTEN 0      256                                   0.0.0.0:8093        0.0.0.0:*                                                                                users:(("ipin",pid=3466759,fd=3))
+FAILURES none

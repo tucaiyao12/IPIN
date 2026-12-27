@@ -1,0 +1,53 @@
+IPIN samsung+tablet round2 evidence 2026-12-26 (Asia/Shanghai) PARTIAL, no PASS, not published, no GitHub push
+scope: Samsung SM-G9900 (no shutdown/reboot/clear-data) + MatePad Air DBY-W09 root, via computer hotspot adb; Meizu 20 8h survival NOT touched
+prev: shell/evidence-samsung-tablet-2026-12-26.log (samsung freecess freeze, tablet adb unreachable then)
+hq: hq.example.com:8093
+
+[discovery 01:36-01:37 CST]
+computer adb mdns: tablet adb-HA1NZ1S8-M6xb9J _adb-tls-connect 192.168.137.75:42425; samsung adb-R5CRC2W3REL _adb 192.168.137.61:5555 (tls entries stale IPs .75:44255/.53.62, connect .61:44255 refused 10061)
+connected: 192.168.137.61:5555 device SM_G9900 r9qzc; 192.168.137.75:42425 device MatePad_Air DBY-W09 android12, su -c id uid=0(root) context=u:r:magisk:s0
+no port scan done.
+
+[samsung SM-G9900 identity/heartbeat/freeze]
+apk v0.2.1 versionCode=3 lastUpdate 2026-12-26 01:19:27, pid13173, name samsung-sm-g9900-apk
+identity ipin1xs4hlxccpz7xvj72sg2sfyhearpdqqtdyvuiv5wo6qiw2s6bazaq (unchanged)
+user woke device ~01:34: device itself recovered: 01:34:31 connection lost/exit, restart 01:34:41 registered/reported/alive, alive 01:35:11, 01:35:41 (30s period), screen off ~01:36 wakelock REL/DISABLED, no more alive. alive_count=7 at 01:38:07.
+anti-freeze already set (verified again 01:38): deviceidle whitelist user+except-idle org.ipin.node uid10432, appops WAKE_LOCK/RUN_IN_BACKGROUND/RUN_ANY_IN_BACKGROUND/START_FOREGROUND allow, standby bucket=5 exempted, bg-restriction unrestricted, adaptive_battery=0 app_standby=0 low_power=0 wifi_sleep_policy=2. Battery 59-61% not charging, mWakefulness=Dozing.
+NEW attempts this round (not repeats of proven-ineffective):
+ 1) 01:40:50 settings system intelligent_sleep_mode 1->0, global init_protection_to_adaptive 1->0, dumpsys deviceidle disable (deep+light disabled, get deep=ACTIVE). am start MainActivity autostart (task brought front) -> alive 01:40:51 count=8, then wakelock DISABLED again, no alive 01:41:21. INEFFECTIVE vs Freecess.
+    (SSH session closed by remote host during the 75s in-device sleep at ~01:40:51; both adb devices still attached on reconnect 01:41, ping .61/.75 ok. Breakpoint recorded, no device loss.)
+ 2) 01:41:57 cmd activity unfreeze --sticky org.ipin.node -> "Unfreezing process org.ipin.node (13173) sticky=true", wakelock still DISABLED immediately, no alive by 01:43:16 (count still 8, last 01:40:51, Dozing). INEFFECTIVE vs Samsung FreecessController (separate from AOSP cached-app freezer).
+ 3) device_config list | grep freez: no use_freezer key (only backstage_power trace/unfreeze_bind flags). No new freezer switch found.
+restored after ineffective test 01:45:36: cmd deviceidle enable (enabled=1, deep=INACTIVE), intelligent_sleep_mode=1, init_protection_to_adaptive=1. unfreeze --sticky left (process-lifetime only, harmless).
+never-sleeping: still no adb API found (prev round searched settings/service/cmd/dumpsys). Manual only: Settings>Battery>Background usage limits>Never sleeping apps>add IPIN Node. UNVERIFIED, needs user hand while awake. This remains the known missing step.
+samsung status: PARTIAL frozen. Heartbeat only while screen awake; lockscreen heartbeat NOT sustained.
+
+[tablet MatePad Air install/settings/start]
+opt apk: shell/apk/ipin-opt.apk 119297B sha256=7a7765c8a3746a5999031015be46156c2247260a9ded6d0ee02e6aa0b6905b6f; was absent on PC, scp to E:\yaoyao-work\ipin-opt.apk (E:\2 untouched), certutil sha256 matches.
+before: no org.ipin.node package; old shell node home /data/local/tmp/ipin-home (name matepad-air, seed 32B root).
+adb install -r -> Success 01:37:40, versionCode=3 versionName=0.2.1, uid10225.
+identity preserved: root copied old name/seed into /data/data/org.ipin.node/files/ipin-home/ (chown 10225, seed 600, restorecon, app_data_file c225). First start log: already initialized matepad-air ipin1fmmnxszy27vovtua3r7nii3xczjqak3xnk73bqjl3kyhfewf6afa (same as 2026-12-25 shell node). Note files/share/note.txt name line uses huawei-matepad-air-apk (derived), registry name stays matepad-air.
+anti-sleep set+verified: cmd deviceidle whitelist +org.ipin.node (user,10225), except-idle-whitelist +org.ipin.node (system-excidle,10225), appops WAKE_LOCK/RUN_IN_BACKGROUND/RUN_ANY_IN_BACKGROUND/START_FOREGROUND allow, wifi_sleep_policy=2, adaptive_battery_management_enabled=0, app_standby_enabled=0, low_power=0, wifi_on=1, wifi_scan_always_enabled=1, cmd power set-adaptive-power-saver-enabled false, set-mode 0.
+limits on android12: cmd activity set-bg-restriction-level Unknown command; pm grant POST_NOTIFICATIONS Unknown permission (pre-13, n/a); standby bucket stays 10 (active; am set-standby-bucket active ok, exempted 5 not settable, cmd usagestats set-standby-bucket no shell impl). Bucket exemption NOT achieved, recorded.
+battery 92-93% not charging, screen_off_timeout 1800000.
+
+[tablet BUG found + workaround, exact opt apk unchanged]
+first start 01:38:27/01:38:29: init ok, then NO node start, no class-index.txt, worker thread dead.
+logcat pid14434 01:38:29.300: FATAL EXCEPTION ipin-node java.lang.NoSuchMethodError: No virtual method readAllBytes()[B in Ljava/io/InputStream; at NodeService.rebuildClassIndex(NodeService.java:157) <- loop:107. InputStream.readAllBytes is API33+; tablet android12 API31; minSdk=26 so ALL android<13 hit this. catch(Exception) does not catch Error.
+workaround applied (root, reversible): force-stop; rm files/share/note.txt; mkdir files/share/note.txt (dir, chown10225,700,restorecon). Loop then: note write fail EISDIR (logged), rebuildClassIndex sees no regular file -> class-index.txt written (20B), node starts. Exact ipin-opt.apk bytes/hash unchanged.
+consequence: share must contain NO regular files or restart crashes again in classify; note.txt content not reported from tablet apk. Proper fix for next build: replace InputStream.readAllBytes with manual buffer read (and catch Throwable in rebuildClassIndex/loop). NOT rebuilt this round per task spec (install ipin-opt.apk as-is).
+start after workaround 01:39:40: pid15216 + native libipin.so node hq.example.com:8093 share; log registered/reported/alive 01:39:40, alive 01:40:10. Restart test 01:40:21 (force-stop+autostart): registered/reported/alive again, pid15684 native15710. Workaround survives restart.
+
+[tablet three-things vs HQ hq.example.com:8093]
+1) true report: HQ acks in ipin.log ok registered + ok reported 01:39:40 and 01:40:21, ok alive every 30s.
+2) true store: HQ search from tablet (run-as, IPIN_HOME=files/ipin-home, libipin.so search HQ matepad) -> hits=1 nodes=12 entries=36 [matepad-air] padnote.txt; search device -> hits=11 incl [matepad-air] device: localhost Linux aarch64. Entry exists in HQ store.
+   caveat: device/padnote entries may predate tonight (same identity/name/text from 2026-12-25 shell node, dedup). Tonight-only increment NOT proven: unique outbox entry matepad-air-apk-20261226 / tabletcheck0140 (eid 3324df92dda1ece865fcd240cb65c0f5, written root to files/ipin-home/outbox/, 600) was NOT flushed by opt native on restart 01:40:21 (file still present, search tabletcheck0140 hits=0 entries=36, no outbox lines in log). Opt native node report path does not flush outbox despite outbox strings in binary. File left queued for a future fixed native; do not claim it reported.
+3) true query: search above returned matepad-air entries from HQ, done on tablet itself.
+verdict: report ack YES, query YES, store entry YES with dedup caveat / tonight increment UNPROVEN. PARTIAL.
+
+[survival records started]
+samsung: 2026-12-26 01:45:36 CST alive_count=8 last_alive=01:40:51 pid13173 Dozing wakelock DISABLED battery59. Frozen, not surviving lockscreen.
+tablet: screen forced off 01:43:40 (input keyevent 223, alive_count=9 last 01:43:21); alive continued Dozing 01:43:52,01:44:22,01:44:52,01:45:22; snapshot 01:45:37 alive_count=13 last=01:45:22 pid15684 native15710 wakelock ACQ LONG battery92, adb 192.168.137.75:42425 still attached.
+recheck: adb -s <addr> shell "date; pidof org.ipin.node; run-as org.ipin.node tail -n 5 files/ipin.log; run-as org.ipin.node grep -c 'ok alive' files/ipin.log"
+long survival (hours, wifi drop, reboot, never-sleeping) UNVERIFIED both. Tablet short screen-off ~2min only.
+status PARTIAL: tablet node online+heartbeat+screen-off short test ok with note.txt-dir workaround + readAllBytes bug; samsung still freecess-frozen, manual never-sleeping still needed; meizu untouched; nothing published.

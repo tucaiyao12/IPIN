@@ -1,0 +1,16 @@
+OK   ai_connect generates configs + MCP check hits
+OK   ai config claude-desktop.json exists mode 0600
+OK   ai config claude-code.mcp.json exists mode 0600
+OK   ai config cursor.mcp.json exists mode 0600
+OK   ai config generic-mcp.json exists mode 0600
+OK   ai config http-api.txt exists mode 0600
+OK   ai config shape mcpServers.ipin stdio
+OK   compat self-check reports truthfully with gateway
+OK   compat report carries no hostname/content
+OK   compat opt-in upload reaches local sink
+OK   dev http_python example
+OK   dev mcp_python example
+OK   dev http_node example
+OK   dev curl example
+OK   public-pool demo 6/6
+ecosystem: 15 ok, 0 fail, 0 skip

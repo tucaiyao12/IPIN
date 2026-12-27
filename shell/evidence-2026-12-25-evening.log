@@ -1,0 +1,15 @@
+IPIN evening evidence 2026-12-25 (PARTIAL)
+Android: zig cc aarch64-linux-musl static, ipin-android-s 133384 bytes
+Samsung SM-G9900 init samsung-s21 id ipin1fjztavxxwi6do5xwkqvvglzlkqsd7xgtd3iiorhoeokctamjr6lq
+Samsung node -> PC HQ 192.168.137.1:4711 : ok registered / ok reported / ok alive
+search knowledge -> hits=1 nodes=1 entries=2 [samsung-s21] note.txt
+Windows: ipin.exe 303616 bytes; tutu-pc init ipin1eruhpl6qdzmn3j43fxhhoqua2vnsg436hew67gdy6v24ycaaae3q
+Windows node -> PC HQ ok; search knowledge hits=3 nodes=2 entries=6 (samsung+pc, duplicate on re-report noted)
+HQ threaded: search succeeded while Samsung long node connected
+Aliyun HQ: /opt/ipin/ipin static musl 134792, systemd ipin-hq active, 0.0.0.0:8093
+aliyun-hq id ipin15h7yijyuapews7fense5kxpnx3vng7ou33lpi3e2dkwm2ius2ykq
+PC node -> hq.example.com:8093 ok; search hits=1 [tutu-pc]
+Samsung node -> hq.example.com:8093 ok registered/reported/alive
+VM direct TCP to public blocked by sandbox proxy (SIGPIPE), not IPIN fault
+Samsung lock screen start 2026-12-25 20:49:51 CST, mWakefulness=Dozing, heartbeat 30s
+Samsung lock survival: 20:49:51-21:10:26 CST (20.5min), heartbeats=35, process alive, mWakefulness=Dozing throughout. PARTIAL (<1h). Node left running.

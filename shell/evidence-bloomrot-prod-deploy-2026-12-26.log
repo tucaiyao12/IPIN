@@ -1,0 +1,32 @@
+IPIN gateway-rotation fix + Bloom federation production deploy 2026-12-26 ~17:57-18:05 CST PARTIAL
+(not PASS; production gateway seed NOT rotated; federation code deployed + smoke-started
+with temporary identity, NOT run as production service; nothing published/pushed;
+Meizu 24h segment untouched except HQ restart seconds, heartbeat resumed bat=43)
+
+Local pre-deploy: test_gateway_rotation 25/25 rerun; py_compile gateway+federation ok;
+Bloom evidence evidence-bloom-2026-12-26.log 25/25 (16 shards unique p50 19.3ms mean
+1.06 shards vs no-bloom p50 148.1ms 16 shards, identical hit sets).
+HQ static musl build shell/linux/ipin-hq-static-bloomrot 253384B
+sha256 2417be38bff7a6946809ca4c45ef69a48dfe94feafc0241dce0a651f5e00f084
+
+Production (Aliyun /opt/ipin):
+backup /opt/ipin/backup-20261226-175901-pre-bloomrot (old ipin, ipin_gateway.py,
+store.enc, join.state, highlayer.absent marker, rollback.sh) rollback available not triggered
+installed: /opt/ipin/ipin (hash above), gateway/ipin_gateway.py
+sha256 e6d1d56e0eabf1ae6278bd4471f255867be8ecd27f5089fc2127ceeb9f350b73,
+highlayer/ipin_federation.py sha256 b765f418f3914414e0dcecd468bf6327bedd4f378bd9e76790bdff0288d6c1a6,
+midlayer/ipin_midlayer.py sha256 be7933ecb4c149d61bdeae5466a119b0bab5bbe99c62258ec5ed9f0baeac10bb
+(first federation smoke failed ModuleNotFound ipin_midlayer; fixed by deploying
+midlayer module in expected ../midlayer layout, then smoke ok)
+restart ipin-hq + ipin-gateway; ipin-hq/gateway/collect/nginx all active
+federation smoke on prod python3, tmp seed/state localhost:18097:
+{"role":"high","federation":true,"bloom":true,"approved_shards":0} then killed, tmp deleted
+
+Verify: devices count=19 online=5 level=3, entries total=60, meizu/tablet/pc
+re-register+heartbeat in hq.log; 443 health 200, devices no-token 401, owner 200;
+shared pool off (no public.db); Yeshu apex 200/14434B web 200/2654B unchanged, nginx untouched.
+Paper EN/ZH sec5.8+future-work and acceptance D8/E4 synced same day.
+
+Unverified: production gateway seed rotation exercise, federation as production
+service / WAN / 40-shard scale, Windows exe rebuild with rotation fix, ordinary-person
+validation, 24h completion, external audit. PARTIAL.

@@ -1,0 +1,300 @@
+=== IPIN deploy evidence 2026-12-25T16:36:03+00:00 host=htch-runtime python=Python 3.12.3 ===
+--- 1. probe (three layers + capability JSON) ---
+{
+  "tool": "deploy-0.1-partial",
+  "status": "PARTIAL",
+  "platform": {
+    "system": "Linux",
+    "release": "7.0.0-58-generic",
+    "machine": "x86_64",
+    "python": "3.12.3",
+    "uid": 0,
+    "root": true,
+    "closed_device": false
+  },
+  "layers": {
+    "firmware": {
+      "feasible": false,
+      "evidence": [],
+      "note": "root on PC/VM is NOT firmware; closed devices never claimed firmware"
+    },
+    "system": {
+      "feasible": true,
+      "writable_system_dirs": [
+        "/usr/local/bin",
+        "/etc/systemd/system"
+      ],
+      "systemd": true
+    },
+    "app": {
+      "feasible": true,
+      "home_writable": true
+    }
+  },
+  "chosen_layer": "system",
+  "capability": {
+    "layer": "system",
+    "storage": {
+      "home_free_bytes": 148763222016,
+      "suggested_quota_bytes": 268435456
+    },
+    "compute": {
+      "cpu_count": 4,
+      "arch": "x86_64"
+    },
+    "network": {
+      "interfaces": [
+        "host0",
+        "lo"
+      ],
+      "default_route": true,
+      "signal_chain": [
+        "internet",
+        "cellular",
+        "wifi-direct",
+        "ble",
+        "lora"
+      ]
+    },
+    "readable_scope": [
+      "/home/hatch",
+      "/home/hatch",
+      "/ (root: technically all; IPIN default scope stays home)"
+    ],
+    "permissions": {
+      "root": true,
+      "system_write": true,
+      "background": "app-level unless system service installed"
+    }
+  },
+  "unverified": [
+    "firmware/ESP32 (no hardware here)",
+    "Android",
+    "iOS",
+    "BLE/LoRa radios"
+  ]
+}
+[OK] probe JSON has chosen_layer
+[OK] probe reports firmware layer honestly
+--- 2a. sandbox route 1: init -> test(local HQ) -> log -> promote ---
+{
+  "name": "sb-node-1",
+  "id": "ipin1keeuwybaeii4xgkpqi3abokw7w45vfeknobhrutfmbme5ptqfm5a",
+  "id_mode": "C core binary (real Ed25519 wire id)",
+  "created": 1798216563,
+  "layer": "system"
+}
+{
+  "ts": 1798216563,
+  "event": "report-to-local-hq",
+  "hq": "127.0.0.1:46337",
+  "via_proxy_port": 35223,
+  "connections": 1,
+  "sent_bytes_c2s": 505,
+  "recv_bytes_s2c": 425,
+  "node_stdout": [
+    "hq: ok registered",
+    "hq: ok reported",
+    "hq: ok alive"
+  ],
+  "note": "REGISTER+REPORT+HEARTBEAT signed frames via counting proxy"
+}
+{"ts": 1798216563, "event": "init", "name": "sb-node-1", "id": "ipin1keeuwybaeii4xgkpqi3abokw7w45vfeknobhrutfmbme5ptqfm5a", "id_mode": "C core binary (real Ed25519 wire id)", "files_written": ["seed(0600)", "name", "state.json", "report/hello.txt"]}
+{"ts": 1798216563, "event": "report-to-local-hq", "hq": "127.0.0.1:46337", "via_proxy_port": 35223, "connections": 1, "sent_bytes_c2s": 505, "recv_bytes_s2c": 425, "node_stdout": ["hq: ok registered", "hq: ok reported", "hq: ok alive"], "note": "REGISTER+REPORT+HEARTBEAT signed frames via counting proxy"}
+{
+  "promoted_to": "/tmp/ipin-deploy-test-20261226/formal1",
+  "sandbox_gone": true
+}
+[OK] promote moved sandbox to formal
+--- 2b. sandbox route 2: init -> discard (delete clean) ---
+{
+  "discarded": "/tmp/ipin-deploy-test-20261226/sb2",
+  "gone": true
+}
+[OK] discard deleted clean
+--- 2c. sandbox route 3: promote refuses overwrite existing identity ---
+refuse: formal dir already has identity: /tmp/ipin-deploy-test-20261226/formal1
+[OK] promote overwrite refused
+--- 3. sealed store: plaintext invisible, 0600, wrong key refused ---
+{
+  "stored": "secret-note",
+  "file": "/tmp/ipin-deploy-test-20261226/formal1/store.enc",
+  "mode": "0o600",
+  "note": "sealed; homebrew XOR+HMAC, NOT audited AEAD"
+}
+-rw------- 1 root root 97 Dec 25 16:36 /tmp/ipin-deploy-test-20261226/formal1/store.enc
+[OK] plaintext NOT visible in store.enc (ciphertext only)
+[OK] store.enc mode 600
+get with correct seed:
+PLAINTEXT-MARKER-12345
+error: MAC mismatch: wrong key or tampered file; refusing
+[OK] wrong key refused (MAC mismatch, no plaintext)
+--- 4. guard mutual respawn + specialised uninstall ---
+{
+  "guard_pids": {
+    "A": 2945,
+    "B": 2946
+  },
+  "note": "owner stop: guard stop; not anti-owner/root"
+}
+{
+  "A": {
+    "pid": 2945,
+    "alive": true
+  },
+  "B": {
+    "pid": 2946,
+    "alive": true
+  },
+  "stop_file": false
+}
+killing guard A pid=2945 (SIGKILL, ordinary kill)
+{
+  "A": {
+    "pid": 2955,
+    "alive": true
+  },
+  "B": {
+    "pid": 2946,
+    "alive": true
+  },
+  "stop_file": false
+}
+[OK] guard A auto-respawned by B: 2945 -> 2955
+uninstall without code (must refuse, delete nothing):
+refuse: owner verification failed (missing/wrong code); nothing deleted
+[OK] no-code uninstall refused
+[OK] layers intact after refused uninstall
+uninstall with wrong code (must refuse):
+refuse: owner verification failed (missing/wrong code); nothing deleted
+[OK] wrong-code uninstall refused
+owner code (test only): AE2D-585F
+{
+  "uninstalled_layers": [
+    "firmware",
+    "system",
+    "app",
+    "guard",
+    ".ipin-install"
+  ],
+  "root_left": []
+}
+[OK] specialised uninstall cleared firmware/system/app layers
+--- 5. outbox relay queue: offline store -> recovery flush (simulated links) ---
+{
+  "queued": "acfa92688cfd",
+  "depth": 1
+}
+{
+  "queued": "bcfd75b8af62",
+  "depth": 2
+}
+flush with no link up:
+{
+  "delivered": 0,
+  "depth": 2,
+  "link": null,
+  "note": "offline: stored locally, will resend on recovery"
+}
+{
+  "depth": 2
+}
+flush with ble+lora up (must pick ble, higher priority):
+{
+  "delivered": 2,
+  "depth": 0,
+  "link": "ble",
+  "items": [
+    {
+      "ts": 1798216571,
+      "id": "acfa92688cfd",
+      "title": "msg1",
+      "bytes": 15,
+      "link": "ble",
+      "sim_est_seconds": 0.003,
+      "attempts_before_success": 1,
+      "transport": "simulated sink (not a real radio/network send)"
+    },
+    {
+      "ts": 1798216571,
+      "id": "bcfd75b8af62",
+      "title": "msg2",
+      "bytes": 28,
+      "link": "ble",
+      "sim_est_seconds": 0.0056,
+      "attempts_before_success": 1,
+      "transport": "simulated sink (not a real radio/network send)"
+    }
+  ]
+}
+{
+  "depth": 0
+}
+[OK] offline stored, recovered via ble (priority over lora), FIFO
+{
+  "queued": "ffeb363ad180",
+  "depth": 1
+}
+flush with ble+internet up (must pick internet):
+  "delivered": 1,
+  "link": "internet",
+      "link": "internet",
+{"ts": 1798216571, "id": "acfa92688cfd", "title": "msg1", "bytes": 15, "link": "ble", "sim_est_seconds": 0.003, "attempts_before_success": 1, "transport": "simulated sink (not a real radio/network send)"}
+{"ts": 1798216571, "id": "bcfd75b8af62", "title": "msg2", "bytes": 28, "link": "ble", "sim_est_seconds": 0.0056, "attempts_before_success": 1, "transport": "simulated sink (not a real radio/network send)"}
+{"ts": 1798216572, "id": "ffeb363ad180", "title": "msg3", "bytes": 5, "link": "internet", "sim_est_seconds": 0.0, "attempts_before_success": 0, "transport": "simulated sink (not a real radio/network send)"}
+--- 6. silent mode: background no-window + owner-visible status ---
+{
+  "silent_pid": 2981,
+  "window": "none",
+  "popup": "none",
+  "log": "/tmp/ipin-deploy-test-20261226/formal1/silent.log",
+  "note": "background detached; owner checks with: status"
+}
+{
+  "mode": "silent",
+  "pid": 2981,
+  "started": 1798216572,
+  "layer": "system",
+  "permissions": {
+    "root": true,
+    "system_write": true,
+    "background": "app-level unless system service installed"
+  },
+  "window": "none",
+  "popup": "none",
+  "log": "local file only",
+  "owner_visible_via": "ipin_deploy.py status",
+  "last_heartbeat": 1798216575,
+  "running": true,
+  "heartbeat_age_seconds": 0,
+  "owner_note": "silent for daily use, visible to owner here; not hidden from owner"
+}
+silent worker process (tty should be ? = no terminal/window):
+    PID    PPID TT       STAT  NI CMD
+   2981       1 ?        SNs   10 /usr/bin/python3 /home/hatch/workspace/device-server/shell/deploy/ipin_deploy.py _silent-worker --home /tmp/ipin-deploy-test-20261226/formal1 --interval 1.0
+[OK] silent worker detached, no tty/window/popup, log local only
+[OK] status visible to owner: running/layer/permissions/heartbeat
+{
+  "mode": "silent",
+  "pid": 2981,
+  "started": 1798216572,
+  "layer": "system",
+  "permissions": {
+    "root": true,
+    "system_write": true,
+    "background": "app-level unless system service installed"
+  },
+  "window": "none",
+  "popup": "none",
+  "log": "local file only",
+  "owner_visible_via": "ipin_deploy.py status",
+  "last_heartbeat": 1798216575,
+  "stopped": 1798216576,
+  "running": false,
+  "heartbeat_age_seconds": 1,
+  "owner_note": "silent for daily use, visible to owner here; not hidden from owner"
+}
+  "stopped": 1798216576,
+  "running": false,
+=== SUMMARY: FAIL=0 ; overall PARTIAL (Android/iOS/BLE/ESP32/real radios unverified) ===
+cleanup: test tree (incl. test seeds) deleted, no stray workers above

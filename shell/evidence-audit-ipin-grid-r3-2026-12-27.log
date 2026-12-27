@@ -1,0 +1,6 @@
+IPIN Grid R3 audit 2026-12-27 PARTIAL read-only
+A tool/grid: grid101/101 tool27/27 false6/6 spec64/64 r2a43/43 remote0 install0; new probes NOT executed
+B midlayer: 216/216; N1 eid squat, N2 caller unpinned, N3 revoke revive (mid-high, probed)
+C gateway/collect: 46/46 45/45 43/43 40/40 64 52/52 15/15 41/41 MCP SKIP; C1 gateway stale public row after L3 upgrade (medium, probed)
+Scale: no protocol-wide hard limit found; per-shard/per-process env caps only
+Deferred unverified: Android/Windows/APK/macOS adaptation, PAKE, short-address registry, offsite recovery

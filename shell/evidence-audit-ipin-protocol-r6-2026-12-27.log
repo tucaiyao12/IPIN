@@ -1,0 +1,37 @@
+IPIN protocol/core audit R6 evidence 2026-12-27 PARTIAL
+Build: gcc -std=c99 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Icore -Ishell/common -Ishell/mini (objects once, isolated shell/scratch-r6; /tmp full, TMPDIR=scratch-r6)
+ASAN_OPTIONS=detect_leaks=0
+test_aead: ALL CHECKS PASSED
+test_attack: 90/90 ok
+test_cap: 95/95 ok
+test_classify: ALL CHECKS PASSED
+test_core: verify real 1 fake 0
+test_fs: 58/58 ok
+test_join: 67/67 ok
+test_keys: ALL CHECKS PASSED
+test_malformed_fuzz: 14886 checks, 0 fails
+test_property_fuzz: rounds=100000 allows=13571 violations total=0
+test_proto: unpack ok, tampered rejected, type-tamper rejected
+
+R6 probe (new, mock platform, fixed seeds; shell/scratch-r6/probe_r6.c):
+badname LF/tab/empty/lead/trail/CR/0x01/0x7f init=0 load=0 save=0 (no seed side effect)
+name48 init=0 load=0 name47 init=1 inner-space=1 utf8=1  => R5-1 truly fixed
+pin garbage=0 overlong=0 good=1 bad-after-good=0 kept=1
+pinned stranger-then-hq run=1 sends=2; pinned stranger-only run=-1
+clear pin=1 empty=1; unpinned stranger run=1 (documented connection trust boundary)
+pinned direct-stranger-capcall run=1 exec=0 sends=4 (permission holds, pin is RESULT-only)
+desc ctl01=1 del=1 (FREEZE bans only :/LF/CR/tab, spec residual, R5 noted)
+Staging: ipin_mini.c/.h FREEZE.md cmp identical; core non-test cmp no diff; not pushed
+
+New findings R6 (all low, no high/medium):
+R6-1 set_hq_id/set_owner before init return 1 then init memset wipes pin/owner (pin_kept=0 owner_kept=0); header states no call order. Local deployer API false-success.
+R6-2 corrupt hq_id 57-char garbage: add_cap=1 (state guard length-only), run=-1 never matches. Fail-closed, inconsistent corrupt-state guard.
+R6-3 RESULT "okay not-ok" accepted as ok (prefix, no word boundary), pinned HQ run=1. FREEZE RESULT grammar undefined.
+Suspected: run interval_ms=-5000 heartbeats=3 run=3 sleep_ms(negative) x2; forever+negative would flood HQ. Deployer param.
+
+Scale: owner set no network-wide limit; frame/shard/cert/replay caps are safety/implementation bounds only.
+Audit doc: notes/audit-ipin-protocol-r6-2026-12-27.md
+
+[R6 fix 2026-12-27] probe_r6 PROBE OK (pre-init set refused, garbage pin/owner state refused, okay/pendingx refused, negative interval clamped, neg_sleep=0)
+[R6 fix] ASan/UBSan: aead pass, attack 90/90, cap 95/95, classify pass, core pass, fs 58/58, join 67/67, keys pass, malformed 14886/0, property 100000/0, proto pass, mini cap 11/11
+[R6 fix] staging ipin_mini.c/.h FREEZE.md cmp identical, not pushed

@@ -1,0 +1,50 @@
+IPIN federation 128-shard root-cause fixes + 64-shard retest
+2026-12-26 evening, PARTIAL
+
+FIXES
+1. In-flight budget scales: FederationServer._fanout_budget() =
+   max(128, min(1024, 2*approved_shards+32)); 64 shards=160,
+   128 shards=288 (two concurrent full fan-outs). Dynamic _Budget
+   replaces fixed BoundedSemaphore(128)==shard count.
+2. Refresh/query split: Bloom refresh own executor (8 workers) +
+   own budget (16), polled in waves so every stale shard is
+   covered per round; refresh never occupies query executor or
+   query in-flight slots. Query executor 128 workers, 256K stack.
+3. Mid memory slim: sqlite cache 64MB->4MB (IPIN_MID_CACHE_KB),
+   mmap_size=0, dispatch pool 32->8, dispatch sem 128->32,
+   256K thread stack, lazy argparse/unicodedata imports.
+   temp_store stays MEMORY (FILE reproduced disk I/O error when
+   /tmp full). Idle mid RSS still ~31MB, loaded ~27.6MiB/shard:
+   Python interpreter/import floor dominates; native mid still
+   needed for comfortable 128 co-located shards. NOT solved.
+4. Batch reporting: LABEL_REPORT {"packets":[...]} same frozen
+   frame 16; MidLayer.upsert_packets atomic (validate all,
+   foreign-eid refuses whole batch), one preregister/index/one
+   commit; MidClient.label_report_batch chunk=128.
+   Unit: batch 256 entries 13041/s vs single 5526/s (:memory:).
+5. send_all closed-socket fd<0 -> ConnectionError (was ValueError
+   noise in dispatch). --seed-hex for mid/fed serve (ephemeral).
+
+UNIT scratch-128fix/test_128fix.py: 13/13
+(budget floor/scale, refresh isolation, cache pragma, batch
+added/unchanged/foreign-atomic, wire batch ack/unchanged)
+
+64-SHARD RETEST scratch-128fix/test_64proc.py: 10/10 PARTIAL
+64 subprocess mid shards (:memory: db) x128 nodes x2 entries
+=8192 nodes/16384 entries, batch report setup 85.6s,
+shard RSS total 1769MiB (27.6MiB/shard).
+Bloom refresh interval 2s concurrent with queries:
+common query 64/64 count=8192 saturated=0 p50 699ms p95 949ms;
+unique 64/64 p50 27ms; fetch 64/64 p50 29ms; stranger zero;
+L2 cannot see L3; cap L2 status ok / L2 light denied /
+owner+confirm light on (SIMULATED); kill16 partial named
+failed=16 count=6144 ms=514.
+
+NOT proven: 128-shard query/fetch (needs idle computer rerun,
+test_integrated_128.py now batch-reports), file-db persistence
+at scale in this run (:memory:), WAN, real actuator.
+Regression suites needing temp dirs could not run in this exec
+sandbox (write blocked, /tmp 100% full): federation e2e etc.
+must rerun before release. In-process 64-mid variant failed
+from single-GIL CPU contention (all shards no-reply), superseded
+by subprocess retest above; do not cite it as shard evidence.

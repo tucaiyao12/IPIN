@@ -1,0 +1,63 @@
+IPIN gateway evidence 2026-12-26 (local, PARTIAL)
+cmd: python3 shell/gateway/test_gateway.py
+tmp=/tmp/ipin-gw-test-nujqqinx hq_port=49563 gw_port=58151 tls_port=41751
+name: hqtest
+id: ipin12zn3pilbz7kxkddxsc7fgyt3fohmghjxdpcay2ux47egx6hhmz5q
+name: nodetest
+id: ipin17xkjpnr6u2x7evcrnt7vqbhgwspjzuydrpllvjpmixex2mxbj76a
+node: hq: ok registered | hq: ok reported | hq: ok alive
+OK   native node register+report 
+native search: hits=1 nodes=1 entries=2 | [nodetest] note.txt: gatewayprobe alpha bravo native node content  (score 1)
+OK   native QUERY finds reported entry 
+store.txt lines=3 bytes=317
+OK   HQ wrote store.txt with node+entry 
+OK   gen-token guest level=1 level=1 owner=False label=guest tokens=/tmp/ipin-gw-test-nujqqinx/tokens.json (mode 0600)
+OK   gen-token reader level=2 level=2 owner=False label=reader tokens=/tmp/ipin-gw-test-nujqqinx/tokens.json (mode 0600)
+OK   gen-token writer level=3 level=3 owner=False label=writer tokens=/tmp/ipin-gw-test-nujqqinx/tokens.json (mode 0600)
+OK   gen-token owner level=3 level=3 owner=True label=owner tokens=/tmp/ipin-gw-test-nujqqinx/tokens.json (mode 0600)
+OK   tokens.json mode 0600 0o600
+OK   tokens.json stores hashes only 
+OK   gateway http up 
+OK   HTTP no-token health defaults level2 {"status": "ok", "level": 2, "owner": false, "nodes": 1, "entries": 2, "store": "/tmp/ipin-gw-test-nujqqinx/hq/store.txt"}
+OK   HTTP no-token devices full (level2) {"devices": [{"name": "nodetest", "id": "ipin17xkjpnr6u2x7evcrnt7vqbhgwspjzuydrpllvjpmixex2mxbj76a", "addr": "127.0.0.1:49563", "caps": "store,report", "last_seen": 1798216547, "online": true}], "coun
+OK   HTTP no-token search finds native entry (parallel forms) {"query": "gatewayprobe", "hits": [{"node_id": "ipin17xkjpnr6u2x7evcrnt7vqbhgwspjzuydrpllvjpmixex2mxbj76a", "node_name": "nodetest", "title": "note.txt", "text": "gatewayprobe alpha bravo native node 
+OK   HTTP no-token write refused 403 403
+OK   HTTP level1 health presence only {"status": "ok", "level": 1, "owner": false}
+OK   HTTP level1 devices online-flags only, no content {"devices": [{"online": true}], "count": 1, "online_count": 1, "level": 1}
+OK   HTTP level1 search refused 403 403
+OK   HTTP level1 write refused 403 403
+OK   HTTP level2 search ok 
+OK   HTTP level2 write refused 403 403
+OK   HTTP level2 delete refused 403 403
+OK   HTTP level3 write ok {"ok": true, "action": "write", "added": true, "entries": 3}
+OK   HTTP level3 duplicate write deduped {"ok": true, "action": "write", "added": false, "entries": 3}
+OK   HTTP gateway-written entry searchable {"query": "uniqueword", "hits": [{"node_id": "gateway", "node_name": "", "title": "gwentry", "text": "written via gateway uniqueword", "score": 1}], "count": 1, "nodes": 1, "entries": 3, "level": 2}
+OK   HTTP level3 delete ok {"ok": true, "action": "delete", "removed": 1, "entries": 2}
+OK   HTTP deleted entry gone 
+OK   HTTP owner token highest (level3+owner) {"status": "ok", "level": 3, "owner": true, "nodes": 1, "entries": 2, "store": "/tmp/ipin-gw-test-nujqqinx/hq/store.txt"}
+OK   HTTP owner write ok 
+OK   HTTP invalid token 401 (not downgraded) 401
+OK   HTTP unknown path 404 404
+OK   MCP initialize+tools/list 
+OK   MCP level1 devices online-only {"devices": [{"online": true}], "count": 1, "online_count": 1, "level": 1}
+OK   MCP level1 search refused 
+OK   MCP level1 write refused 
+OK   MCP level2 search finds native entry {"query": "gatewayprobe", "hits": [{"node_id": "ipin17xkjpnr6u2x7evcrnt7vqbhgwspjzuydrpllvjpmixex2mxbj76a", "node_name": "nodetest", "title": "note.txt", "text"
+OK   MCP level2 write refused 
+OK   MCP level3 write ok {"ok": true, "action": "write", "added": true, "entries": 3}
+OK   MCP level3 search finds own write 
+OK   MCP no-token defaults level2 search ok 
+OK   WS handshake 101 + accept key 
+OK   WS level2 search reply {"query": "gatewayprobe", "hits": [{"node_id": "ipin17xkjpnr6u2x7evcrnt7vqbhgwspjzuydrpllvjpmixex2mxbj76a", "node_name": "nodetest", "title": "note.txt", "text"
+OK   WS plain-text query reply 
+OK   WS ping->pong 
+OK   WS level1 search refused {"error": "level 1 (presence) may not search content", "level": 1}
+OK   WS level1 devices online-only 
+OK   openssl self-signed cert generated -----
+OK   gateway https up 
+OK   HTTPS level2 search finds native entry {"query": "gatewayprobe", "hits": [{"node_id": "ipin17xkjpnr6u2x7evcrnt7vqbhgwspjzuydrpllvjpmixex2mxbj76a", "node_name": "nodetest", "title": "note.txt", "text"
+OK   HTTPS level1 search refused 403 403
+OK   WSS search reply on https port 
+RESULT 50/50 checks ok
+PARTIAL - UNVERIFIED: public 443/real CA cert, browser WS client, real MCP client (Claude etc.), HQ in-memory overwrite of gateway-written entries on next HQ save, concurrency/load, token revocation/rotation, IPv6, owner powers beyond level3+flag
+exit=0

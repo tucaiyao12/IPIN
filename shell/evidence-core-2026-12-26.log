@@ -1,0 +1,136 @@
+IPIN 分工A证据 2026-12-26: 核心分类 + 加密帧接入shell (本机Linux实测, PARTIAL, 非真机, 未发布未推GitHub)
+备份: 原 shell/linux/ipin.c -> /tmp/ipin.c.bak-20261226; 原二进制 -> /tmp/ipin-before-20261226
+冻结帧: 未改 ipin_proto.h/.c 帧格式; 加密用已有 type6 ipin_pack_encrypted/unpack_encrypted,
+  shell 经现有 RELAY 帧携带 (payload=recipient_id\n<raw type6帧>), HQ 只转发/排队密文.
+
+== 1. core/test_classify.c (规则分类中英/本地索引/ai_ranker加权) ==
+命令: gcc -Oz -Wall -Wextra -o /tmp/test_classify core/test_classify.c core/ipin_classify.c core/ipin_index.c core/ipin_store.c core/ipin_core.c core/fe.c core/ge.c core/sc.c core/sha512.c core/verify.c core/sign.c core/keypair.c core/add_scalar.c core/key_exchange.c && /tmp/test_classify
+ok   zh study
+ok   en study
+ok   zh health
+ok   en health
+ok   zh money
+ok   en money
+ok   zh device
+ok   en device
+ok   zh file
+ok   en file
+ok   no keyword = other
+ok   null/empty = other
+ok   title weighs x3
+ok   case-insensitive en
+ok   names
+ok   extra rule classifies
+ok   without extra = other
+counts other=1 study=2 health=1 money=1 device=1 file=1
+ok   index counts
+ok   search by class only
+ok   search class+keyword
+ok   keyword outside class excluded
+plain keyword '英语' hits=2 first=0 score=3
+ok   plain keyword baseline
+class ranker '英语' hits=2: [0]=8 [6]=6
+ok   ranker boosts same class
+ok   plain '学习' misses class sibling
+class ranker+index '学习' hits=2: [0]=6 [6]=5
+ok   ranker expands to same class via index
+ok   ranker ctx class+boost
+ok   other query no boost
+RESULT: ALL CHECKS PASSED
+
+== 2. 体积 (gcc -Oz -ffunction-sections -fdata-sections -Wl,--gc-sections, strip) ==
+方法: 基线=备份ipin.c重编(与落盘92208逐字节相同); classify-only/enc-only=从基线只加各自改动的变体(/tmp/ipin_classify_only.c, /tmp/ipin_enc_only.c);
+  strip文件大小按4096页对齐跳变, 真增量看 text 段.
+ipin_classify.o 文件字节=5864 (含符号/重定位)
+   text	   data	    bss	    dec	    hex	filename
+   1892	      0	      0	   1892	    764	/tmp/ipin_classify.o
+/tmp/ipin_base_u strip=92208 text=84822 data=1068
+/tmp/ipin_classify_only_u strip=100400 text=86655 data=1068
+/tmp/ipin_enc_only_u strip=100400 text=90281 data=1076
+/tmp/ipin_final_u strip=104496 text=92265 data=1076
+解读: 分类真增量 text +1833B (86655-84822, 预期~1-2KB内; strip文件+8192为页对齐);
+  加密接入 text +5459B (此前被gc-sections剔除的 pack/unpack_encrypted+key_exchange 被拉入, 非分类成本);
+  最终 shell/linux/ipin strip 92208 -> 104496 (+12288=3页), text 84822 -> 92265 (+7443, 含usage/HQ日志行).
+  注: ipin_class_index_build/search 未被shell引用, 在shell二进制中被gc剔除, 仅core测试覆盖; mini基底未动.
+跨平台仅编译检查(输出/tmp, 未覆盖仓内二进制): android arm64 musl strip=142384 (仓内旧132248, 已过期);
+  macos aarch64/x86_64 编译ok; windows ipin_win.c 已由gen_win.py刷新(CryptGenRandom x2, 无/dev/urandom残留), exe=145920.
+  android/macos/windows build.sh 已补 ipin_classify.c (共用linux/ipin.c, 不补则断编译).
+
+== 3. shell E2E: HQ+alice+bob 两身份 (127.0.0.1:14711) ==
+命令: sh /tmp/ipin_e2e_20261226.sh (脚本: init三身份 -> node上报3文件 -> search 学习 ->
+  bob离线enc-send排队 -> bob enc-listen解密 -> 在线enc-send -> enc-send --tamper 必须REJECT exit2 ->
+  明文泄漏检查: secret只应出现在bob解密日志)
+name: hqnode
+id: ipin1pmkp3h5rhhvoddhypmkecf3oppt5udsbrmv7lxln35n64z5fkelq
+name: alice
+id: ipin1whov2c4f2lnfzleybujmke2iuash3ltiefk6oyc6kpdhmdcnjhba
+name: bob
+id: ipin13zoaz6rruaqg3dn6dqm6pozvbpfhzekp2gr5dwuzj4vk5ifj4ppq
+bob_id=ipin13zoaz6rruaqg3dn6dqm6pozvbpfhzekp2gr5dwuzj4vk5ifj4ppq
+--- node report + classify search (ranker expansion) ---
+hq: ok registered
+hq: ok reported
+hq: ok alive
+hits=2 nodes=1 entries=4
+[alice] 英语计划.txt: 学习单词和数学,每天复习  (score 6)
+[alice] 数学错题.txt: 考试复习,英语阅读错题  (score 5)
+--- enc queued while bob offline, then bob enc-listen ---
+enc frame type=6 bytes=205 to=ipin13zoaz6rruaqg3dn6dqm6pozvbpfhzekp2gr5dwuzj4vk5ifj4ppq ciphertext=c38726531397bae741bca37e39d82a2d1400ca1e9f942124...
+hq: ok queued (target offline)
+enc-listening as bob ipin13zoaz6rruaqg3dn6dqm6pozvbpfhzekp2gr5dwuzj4vk5ifj4ppq via 127.0.0.1:14711 for 8s
+hq: ok registered
+ENC from=ipin1whov2c4f2lnfzleybujmke2iuash3ltiefk6oyc6kpdhmdcnjhba verified=1 inner_type=2 text=SECRET-QUEUED-111
+bob1_exit=0
+--- enc online ---
+enc frame type=6 bytes=209 to=ipin13zoaz6rruaqg3dn6dqm6pozvbpfhzekp2gr5dwuzj4vk5ifj4ppq ciphertext=30b9c24d53c9cf089a3cbf5d96907c774271fc65a6b6a172...
+hq: ok relayed to ipin13zoaz6rruaqg3dn6dqm6pozvbpfhzekp2gr5dwuzj4vk5ifj4ppq
+bob2_exit=0
+enc-listening as bob ipin13zoaz6rruaqg3dn6dqm6pozvbpfhzekp2gr5dwuzj4vk5ifj4ppq via 127.0.0.1:14711 for 8s
+hq: ok registered
+ENC from=ipin1whov2c4f2lnfzleybujmke2iuash3ltiefk6oyc6kpdhmdcnjhba verified=1 inner_type=2 text=SECRET-ENC-222 英语
+--- enc tamper (must REJECT, exit 2) ---
+enc frame type=6 bytes=205 to=ipin13zoaz6rruaqg3dn6dqm6pozvbpfhzekp2gr5dwuzj4vk5ifj4ppq TAMPERED(test) ciphertext=c273b5574917beae3289575e5b86124a0e7053a2567d7570...
+hq: ok relayed to ipin13zoaz6rruaqg3dn6dqm6pozvbpfhzekp2gr5dwuzj4vk5ifj4ppq
+bob3_exit=2
+enc-listening as bob ipin13zoaz6rruaqg3dn6dqm6pozvbpfhzekp2gr5dwuzj4vk5ifj4ppq via 127.0.0.1:14711 for 8s
+hq: ok registered
+ENC REJECT tampered/not-for-me relay_from=ipin1whov2c4f2lnfzleybujmke2iuash3ltiefk6oyc6kpdhmdcnjhba
+--- hq.log ---
+ipin hq ipin1pmkp3h5rhhvoddhypmkecf3oppt5udsbrmv7lxln35n64z5fkelq listening 14711 nodes=0 entries=0 backup=-
+discovery udp listening 4712
+discovery udp listening 14712
+punch rendezvous udp listening 14713
+register alice ipin1whov2c4f2lnfzleybujmke2iuash3ltiefk6oyc6kpdhmdcnjhba
+report ipin1whov2c4f2lnfzleybujmke2iuash3ltiefk6oyc6kpdhmdcnjhba entries+4 (dedup) total=4
+heartbeat ipin1whov2c4f2lnfzleybujmke2iuash3ltiefk6oyc6kpdhmdcnjhba
+query '学习' class=study hits=2
+relay ipin1whov2c4f2lnfzleybujmke2iuash3ltiefk6oyc6kpdhmdcnjhba -> ipin13zoaz6rruaqg3dn6dqm6pozvbpfhzekp2gr5dwuzj4vk5ifj4ppq queued (target offline)
+register bob ipin13zoaz6rruaqg3dn6dqm6pozvbpfhzekp2gr5dwuzj4vk5ifj4ppq
+relay queued delivered to bob
+register bob ipin13zoaz6rruaqg3dn6dqm6pozvbpfhzekp2gr5dwuzj4vk5ifj4ppq
+relay ipin1whov2c4f2lnfzleybujmke2iuash3ltiefk6oyc6kpdhmdcnjhba -> ipin13zoaz6rruaqg3dn6dqm6pozvbpfhzekp2gr5dwuzj4vk5ifj4ppq forwarded raw signed frame 398 bytes
+register bob ipin13zoaz6rruaqg3dn6dqm6pozvbpfhzekp2gr5dwuzj4vk5ifj4ppq
+relay ipin1whov2c4f2lnfzleybujmke2iuash3ltiefk6oyc6kpdhmdcnjhba -> ipin13zoaz6rruaqg3dn6dqm6pozvbpfhzekp2gr5dwuzj4vk5ifj4ppq forwarded raw signed frame 394 bytes
+--- plaintext leak check (secret must ONLY be in bob decrypted logs) ---
+SECRET-QUEUED-111 in hq.log: 0 alice logs: 0 bob logs: 1
+SECRET-ENC-222 in hq.log: 0 alice logs: 0 bob logs: 1
+SECRET-TAMPER-333 in hq.log: 0 alice logs: 0 bob logs: 0
+
+== 4. 回归 ==
+test_keys: RESULT: ALL CHECKS PASSED (含 encrypted pack/type6/密文隐藏/非收件人拒绝/MAC篡改拒绝)
+id: ipin14qbqtggp2wwroi6bnh4vnkqlt24gdg2zsk6wclbk6quoxr47rxya
+same seed same id: yes
+verify real: 1
+verify fake msg: 0
+frame len: 164
+unpack ok: 1 type=1 sender_match=1 payload_match=1
+tampered rejected: 1
+type-tamper rejected: 1
+
+== 未验证 / PARTIAL ==
+- 真机未验证: 安卓/macOS/Windows 仅zig交叉编译, 未运行; 仓内 android/macos/windows 二进制未更新(过期).
+- 加密元数据未隐藏: HQ可见 sender/recipient id、时间、大小; 自组AEAD未经审计(见ipin_proto.h注).
+- enc-send 文本为单个argv, 无文件/长文/分片; enc-listen 收一条即退出; 直连(无HQ)加密未做.
+- 分类为关键词子串规则: 会误判(如英文 file 命中 profile), 无语义理解; ranker对每条目现场分类, 大store性能未测;
+  HQ查询结果因此变化: 同类条目即使无关键词命中也会以boost=5出现(search 学习 实测 hits=2).
+- 普通人验证、公网、长时存活未做.

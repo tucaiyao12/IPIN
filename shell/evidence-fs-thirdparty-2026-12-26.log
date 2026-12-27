@@ -1,0 +1,136 @@
+IPIN FS (type32/33) + third-party interop evidence 2026-12-26 CST, isolated, PARTIAL, production untouched
+date: 2026-12-26 07:03:56 UTC
+
+== core/test_fs (forward secrecy rotation) ==
+ok   session init epoch1
+ok   session pub differs from identity pub
+ok   pack type32 announce
+ok   announce frame is v1 type32
+ok   announce payload len 56
+ok   sender verifies announce (pinned owner, epoch>0)
+ok   announce pinned to wrong owner rejected
+ok   announce expired rejected
+ok   announce not-yet-valid rejected
+ok   announce rollback epoch<=last rejected
+ok   attacker announce rejected by owner pin
+ok   tampered announce rejected
+ok   pack type33 epoch1
+ok   frame is v1 type33
+ok   type33 overhead 80 (epoch8+eph32+nonce24+tag16)
+ok   owner decrypts epoch1 (guarded)
+ok   epoch1 inner type+payload+sender
+ok   epoch1 replay rejected by guard
+ok   identity key cannot decrypt type33 epoch1
+ok   type25 entry rejects type33
+ok   type6 entry rejects type33
+ok   legacy type25 still packs (old frame untouched)
+ok   type33 entry rejects type25
+ok   legacy type25 still decrypts with identity (no FS, known)
+ok   rotate epoch1->2
+ok   rotated session has new epoch+pub, old priv gone
+ok   rotate rollback epoch rejected
+ok   failed rollback left current session intact
+ok   old epoch1 ciphertext undecryptable after rotation
+ok   old ciphertext also rejected via guarded path
+ok   epoch-relabelled old ciphertext rejected (AEAD binds epoch)
+ok   pack type32 epoch2
+ok   sender accepts epoch2 announce (last=1)
+ok   pack type33 epoch2
+ok   owner decrypts epoch2 new ciphertext
+ok   epoch2 inner type+payload
+ok   epoch2 replay rejected
+ok   tampered epoch/eph/nonce/ct/tag rejected (valid outer sig)
+ok   raw tampered frame rejected (outer sig)
+ok   rewrap under another identity rejected
+ok   truncated type33 rejected
+ok   zero session seed rejected
+ok   zero eph_seed/nonce rejected (type33 pack)
+ok   inner type 32/33/6/25/0 rejected (no nesting)
+ok   pack to small-order session pub rejected
+ok   wiped session decrypts nothing
+test_fs 46/46 ok
+rc=0
+
+== core regression ==
+test_core rc=0 ok=0 tail=verify fake msg: 0
+test_proto rc=0 ok=0 tail=type-tamper rejected: 1
+test_keys rc=0 ok=48 tail=RESULT: ALL CHECKS PASSED
+test_classify rc=0 ok=27 tail=RESULT: ALL CHECKS PASSED
+test_aead rc=0 ok=43 tail=RESULT: ALL CHECKS PASSED
+test_attack rc=0 ok=0 tail=test_attack: 58/58 ok
+test_cap rc=0 ok=0 tail=cap policy: 54/54 ok
+test_join rc=0 ok=0 tail=join approval: 63/63 ok
+
+== shell/test_join_approval (existing shell/linux/ipin) ==
+ok   register flood rate limited 
+ok   report entry flood rate limited, no partial 
+join approval: 31/31 ok
+
+== thirdparty vs rebuilt HQ (/tmp/ipin-fs/ipin, current core) ==
+ok   rfc8032 pubkey vector 
+ok   rfc8032 empty-msg signature vector 
+ok   verify own sig / reject tampered msg 
+ok   id format ipin1+52, roundtrip 
+ok   deterministic seed -> same id 
+ok   non-canonical id rejected or canonicalised check 
+ok   native HQ init 
+ok   native HQ id parses in third-party code 
+ok   hq process alive 
+ok   register before approval -> pending (reply sig ok) 
+ok   query before approval denied level=1 
+ok   report before approval denied 
+ok   join request -> pending 
+ok   stranger approve denied 
+ok   self approve denied 
+ok   approver approve ok 
+ok   approve replay denied 
+ok   register after approval ok 
+ok   report after approval +1 
+ok   report duplicate dedup +0 
+ok   query hits marker index=mid 
+ok   heartbeat ok alive 
+ok   tampered frame gets no reply (dropped) 
+ok   hq alive + query still hits after tamper 
+ok   unknown type 99 ignored 
+ok   type32 FS announce ignored by HQ shell 
+ok   hq alive after unknown types 
+test_thirdparty 27/27 ok
+rc=0
+
+== thirdparty vs existing shell/linux/ipin ==
+ok   rfc8032 pubkey vector 
+ok   rfc8032 empty-msg signature vector 
+ok   verify own sig / reject tampered msg 
+ok   id format ipin1+52, roundtrip 
+ok   deterministic seed -> same id 
+ok   non-canonical id rejected or canonicalised check 
+ok   native HQ init 
+ok   native HQ id parses in third-party code 
+ok   hq process alive 
+ok   register before approval -> pending (reply sig ok) 
+ok   query before approval denied level=1 
+ok   report before approval denied 
+ok   join request -> pending 
+ok   stranger approve denied 
+ok   self approve denied 
+ok   approver approve ok 
+ok   approve replay denied 
+ok   register after approval ok 
+ok   report after approval +1 
+ok   report duplicate dedup +0 
+ok   query hits marker index=mid 
+ok   heartbeat ok alive 
+ok   tampered frame gets no reply (dropped) 
+ok   hq alive + query still hits after tamper 
+ok   unknown type 99 ignored 
+ok   type32 FS announce ignored by HQ shell 
+ok   hq alive after unknown types 
+test_thirdparty 27/27 ok
+rc=0
+
+== no project imports in thirdparty ==
+20:import hashlib
+21:import os
+22:import socket
+
+unverified: shell/HQ FS wiring, rotation cadence, epoch persistence, announce distribution, real-device/production, external audit, truly-external implementer from spec section19 alone

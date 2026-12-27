@@ -1,0 +1,9 @@
+IPIN Grid R2 audit evidence 2026-12-27 PARTIAL
+Method: three slices A grid+tool, B gateway+collect, C midlayer+scale/docs/deferred. Read-only, no deploy/push, hanging 1000 live/Meizu/Samsung/real seed untouched.
+Tests isolated: grid 101/101; tool audit 27/27; false-success 6/6; spec-final 64/64; gateway audit 45/45; public 43/43; collect 40/40; gateway 52/52; capability 64/64 on rerun (first run fixed-port startup race Connection refused); midlayer audit 38/38; frame 30/30; fetch_stale 10/10; midlayer_enc 36/36.
+Probe A (/tmp/ipin-r2a): self-signed switch rejected; menu10 wrong code/WIPE/residual wiped=False; menu16 no-confirm/overwrite/symlink envelope rejected; remote_recovery_connected=False; guardian seed swap/corrupt/delete recovered same identity; 0777 dir tightened 0700, seed.tmp symlink not hijacked.
+Probe A new HIGH G1: status cap-add L2 + public on, owner raises status to L3, shared_caps still [status L2] live, pool still open (tool:721-747,1896-1900).
+Probe C (/tmp/probe_mid_r2.py, probe_mid_r2b.py): HIGH G2 fake mid FETCH_REQUEST returned SECRET-BODY, status executed (midlayer:3739-3967). HIGH G3 proof signed for node A replayed to node B executed light.sim on (midlayer:3876-3930). Proof replay after eviction executed. Join pending fill reproduced small cap. In-flight revoke result suppressed but state changed on; revoked node labels still queryable count=1. Level-1 identity label_report/cap_declare succeeded. Label stale unchanged + owner spoof victim-owner-name in L2 hits.
+Slice B probes interrupted on /tmp write: new B findings are code-read suspected, not measured.
+Deferred verified not fixed: apk AndroidManifest.xml:18 debuggable=true, Keystore grep zero; deploy protect_seed_file DEFERRED unreachable; MainActivity:654-664 wipe code same screen.
+Scale: gateway/midlayer caps env-configurable per-shard comments; frame 1MiB security cap retained; no protocol-wide hard limit found.

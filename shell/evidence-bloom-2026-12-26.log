@@ -1,0 +1,31 @@
+ok   unit no false negative (2000 tags) m=19171 k=7
+ok   unit false-positive rate near 1% target fp=0.0114
+ok   unit b64 roundtrip 
+ok   unit malformed b64 refused 
+ok   unit token superset forms (diacritic/CJK bigram) ['caf', 'cafe', 'cafe-node 学习笔记', 'café-node 学习笔记', 'node', 'é', 'é学', '习', '习笔', '学', '学习', '学习笔记']
+ok   unit query tokens mirror mid matching 
+ok   inproc summaries populated by refresher {'shard0': {'2': 16, '3': 20}, 'shard1': {'2': 16, '3': 16}, 'shard2': {'2': 16, '3': 16}, 'shard3': {'2': 16, '3': 16}}
+ok   inproc unique query prunes, hits only owner shard queried=1 pruned=['shard0', 'shard2', 'shard3'] hits=3
+ok   inproc common query fans out to all shards queried=4 count=12
+ok   inproc level2 cannot see level3 entry via bloom pruned=[] queried=4
+ok   inproc owner finds level3 entry (level3 filter) hits=1
+ok   inproc stranger denied zero fan-out 
+ok   inproc summary_only denied for stranger identity {'ok': False, 'error': 'bloom summary requires owner/level-3 identity (high layer only)', 'denied': True, 'hits': []}
+ok   inproc summary_only ok for high identity m=192 tags={'2': 16, '3': 20}
+ok   inproc stale summary partial miss bounded by TTL shard2_pruned=True hit_shards=['shard1']
+ok   inproc zero-hit retry finds stale-summary entry retry=True queried=4
+ok   inproc expired summary falls back to inclusion fallback=1 hit_shards=['shard1', 'shard2']
+ok   inproc malformed/oversized summary refused 
+16 shards up setup_s=8.42
+bloom high ready {'high': 'ipin1qe4xodvipulv6vvdkrtmgtd6ztfy3curwtxdpis56yhvxd6jwoka', 'role': 'high', 'federation': True, 'listening': '127.0.0.1:50431', 'bloom': True, 'approved_shards': 0}
+ok   bloom all shards joined joined=16/16
+ok   16shard bloom summaries active (pruning) pruned=15/16
+ok   16shard miss query zero hits, pruned retried queried=16 retry=True
+nobloom high ready {'high': 'ipin1qe4xodvipulv6vvdkrtmgtd6ztfy3curwtxdpis56yhvxd6jwoka', 'role': 'high', 'federation': True, 'listening': '127.0.0.1:60767', 'bloom': False, 'approved_shards': 16}
+ok   nobloom all shards joined joined=16/16
+ok   16shard hit eid sets identical bloom vs no-bloom 
+ok   16shard unique queried: bloom << full fan-out bloom_mean=1.06 nobloom_mean=16.0
+ok   16shard common query all shards both modes 
+METRICS 16shard {"bloom": {"common_count": 160, "common_queried": 16, "unique_ms": {"max": 89.122, "mean": 26.134, "n": 80, "p50": 19.257, "p95": 69.813}, "unique_queried_max": 2, "unique_queried_mean": 1.06}, "no_bloom": {"common_count": 160, "common_queried": 16, "unique_ms": {"max": 314.29, "mean": 160.41, "n": 80, "p50": 148.092, "p95": 267.035}, "unique_queried_max": 16, "unique_queried_mean": 16.0}}
+METRICS_ALL {"16shard": {"bloom": {"common_count": 160, "common_queried": 16, "unique_ms": {"max": 89.122, "mean": 26.134, "n": 80, "p50": 19.257, "p95": 69.813}, "unique_queried_max": 2, "unique_queried_mean": 1.06}, "no_bloom": {"common_count": 160, "common_queried": 16, "unique_ms": {"max": 314.29, "mean": 160.41, "n": 80, "p50": 148.092, "p95": 267.035}, "unique_queried_max": 16, "unique_queried_mean": 16.0}}, "inproc": {"summary_meta": {"shard0": {"entries": {"2": 6, "3": 7}, "k": 7, "m_bits": 192, "tags": {"2": 16, "3": 20}}, "shard1": {"entries": {"2": 6, "3": 6}, "k": 7, "m_bits": 154, "tags": {"2": 16, "3": 16}}, "shard2": {"entries": {"2": 6, "3": 6}, "k": 7, "m_bits": 154, "tags": {"2": 16, "3": 16}}, "shard3": {"entries": {"2": 6, "3": 6}, "k": 7, "m_bits": 154, "tags": {"2": 16, "3": 16}}}}, "unit": {"fp_rate": 0.0114, "k": 7, "m_bits_2000": 19171}}
+federation bloom: 25/25 ok, fails=[]

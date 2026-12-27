@@ -1,0 +1,7 @@
+IPIN Grid R4 audit 2026-12-27 PARTIAL read-only
+A grid101/101 tool27/27 false6/6 spec64/64 r2a43/43 r3a47/47 remote/install FAILURES0
+B r3adv58/58 r2adv66/66 audit38/38 frame30/30 fetch10/10 enc36/36 mid36/36 fedcap10/10 join38/38 multishard18/18 relay7/7
+C r3gw90/90 gateway52/52 public44/44 collect40/40 audit45/45 r2 46/46 gw2 15/15 index41/41 capability exit0 MCP SKIP
+Mid-high: A-N1 switch parallel replay; B-B1 delete/corrupt .hwm revives revoked
+Medium: A-N2..N5 B-B2..B6 C-1 public.db rollback
+Detail: notes/audit-ipin-grid-r4-2026-12-27.md

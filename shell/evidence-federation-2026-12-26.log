@@ -1,0 +1,57 @@
+IPIN federation evidence 2026-12-26 PARTIAL isolated loopback, production untouched
+note: first attempt failed: /tmp tmpfs 512M 100% full (parallel tasks), sqlite disk-full in shard proc; rerun with TMPDIR under workspace
+cmd: TMPDIR=shell/.fed-tmp python3 shell/test_federation_e2e.py
+tmp /home/hatch/workspace/device-server/shell/.fed-tmp/ipin-fed-lp6ws8vj
+shard0 port=56877 entries=41
+shard1 port=42521 entries=40
+shard2 port=53185 entries=40
+high ready {'high': 'ipin1h3yiswidgaumr7dpy3kjdijfjdty35vo7mwxylazbq7xrtxt6ufq', 'role': 'high', 'federation': True, 'listening': '127.0.0.1:47069', 'approved_shards': 0}
+ok   shard0 join pending approval pending join approval fed-join-shard0-0001 mid->high shard=shard0 endpoint=127.0.0.1:56877
+ok   shard1 join pending approval pending join approval fed-join-shard1-0001 mid->high shard=shard1 endpoint=127.0.0.1:42521
+ok   shard2 join pending approval pending join approval fed-join-shard2-0001 mid->high shard=shard2 endpoint=127.0.0.1:53185
+ok   unapproved shards excluded from federation query {'ok': True, 'query': 'english exam study vocabulary grammar reading', 'level': 2, 'owner': False, 'hits': [], 'count': 0, 'role': 'high', 'index': 'mid', 'federation': True, 'shards_queried': 0, 'sha
+ok   stranger approver decision denied err join decision denied
+ok   approver approves shard0 ok join approve ipin1iots44keaf3c35tlndbg3667e2bkv3e7er2ozjdbhzbeud527u6a mid->high
+ok   approver approves shard1 ok join approve ipin1m27h4mzmpjctgmv5tufh67nqkx24l3y2a2w2m3mywop3naimi45a mid->high
+ok   still-pending shard2 index not in private surface {'ok': True, 'query': 'desert', 'level': 2, 'owner': False, 'hits': [], 'count': 0, 'role': 'high', 'index': 'mid', 'federation': True, 'shards_queried': 2, 'shards_failed': [], 'latency_ms': 16.911}
+ok   approver approves shard2 ok join approve ipin1bnitvwnusjablsqjalwqpece2owf3pwcgbxqnfemcdni5nxdt4wq mid->high
+ok   decision replay denied err join decision denied
+ok   one high-layer query aggregates all 3 shards hits=50 shards=['shard0', 'shard1', 'shard2'] count=60
+ok   aggregated hits labels only, deduped by eid 
+ok   unique topic routes to shard0 only hits=20
+ok   unique topic routes to shard1 only hits=20
+ok   unique topic routes to shard2 only hits=20
+ok   federation CLI query client {
+ "ok": true,
+ "query": "orchard",
+ "level": 2,
+ "owner": false,
+ "hits": [
+  {
+   "eid": "b47d191613bd73bc",
+   "node_id": "ipin1ecbix5ofxxfmw2cimmzwyibpwvmz3
+ok   fetch original live via high->shard2->node 5 fetched
+ok   level2 caller does not see level3 entry hits=0
+ok   level2 fetch of level3 entry denied, no text {'ok': False, 'eid': '053fcbc7eeaa0ede', 'denied': True, 'error': "shard0: entry requires level 3, caller has 2; shard1: 'unknown eid (not in catalog)'; shard2: 'unknown eid (not in catalog)'", 'shard
+ok   payload level claim cannot raise caller level 
+ok   owner level3 sees level3 entry via federation 
+ok   owner fetch level3 original via federation {'ok': True, 'eid': '053fcbc7eeaa0ede', 'node_id': 'ipin1ecbix5ofxxfmw2cimmzwyibpwvmz3jel4vmwmfluefyhaw7mvh3q', 'node_name': 'node-s0-n0', 'title': 'vault.txt',
+ok   stranger query denied zero hits zero fan-out {'ok': False, 'denied': True, 'hits': [], 'count': 0, 'error': 'level 1 (presence) may not query the federated catalog', 'role': 'high', 'index': 'mid', 'federation': True, 'shards_queried': 0, 'shard
+ok   stranger fetch denied, no text {'ok': False, 'eid': '0e40a1f6400e87f2', 'denied': True, 'error': 'level 1 (presence) may not fetch originals', 'shards_queried': 0}
+ok   approver revokes shard1 ok join revoke ipin1m27h4mzmpjctgmv5tufh67nqkx24l3y2a2w2m3mywop3naimi45a mid->high
+ok   revoked shard excluded on next query {'ok': True, 'query': 'harbor', 'level': 2, 'owner': False, 'hits': [], 'count': 0, 'role': 'high', 'index': 'mid', 'federation': True, 'shards_queried': 2, 'shards_failed': [], 'latency_ms': 12.055}
+ok   fetch from revoked shard refused, no text {'ok': False, 'eid': '051ab3b56e8e23ba', 'denied': False, 'error': "shard0: 'unknown eid (not in catalog)'; shard2: 'unknown eid (not in catalog)'", 'shards_queried': 2}
+ok   killed shard0 -> partial results + named failure hits=20 failed=[{'shard': 'shard0', 'error': '[Errno 111] Connection refused'}]
+high ready {'high': 'ipin1h3yiswidgaumr7dpy3kjdijfjdty35vo7mwxylazbq7xrtxt6ufq', 'role': 'high', 'federation': True, 'listening': '127.0.0.1:47069', 'approved_shards': 2}
+ok   high restart reloads approved registry (shard2 live, shard0 failed, revoked shard1 absent) hits=20 failed=[{'shard': 'shard0', 'error': '[Errno 111] Connection refused'}] queried=1
+METRICS {"entries": 121, "fed_fetch_ms_p50": 25.966, "fed_fetch_ms_p95": 26.269, "fed_query_ms_p50": 29.089, "fed_query_ms_p95": 44.245, "nodes": 12, "shards": 3}
+federation E2E: 29/29 ok, fails=[]
+exit=0
+regression: python3 shell/midlayer/test_midlayer_frame.py
+ok   owner node removes label {'ok': True, 'eid': 'ec77f4498812ac7d', 'removed': True}
+ok   removed label no longer queryable 
+checks=30 failed=0 []
+regression: python3 shell/test_join_approval.py
+ok   report entry flood rate limited, no partial 
+ok   report global entry cap binds second identity 
+join approval: 38/38 ok

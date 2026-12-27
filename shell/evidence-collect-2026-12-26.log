@@ -1,0 +1,25 @@
+IPIN collection endpoint evidence 2026-12-26 PARTIAL
+Isolated: python3 shell/gateway/test_collect.py -> 21 ok, 0 fail
+  whitelist extra fields content/account/location/hostname/node_id 400
+  unknown event / non-bool ok 400; stats no owner token 401
+  owner stats aggregate success_rate + by_system; rate limit 429 after cap
+  tool consent-on uploads 1 to local endpoint; consent-off records/uploads 0;
+  back-on uploads again; note has no content/account/location, no paper mention
+  gateway collect_report + owner-only stats
+Regression: shell/gateway/test_gateway.py 50/50; shell/tool/test_spec_final.py 39/39 (IPIN_COLLECT_URL=off in tests)
+Tool bundle rebuilt: ipin-tool.pyz 1304074 bytes (includes ipin_collect.py)
+Production (Aliyun, old gateway + Yeshu untouched, shared pool stays off):
+  /opt/ipin/gateway/ipin_collect.py sha256 a2ff02bb0e37f0ee115c158156eaf47f7ccac53dbcc51d16290bbc60fc85b30b
+  systemd ipin-collect 127.0.0.1:8444 db /opt/ipin/gateway/collect.db (0600)
+  nginx ipin block: location = /collect + = /collect/stats -> 8444 (backup /root/ipin-yaoyaoai.bak-20261226-pre-collect)
+Public 443 test from tool default endpoint https://ipin.yaoyaoai.top/collect:
+  consent default True; record deploy linux/x86_64 uploaded=1 queued=0
+  server stats total 0 -> 1 (deploy ok=1 success_rate=1.0 by_system linux=1)
+  consent-off record=false flush uploaded=0 (no new row)
+  extra location field public 400; stats no token public 401
+  test row deleted afterwards, collect.db back to total 0 (no fake user data)
+  ipin health443 200, devices no-token 401, public_pool enabled=false
+  yeshu apex 200, web 200; ipin-collect/ipin-gateway/ipin-hq/nginx active
+UNVERIFIED: ordinary-person comprehension of default consent/off switch,
+  outside-user deployment data (none yet), APK menu-14 sync,
+  production gateway whole-build upgrade (collect runs standalone beside it)

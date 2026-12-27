@@ -1,0 +1,14 @@
+IPIN fullcheck merge production deploy 2026-12-26 17:05 CST PARTIAL
+backup /opt/ipin/backup-20261226-170519-pre-fullcheck-merge rollback available not triggered
+HQ static 248560B sha256 68868a66e7a97fe528d701974eedbf25e2f28d5808f8fc6925fd57cfef01670e
+gateway sha256 f76fd77bf49352d8e2f9b0a3fa3c7a32aa50d1af258ee56d70f687194f6774f1
+collect sha256 fdb198dfe650bbed628bb21bdda81a0db55985d1f95f5a65e0183f653753e12e
+units gateway+collect --trusted-proxy 127.0.0.1 (local nginx only)
+local regression collect 40/40 dualdb 42/42 tool spec-final 39/39
+prod approved19 pending2 grandfather re-register gateway/azure-jp/TUCAIYAO-pc/matepad-air/meizu heartbeat, entries60
+stranger search no valid result zero content; pool off no public.db
+443 health200 devices-notoken401 owner200 ws-owner101 ws-notoken401 collect post200 extra-field400 test row deleted collect back to2 stats-notoken401
+yeshu apex200/14434 web200/2654 nginx untouched
+tool pyz 1513654B sha256 3882c0e00eb38f884b3889eb3bef0437ba54296d08e439ff7e42cf7bfbee831f synced E drive hash match, local bat HQ preset preserved
+linux ipin 182360B apk 188929B windows exe 239104B
+unverified ordinary-person, 24h completion, external audit

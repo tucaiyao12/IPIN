@@ -1,0 +1,16 @@
+IPIN Grid audit evidence 2026-12-27 PARTIAL
+2026-12-27T02:55:21+00:00
+grid tests: 81 ok / 0 fail (PARTIAL)
+false-success 6/6
+dual database: 42/42 OK
+223:# NOTE: the C core still enforces its own IPIN_MAX_NODES /
+224:# IPIN_MAX_ENTRIES on HQ writes; raising these only lifts the
+227:MAX_NODES = _env_int("IPIN_GW_MAX_NODES", 256)
+228:MAX_ENTRIES = _env_int("IPIN_GW_MAX_ENTRIES", 4096)
+236:MAX_SEARCH_LIMIT = _env_int("IPIN_GW_MAX_SEARCH_LIMIT", 500)
+18:        android:allowBackup="false" android:debuggable="true">
+host_trust: no hits
+
+repair round 2026-12-27 PARTIAL (platform-independent only; OS adaptation deferred)
+grid 101/101 tool-audit 27/27 gateway-audit 45/45 midlayer-audit 38/38 deploy-platform 26/26
+collect 40/40 public 43/43 spec-final 64/64 false-success 6/6

@@ -1,0 +1,46 @@
+IPIN common-query optimization 2026-12-26 PARTIAL
+Problem: 448-shard common query p50 9815ms p95 20256ms (100k round A).
+Root: high layer pure-Python Ed25519 sign+verify per shard, GIL-serial;
+fanout workers 128 for 448 shards (waves); merge in submission order.
+
+Changes:
+1. Native Ed25519 via ctypes libsodium -> OpenSSL libcrypto -> pure
+   fallback (shell/gateway/ipin_gateway.py). No new Python dependency.
+   IPIN_ED25519=python forces pure. Signatures byte-identical to pure
+   (30 seeds equiv test), each verifies under the other; bad sig /
+   wrong msg / truncated / zero pub rejected. Native verify stricter
+   (small-order/non-canonical rejected).
+2. Federation fanout workers: max(128, max_shards) one per shard
+   (was max_shards/4 capped 1024).
+3. Aggregation as_completed + hit pre-tag in worker; deadline
+   stragglers named shards_failed (no head-of-line merge block).
+4. Opt-in query cache --query-cache-s / IPIN_FED_QUERY_CACHE_S
+   (default OFF): identical q/level/owner/limit/selected-shards
+   within TTL skips fan-out; only complete results cached;
+   join/revoke changes key; stale within TTL by design.
+
+Measured (this VM, loaded, loopback):
+- sign 1.66ms -> 0.058ms; verify 5.98ms -> 0.086ms (single, quiet)
+- 448 sign serial: pure 1.779s -> native 0.030s
+- 448 verify serial: pure 4.502s -> native 0.215s (loaded VM)
+  => high-layer crypto per 448 common query ~6.28s -> ~0.25s serial
+- 32 in-process shards common query steady ~334-586ms native vs
+  ~565-809ms pure (shards share one process GIL/SQLite here, so
+  this understates real separate-machine topology)
+- 128 in-process shards: first query 2263ms (connect+Bloom summary),
+  cached repeat 3-19ms client / 0.16-0.33ms server, count exact,
+  stranger 0. Uncached 128 in-process exceeded 2s shard deadline
+  for 45/128 (single-process GIL contention, not real topology).
+- Single shard catalog query (256 nodes x4 entries): ~9ms,
+  sqlite execute dominant. Next bottleneck after crypto.
+
+Regression: federation e2e 29/29, bloom 25/25, cap 10/10,
+gateway 52/52. Bench script shell/scratch-opt/bench_common_query.py.
+
+NOT verified: 448-shard real topology re-run (GitHub quota spent,
+needs computer+GitHub round), Windows high layer native lib
+presence (libsodium/libcrypto dll; falls back to pure if absent),
+production deploy. PARTIAL not PASS.
+Estimate (not measured): 448 common query crypto+waves removal
+should cut ~6-7s of the 9.8s p50; remainder relay RTT + per-shard
+~9ms catalog query + JSON merge. Cache repeat ~ms when enabled.

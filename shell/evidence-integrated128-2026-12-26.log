@@ -1,0 +1,115 @@
+IPIN integrated limit 128 mid shards x 256 nodes + high federation
+2026-12-26 evening, Tu's computer (16GB RAM), PARTIAL
+Script: E:\yaoyao-work\ipin-integrated128\integrated128.py
+Logs: integrated128-run1.log / run2 / run3 / run5 in same dir.
+Small smoke (4 shards x16 nodes, local VM): 18/18 checks ok
+(query/fetch/L3/stranger/capability/kill partial).
+
+RUN1 shipped code, ENTRIES=8 WORKERS=24
+ start free_phys=3336MiB free_virt(pagefile)=17020MiB
+ identity gen 32768 nodes 15.5s
+ 128/128 mid shards up, free_phys=537MiB (~22MiB/shard startup)
+ report 176312/262272 entries in 619.1s (284/s), memory guard
+   abort at free_phys=339MiB
+ join+approve 128/128 to high federation
+ FAIL first common query: connection closed waiting reply
+   (high unresponsive under commit pressure, free_phys=342MiB)
+
+RUN2 shipped code, ENTRIES=4 WORKERS=10
+ start free_phys=3548MiB
+ report COMPLETE 131200/131200 entries (32768 signed nodes,
+   4 entries/node +128 level3) in 482.9s (271/s)
+ join+approve 128/128
+ memory guard: free pagefile crashed 18630 -> 867MiB during
+   join/Bloom refresh (commit spike ~17.8GB)
+ FAIL first common query: connection closed waiting reply
+
+RUN3 tuned copy (stack 256K, mid dispatch 4, fed executor 8)
+ external memory crash (free_phys 39MiB; later identified
+   Overwatch using 8.37GB WS) aborted report at 43178 entries
+ FAIL query/fetch: all 128 shards "federation fan-out saturated"
+   root cause: federation in-flight cap =128 = shard count;
+   Bloom refresh polls consume the whole budget, queries rejected
+   and circuit breakers open on every shard
+ capability leg while 128 shards up: 6/6 ok (L2 status, no-token
+   403, L3 non-owner 403, L3 default off, owner switch, owner
+   light.sim) cap p50=20.9ms p95=41.3ms n=22
+ stranger query/fetch denied zero content ok
+
+RUN5 fix copy (stack 256K, mid dispatch 4, fed in-flight 512,
+ fed pools original) aborted by external Overwatch memory;
+ test processes killed to protect the user's computer.
+ Real node pid 21636 alive throughout; memory recovered after.
+
+PROVEN integrated: 128 mid shards + 32768 signed nodes cataloged
++ 131200 entries reported + 128/128 join/approve, one machine.
+NOT proven: federated query/fetch-original at 128 shards
+(first query fails on shipped code), level3 visibility at 128,
+kill-partial at 128, concurrent query load at 128.
+Nodes: 1 live node/shard kept for fetch, others disconnect after
+reporting (cataloged, not all online) - same honesty note as
+native scale test. Capability leg routes gateway->native HQ->
+cap node (existing architecture), not through federation.
+
+ROOT CAUSES / FIXES NEEDED
+1. Federation in-flight cap 128 must scale with shard count;
+   Bloom refresh needs separate budget from query lane.
+2. Python mid shard ~22MiB startup x128 = 2.8GB; sqlite
+   cache_size=-65536 (64MB/db) and 32-thread dispatch pool per
+   shard are sized for one shard, not 128 co-located.
+   Native HQ shard was ~9MiB. Set threading.stack_size small,
+   shrink dispatch pool, shrink sqlite cache, or native mid.
+3. Label report ~271-284 entries/s co-located (per-entry
+   sign+verify+sqlite commit); batch reporting needed for
+   faster catalog fill.
+4. Rerun query/fetch/cap/kill phases with fix copy when the
+   computer is idle (no game); do not run while user games.
+
+---
+SUBTASK A (test_integrated_128.py, ENT=2) 2026-12-26 evening PARTIAL/FAIL
+Script: shell/test_integrated_128.py sha256=ee6a43e13ca6fdad22ab3bc037047840bac2ba8e86cbf13ae13b568891cdeba2
+Derived from test_integrated_limit.py: NS=128 NODES=256 ENT=2
+(32768 nodes/65536 entries), 1 high + 128 Python mids, unique topic
+words pure letters zebraaa..zebraex, seeds sha256(name), shard0 node0
+status=2/light.sim=3 SIMULATED, checks join/common/unique/fetch/
+stranger/L3-hidden/L2-status/L2-light-denied/owner+confirm-light/
+kill32 = 10. Guard: abort+cleanup if avail_phys<1024MiB 3x2s samples
+(pagefile allowed). Synced to E:\yaoyao-work\ipin-integrated128-a\shell
+(+midlayer/gateway/highlayer source), run via run128.bat, log run.log.
+VM smoke NS=2 NODES=4: 10/10, setup_s=0.5 common p50=22.6 p95=51.8
+unique p50=21.4 p95=52.9 fetch p50=27.4 p95=28.7 cap_ms=[26.7,17.5,25.7]
+peak test_rss=114MiB. Guard proof: VM default guard aborted at 780MiB.
+Attempt1 128-way setup, stdout via SSH pipe: start avail=6256MiB,
+cap declared ok 8.4s, SSH closed by remote; probe: main+128 mids up
+(mids ~33MB WS, main 95MB, avail=3150MiB); aborted broken stdout,
+cleaned. Attempt2 128-way, log to E:: start avail=8925MiB, cap ok,
+47.4s avail=3MiB test_rss=4200MiB procs=129 shards_done=0/128,
+83.3s MEMORY GUARD ABORT avail=150MiB exit3. Attempt3 waves of 16,
+mids python -S -B: start avail=6937MiB, 16/128 done 31.6s errors=0,
+32/128 63.6s errors=0, 48/128 errors=5, 64/128 errors=21,
+80/128 errors=37, 126.7s avail=1358MiB test_rss=2680MiB procs=81,
+148.9s MEMORY GUARD ABORT avail=967MiB shards_done=92/128 EXIT=3.
+Reached: 128 mids up+reporting (attempt2); 43 shards fully reported
+by 80-done mark (attempt3). NOT measured at 128x256: setup_s complete,
+common/unique p50/p95, fetch, cap-call, stranger (no join/query phase
+reached in subtask A attempts). Blockers: concurrent ENT=4 runs above
++ Overwatch WS=8265MiB (avail 143-312MiB, load 98-99% at stop time);
+128 Python mids ~4.2GB RSS sum alone. Script now logs shard ERROR
+immediately + retries label_report 3x (synced, not rerun).
+Cleanup verified: no integrated128-a python remained; ipin.exe
+pid21636 untouched/alive; E:\2 untouched; no non-test process killed.
+Rerun when avail_phys sustained >~7GiB and no game/concurrent run:
+E:\yaoyao-work\ipin-integrated128-a\run128.bat
+PARTIAL: subtask A full-scale query/fetch/cap/stranger unverified.
+
+---
+RETEST after federation128 fixes, 2026-12-26 ~20:10-20:17 CST PARTIAL/BLOCKED
+Fix code synced to E:\yaoyao-work\ipin-integrated128-a\shell
+(midlayer sha256 25d28e88..., federation 77a36cdd..., hashes verified
+on computer). Not launched: Overwatch pid10908 WS 7,279,336K still
+running, free physical RAM sampled 493-702MiB over ~7min, below the
+1GiB guard floor and far below ~7GiB needed for 128 Python mids.
+Game not killed. Query/fetch/cap at 128 still unverified;
+64-shard retest 10/10 stands (evidence-federation128-fix).
+Rerun when game quit / avail sustained >7GiB:
+E:\yaoyao-work\ipin-integrated128-a\run128.bat

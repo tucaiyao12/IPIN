@@ -1,0 +1,55 @@
+FIT IoT-LAB M3 real-device attempt 2026-12-26 (PARTIAL, not flashed)
+Experiment 466926, grenoble m3-100/m3-101, 60 min (started ~12:01 CET, ends ~13:01 CET / 20:01 CST)
+SSH catu@grenoble.iot-lab.info via jump host: OK, login catu confirmed
+RIOT cloned on frontend (depth1), board iotlab-m3, arm-none-eabi-gcc 9.3.1
+Firmware: shell/mini/riot/main.c + Makefile, IPIN_SMALL, real ipin_mini+core,
+  loopback fake HQ in firmware, light.sim drives board LED, serial prints
+  sign/verify timing, register/report/declare, L2 status, stranger refuse,
+  L3 no-proof refuse, owner-proof ok, replay refuse, alive heartbeat line
+Build: BUILD_RC=0 text=48072 data=152 bss=20016 bin=48224B
+  bin sha256 b82590cd6e4f9b56d7a9ebc91dc2989c936922995bbf5de57654641fd75a9706
+  elf sha256 a73957c15d115d0ede18d799234d5b299c517c80c915eaa6f09e5a497b133862
+  local bin: shell/mini/riot/build/ipin-mini-m3.bin (sha matches frontend)
+Flash attempt: iotlab-node -i 466926 --flash ... -l grenoble,m3,100+101
+  -> HTTP 403 Unauthorized (no .iotlabrc; API needs account password via
+     iotlab-auth, password in Secure Vault not readable by agent)
+Serial m3-100:20000 before flash: no output (idle firmware), timeout
+NOT verified: real M3 execution, signing latency on hardware, LED, network
+  to production HQ (M3 no WiFi; 802.15.4 bridge future), HQ database entry
+Next: web-UI flash upload of ipin-mini-m3.bin to experiment 466926 nodes
+  (browser, vault password) OR user runs iotlab-auth -u catu once on
+  frontend; then serial.sh m3-100 20 reads RESULT line.
+
+FIT experiment 466929 A8 route 2026-12-26 ~19:33 CST: REAL M3 PASS (PARTIAL overall)
+ssh root@node-a8-100 / node-a8-102 (grenoble, key, no password)
+iotlab_flash ~/shared/ipin-mini-m3.elf -> flash OK, FLASH_RC=0 both nodes
+OpenOCD wrote 49152B verified 48224B (post-verify DAP ACK errors in log, flash OK)
+Serial /dev/ttyA8_M3 500000 both nodes:
+  IPIN mini REAL M3 (FIT IoT-LAB iotlab-m3, RIOT, loopback fake HQ)
+  usec_keypair=84747 usec_sign_avg=169582 usec_verify_avg=59837
+  mini_id=ipin1j7ijttgupv4jhx7j5qsectwlbwnviibdfkwtbwi4izn6gpf6mxca
+  PASS register/report/declare/l2_status_ok/stranger_refused/
+       l3_no_proof_refused/l3_owner_proof_ok/replay_refused/exec_counts
+  RESULT ALL PASS, alive beats light=on (board LED)
+NOT verified: network to production HQ (loopback fake HQ in firmware),
+  HQ database entry, another-party query, 802.15.4 bridge, real actuator
+  beyond board LED.
+
+FIT 466929 A8 bridge to production HQ 2026-12-26 ~19:53-19:57 CST: PASS (PARTIAL overall)
+Topology: real M3 (node-a8-102 coprocessor, STM32F103) mini firmware
+  main_bridge.c (UART RX interrupt ring; stdio getchar RX dead on board)
+  -> serial /dev/ttyA8_M3 500000 hex lines -> A8 python bridge
+  -> TCP hq.example.com:8093 production HQ. A8 direct HQ TCP verified.
+mini_id=ipin1j7ijttgupv4jhx7j5qsectwlbwnviibdfkwtbwi4izn6gpf6mxca (fixed test seed)
+REGISTER signed by M3 -> pending join approval (retry loop on M3)
+  -> owner approve on HQ: ok join approve node->mid index=mid
+  -> register fit-m3-node; cap declare status=2,light.sim=3; heartbeat ok q3s
+REPORT 2 entries into production HQ store (store.enc, entries 60->62, nodes 19->20)
+Another-party query (HQ owner identity): search fit-m3 hits=2
+  [fit-m3-node] fit-m3-real / fit-m3-chip entries with provenance
+Stranger identity search: err pending join approval level=1 (zero content)
+Capability: call fit-m3-node status -> ok "status ok fit-m3 light=off" (real M3 exec)
+  call light.sim on no owner proof -> error permission denied level 3 (HQ DENY log)
+NOT verified: 802.15.4 radio path (serial bridge used), owner-proof L3 on
+  production path (mini owner not set in bridge firmware), survival past
+  experiment end (~20:30 CST), seed persistence on M3 flash.

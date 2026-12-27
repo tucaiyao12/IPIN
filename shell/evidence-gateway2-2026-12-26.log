@@ -1,0 +1,79 @@
+IPIN gateway round2 evidence 2026-12-26 (local, PARTIAL)
+model: Xenova/bge-small-zh-v1.5 onnx/model_int8.onnx (23.9MB) + tokenizer.json, dir ~/.cache/ipin-models/bge-small-zh-v1.5-int8 (not in repo)
+venv: /tmp/ipin-gw2-venv (mcp + onnxruntime + tokenizers; gateway itself zero-dep, ranker onnx backend uses them when present)
+=== cmd: IPIN_GW_PYTHON=/tmp/ipin-gw2-venv/bin/python IPIN_EMBED_MODEL=~/.cache/ipin-models/bge-small-zh-v1.5-int8 python3 shell/gateway/test_gateway2.py
+tmp=/tmp/ipin-gw2-test-7e7_0851 hq=127.0.0.1:57413 gw_port=47653 gw_python=/tmp/ipin-gw2-venv/bin/python embed_model=/home/hatch/.cache/ipin-models/bge-small-zh-v1.5-int8 conc=40
+name: hqtest
+id: ipin1qcgpq3v6yvrcgxsgg3afswl4l2v6enn4okpgtzqraok7mka2mo3q
+name: nodetest
+id: ipin1x2ziiyfy454wk243bcfaicrghboet4xypd33qhbniivmdc4gquoa
+OK   native node register+report hq: ok registered | hq: ok reported +2 total=2 | hq: ok alive
+OK   gateway up (native write path) 
+OK   health write_path=native-frame {"status": "ok", "level": 2, "owner": false, "nodes": 2, "entries": 2, "store": "/tmp/ipin-gw2-test-7e7_0851/hq/store.txt", "write_path": "native-frame", "ranker_default": "auto", "rankers": {"rule": {"available": true}, "tfidf": {"available": true}, "onnx": {"available": true, "model": "bge-small-z
+rankers: {"rule": {"available": true}, "tfidf": {"available": true}, "onnx": {"available": true, "model": "bge-small-zh-v1.5-int8"}, "http": {"available": false, "why": "IPIN_EMBED_API_BASE/KEY/MODEL not configured (no key = not used, never faked)"}}
+OK   gateway native write ok {"ok": true, "action": "write", "added": true, "entries": 3, "via": "native-frame", "hq_reply": "ok reported +1 total=3", "node_id": "ipin1lwtyhoxz3v3qvuc3wefmceqjuoepcv7ebwccb2jmdbigmialnhka"}
+OK   gateway native duplicate deduped by HQ {"ok": true, "action": "write", "added": false, "entries": 3, "via": "native-frame", "hq_reply": "ok reported +0 total=3", "node_id": "ipin1lwtyhoxz3v3qvuc3wefmceqjuoepcv7ebwccb2jmdbigmialnhka"}
+OK   gateway entry survives 3x HQ save cycles {"query": "surviveme", "hits": [{"node_id": "ipin1lwtyhoxz3v3qvuc3wefmceqjuoepcv7ebwccb2jmdbigmialnhka", "node_name": "gateway", "title": "gwmarker", "text": "gateway native write surviveme", "score":
+OK   native QUERY finds gateway-written entry hits=1 nodes=2 entries=3 | [gateway] gwmarker: gateway native write surviveme (score 1)
+OK   store.txt has gateway entry under gateway id 
+OK   native delete of other node's entry removes 0 {"ok": true, "action": "delete", "removed": 0, "entries": 3, "via": "native-frame", "hq_reply": "ok deleted 0 total=3", "node_id": "ipin1lwtyhoxz3v3qvuc3wefmceqjuoepcv7ebwccb2jmdbigmialnhka"}
+OK   native delete own entry ok {"ok": true, "action": "delete", "removed": 1, "entries": 2, "via": "native-frame", "hq_reply": "ok deleted 1 total=2", "node_id": "ipin1lwtyhoxz3v3qvuc3wefmceqjuoepcv7ebwccb2jmdbigmialnhka"}
+OK   deleted entry stays deleted after HQ save 
+concurrency: parallel_writes=40 dup_writes=10 node_reports=5 http_ok=50 added=41 present_in_store=40 lost=0 dup_rows=1 search_hits=41 elapsed=0.57s
+OK   concurrent writes: none lost 
+OK   entries survive HQ restart (store.txt) count=41
+OK   gateway write after HQ restart (reconnect+retry) {"ok": true, "action": "write", "added": true, "entries": 44, "via": "native-frame", "hq_reply": "ok reported +1 total=44", "node_id": "ipin1lwtyhoxz3v3qvuc3wefmceqjuoepcv7ebwccb2jmdbigmialnhka"}
+ranker status: {"rule": {"available": true}, "tfidf": {"available": true}, "onnx": {"available": true, "model": "bge-small-zh-v1.5-int8"}, "http": {"available": false, "why": "IPIN_EMBED_API_BASE/KEY/MODEL not configured (no key = not used, never faked)"}}
+ranker=rule   used=rule hit@1=0/10 hit@3=0/10 latency_ms avg=1.9 p50=2.0 max=2.2 (first incl. model load if any: 2.0)
+ranker=tfidf  used=tfidf hit@1=10/10 hit@3=10/10 latency_ms avg=3.1 p50=3.0 max=3.3 (first incl. model load if any: 3.3)
+ranker=onnx   used=onnx hit@1=10/10 hit@3=10/10 latency_ms avg=39.3 p50=5.4 max=320.1 (first incl. model load if any: 320.1)
+OK   onnx ranker actually ran (no silent fallback) 
+ranker=http   used=rule hit@1=0/10 hit@3=0/10 latency_ms avg=2.1 p50=2.1 max=2.3 (first incl. model load if any: 2.1)
+OK   http ranker without key falls back honestly 
+ranker=auto   used=onnx hit@1=10/10 hit@3=10/10 latency_ms avg=8.1 p50=4.9 max=38.7 (first incl. model load if any: 5.1)
+  tfidf q=数学考试怎么复习 expect=高数复习计划 top3=[["高数复习计划", 0.320214], ["英语单词记忆", 0.087477], ["古琴练习", 0.050654]]
+  tfidf q=胸口疼去医院查什么 expect=心脏不适记录 top3=[["心脏不适记录", 0.237323], ["医保缴纳", 0.051954]]
+  tfidf q=每月投钱买指数 expect=基金定投 top3=[["基金定投", 0.250883], ["高数复习计划", 0.077207], ["古琴练习", 0.029806]]
+  tfidf q=手机没电续航差 expect=手机电池 top3=[["手机电池", 0.379635], ["电脑散热", 0.053408], ["古琴练习", 0.050158]]
+  tfidf q=网站上线配域名证书 expect=服务器部署 top3=[["服务器部署", 0.279452], ["阅读器开发", 0.023789]]
+  tfidf q=寒假坐火车回家 expect=回家车票 top3=[["回家车票", 0.488975]]
+  tfidf q=点词翻译功能 expect=阅读器开发 top3=[["阅读器开发", 0.497571], ["英语单词记忆", 0.071975]]
+  tfidf q=医保报销 expect=医保缴纳 top3=[["医保缴纳", 0.443995], ["心脏不适记录", 0.036557]]
+  tfidf q=背生词的方法 expect=英语单词记忆 top3=[["英语单词记忆", 0.169075], ["古琴练习", 0.038862], ["回家车票", 0.038261]]
+  tfidf q=笔记本发热风扇响 expect=电脑散热 top3=[["电脑散热", 0.328561], ["阅读器开发", 0.05329], ["英语单词记忆", 0.035819]]
+  onnx q=数学考试怎么复习 expect=高数复习计划 top3=[["高数复习计划", 0.711761], ["英语单词记忆", 0.537767], ["古琴练习", 0.459209]]
+  onnx q=胸口疼去医院查什么 expect=心脏不适记录 top3=[["心脏不适记录", 0.705335], ["睡眠作息", 0.420775], ["英语单词记忆", 0.383318]]
+  onnx q=每月投钱买指数 expect=基金定投 top3=[["基金定投", 0.786473], ["高数复习计划", 0.492507], ["医保缴纳", 0.480895]]
+  onnx q=手机没电续航差 expect=手机电池 top3=[["手机电池", 0.735847], ["电脑散热", 0.495444], ["device", 0.483129]]
+  onnx q=网站上线配域名证书 expect=服务器部署 top3=[["服务器部署", 0.711285], ["阅读器开发", 0.460021], ["note.txt", 0.453992]]
+  onnx q=寒假坐火车回家 expect=回家车票 top3=[["回家车票", 0.75598], ["conc-020", 0.390953], ["conc-024", 0.389641]]
+  onnx q=点词翻译功能 expect=阅读器开发 top3=[["阅读器开发", 0.788576], ["英语单词记忆", 0.535761], ["note.txt", 0.443178]]
+  onnx q=医保报销 expect=医保缴纳 top3=[["医保缴纳", 0.757944], ["conc-020", 0.409391], ["conc-028", 0.390587]]
+  onnx q=背生词的方法 expect=英语单词记忆 top3=[["英语单词记忆", 0.66397], ["阅读器开发", 0.498246], ["古琴练习", 0.429112]]
+  onnx q=笔记本发热风扇响 expect=电脑散热 top3=[["电脑散热", 0.778311], ["conc-028", 0.401942], ["conc-025", 0.396551]]
+RESULT 16/16 checks ok
+PARTIAL - UNVERIFIED: non-linux HQ DELETE handling (windows/android/macos binaries not rebuilt), http embeddings ranker (no API key), onnx ranker quality beyond this 12-entry/10-query set, gateway seed backup/rotation, public network
+exit=0
+=== cmd: IPIN_EMBED_MODEL=~/.cache/ipin-models/bge-small-zh-v1.5-int8 /tmp/ipin-gw2-venv/bin/python shell/gateway/test_mcp_client.py
+mcp SDK version: 2.4.1 python: /tmp/ipin-gw2-venv/bin/python
+tmp=/tmp/ipin-mcp-test-3wadkrvu hq=127.0.0.1:41001
+initialize: server=ipin-gateway version=0.1 protocol=2025-11-25
+tools/list: ['ipin_devices', 'ipin_search', 'ipin_write']
+  tool ipin_devices schema={"type": "object", "properties": {}}
+  tool ipin_search schema={"type": "object", "properties": {"q": {"type": "string"}, "ranker": {"type": "string"}}, "required": ["q"]}
+  tool ipin_write schema={"type": "object", "properties": {"action": {"type": "string", "enum": ["write", "delete"]}, "title": {"type": "string"}, "text": {"type": "string"}, "node_id": {"type": "string"}}, "required": ["title"]}
+tools/call ipin_devices {} -> isError=False {"devices": [{"name": "gateway", "id": "ipin1sy5d57hko4ea6vyairdt5ttm4tbqx4f4vbqghqtuow6pmgllgr6q", "addr": "127.0.0.1:41001", "caps": "gateway,report", "last_seen": 1798217684, "online": true}], "count": 1, "online_count": 1, "level": 3}
+tools/call ipin_write {"action": "write", "title": "mcp-sdk-entry", "text": "written through official mcp sdk client mcpprobe"} -> isError=False {"ok": true, "action": "write", "added": true, "entries": 1, "via": "native-frame", "hq_reply": "ok reported +1 total=1", "node_id": "ipin1sy5d57hko4ea6vyairdt5ttm4tbqx4f4vbqghqtuow6pmgllgr6q"}
+tools/call ipin_search {"q": "mcpprobe", "ranker": "rule"} -> isError=False {"query": "mcpprobe", "hits": [{"node_id": "ipin1sy5d57hko4ea6vyairdt5ttm4tbqx4f4vbqghqtuow6pmgllgr6q", "node_name": "gateway", "title": "mcp-sdk-entry", "text": "written through official mcp sdk client mcpprobe", "score": 1.0}], "count": 1, "nodes": 1, "entries": 1, "level": 3, "ranker": "rule", "r
+tools/call ipin_search {"q": "官方客户端写入的数据", "ranker": "auto"} -> isError=False {"query": "官方客户端写入的数据", "hits": [{"node_id": "ipin1sy5d57hko4ea6vyairdt5ttm4tbqx4f4vbqghqtuow6pmgllgr6q", "node_name": "gateway", "title": "mcp-sdk-entry", "text": "written through official mcp sdk client mcpprobe", "score": 0.408097}], "count": 1, "nodes": 1, "entries": 1, "level": 3, "ranker": "on
+semantic-ish search via MCP done (see ranker field)
+tools/call ipin_write {"action": "delete", "title": "mcp-sdk-entry", "text": "written through official mcp sdk client mcpprobe"} -> isError=False {"ok": true, "action": "delete", "removed": 1, "entries": 0, "via": "native-frame", "hq_reply": "ok deleted 1 total=0", "node_id": "ipin1sy5d57hko4ea6vyairdt5ttm4tbqx4f4vbqghqtuow6pmgllgr6q"}
+MCP SDK client verification OK
+store.txt after MCP write+delete: mcp-sdk-entry present=False gateway node present=True
+exit=0
+=== cmd: python3 shell/gateway/test_gateway.py (legacy-mode regression, tail)
+OK   HTTPS level1 search refused 403 403
+OK   WSS search reply on https port 
+RESULT 50/50 checks ok
+PARTIAL - this run is legacy store-file mode (no --hq); native-frame writes/concurrency/ranker/MCP-SDK covered by test_gateway2.py + test_mcp_client.py. UNVERIFIED: public 443/real CA cert, browser WS client, token revocation/rotation, IPv6, owner powers beyond level3+flag
+PARTIAL - see test outputs above; not PASS for: non-linux HQ DELETE, http embeddings (no key), ranker quality beyond small set, public network/443, browser WS, Claude host, seed backup/rotation

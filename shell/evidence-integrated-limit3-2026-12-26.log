@@ -1,0 +1,14 @@
+tmp /home/hatch/workspace/device-server/scratch/ipin-integrated-pvkmxsyc
+shards up 64 nodes 8192 entries 16384 setup_s 169.5
+high {"high": "ipin1okmv3debqthcl4wponrv67x6yxdf5m7wmj3sfkqptkc7zjxsryya", "role": "high", "federation": true, "listening": "127.0.0.1:50015", "bloom": true, "approved_shards": 0}
+ok   64 shards join+approve 64/64
+ok   AI common query all shards queried=64 count=8192 failed=[]
+common query ms p50 680.3 p95 811.1
+ok   unique topic coverage 64/64
+unique query ms p50 29.7 p95 55.8 avg queried approx via bloom
+ok   AI fetch original via high 64/64
+fetch ms p50 28.9 p95 84.8
+ok   stranger zero hits {'hits': [], 'error': 'connection closed'}
+ok   level2 cannot see level3 entries hits=0
+ok   kill16 partial named failed=16 count=6144 ms=520
+RESULT 7/7 setup_s=169.5 nodes=8192 entries=16384

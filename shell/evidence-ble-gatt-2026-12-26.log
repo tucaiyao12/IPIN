@@ -1,0 +1,25 @@
+IPIN BLE GATT carrying attack 2026-12-26 PARTIAL
+Frame: real signed REPORT 378B sha256=6f95ef619a740cbb674a60e865a68c15282fdc4bc41d04789606e686d80ef1e9
+Fragment header 5B msg_id u16|seq u16|flags u8 (bit0 last), 15B payload chunks (MTU23 size)
+
+Meizu20 GATT server (secondary virtual display, main screen untouched):
+- Service 4950494e-1001-1000-8000-00805f9b34fb, TX 1002 read+notify+CCCD, RX 1003 write+write-no-response
+- Advertise only after onServiceAdded; advertise start ok; PC bleak scan sees service UUID rssi -64
+- Reassembly + notify echo implemented in probe MainActivity (msg_id|0x8000)
+
+PC Windows bleak 3.1.0 central: FAILED
+- Scan finds IPIN service; connect triggers bonded-device connect/disconnect flap ~0.13-0.4s (bond=12, TUCAIYAO PC)
+- Disabling PC BTHLE phone node stops idle flap, but bleak connect still flaps; TimeoutError x3
+- services=[SVC]+use_cached_services=False: TimeoutError; pair=True: BleakError Could not pair FAILED
+- Direct identity-address connect: TimeoutError / not found when not advertising
+
+Android central (tablet MatePad Air Android12, Samsung SM-G9900 Android16): PARTIAL progress
+- Scan found rssi -57..-76, connect state=2, discover 8 services incl IPIN svc chars=2
+- TX read request reaches Meizu; read result status=0 len=16 val=IPINmeizu20-gatt (once, ~10s delay)
+- CCCD write reaches Meizu (notifyOn=true) but descriptor-write result delayed ~20s / after disconnect-reconnect
+- First RX fragment reached Meizu: gatt frag msg=7 seq=0 len=20 have=1 (Samsung, write-no-response, CCCD skipped)
+- Root blocker: Meizu Flyme GATT server ATT responses (read/CCCD/write) delayed 10-20s+, central op queue stalls, link drops ~15s; full 26-fragment reassembly + echo NOT completed
+- Later scans on tablet/Samsung returned no results (scan throttle/doze/freeze suspected); PC scan still saw advertisement
+
+Not verified: full frame reassembly over BLE, notify echo match, PC bleak read/write, MTU negotiation end-to-end
+Restored: Meizu wifi_on=0 location_mode=0 bluetooth_on=1; PC BT adapter enabled, BTHLE phone node re-enabled OK, scheduled tasks removed; tablet location_mode=0 stayon=false; Samsung bluetooth disabled (original off)

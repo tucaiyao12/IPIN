@@ -1,0 +1,50 @@
+IPIN closeout review 2026-12-26 ~15:06-15:20 CST, PARTIAL, not published, no GitHub push
+
+[1] Tool pyz APK payload sync v0.2.8 + repack
+- Before: payload/android-apk 139777B in both pyz (stale).
+- shell/apk/ipin.apk v0.2.8 vc10 164353B sha256
+  16f80f102080e372d925adfc06faf5f7f6b1281c33baa91640fefaa332416205
+- Rebuilt: ipin-tool.pyz 1327226B sha256
+  553d75964ac819f593844b1f365e89ef84d04e4ce5563132b8261d10d40f6284
+  ipin-tool-opt.pyz 1305031B sha256
+  d60f29fb5cac8b40eb129c1d0c10ea2737df2ed79f9bffdc5d1ccc5233170d05
+  Both embed android-apk 164353B sha256 16f80f10... == ipin.apk.
+  Smoke: python3 ipin-tool.pyz --help exit 0.
+- Synced to E:\yaoyao-work\projects\IPIN\tool\ (both pyz, ipin.apk,
+  ipin_tool.py, build_tool.py, README, tests); E hashes == local
+  (verified Get-FileHash). E:\2 not touched.
+- E device-server copy was stale (no ipin_join.c/ipin_collect.py);
+  synced current core/gateway/collect/tool/linux-ipin.c/common source
+  snapshot into E:\yaoyao-work\projects\IPIN\device-server (overwrite,
+  no deletions, no seeds/tokens). Spot hashes == local:
+  ipin_join.c 94bc078c..., ipin_gateway.py 22b16e5d...,
+  ipin_collect.py a2ff02bb....
+
+[2] Docs production status updated to upgraded (numbers per
+evidence-prod-upgrade / evidence-device-upgrade-2026-12-26.log)
+- notes/standard-v0.2.md, notes/spec-final-2026-12-26.md, ACCEPTANCE.md,
+  paper/ipin-paper-draft-zh.md, paper/ipin-paper-draft.md,
+  paper/ipin-paper-draft.tex, shell/tool/README.md,
+  shell/sample/README.md, shell/ecosystem/README.md.
+- Flow tree (ts-spaces/ipin-liu-cheng-bu-zou-shu): NOT updated -
+  subagent has no artifact edit tool (restore only); parent to add node.
+- paper html/pdf not regenerated (stale vs md/tex).
+
+[3] Codex review on PC: FAILED / unavailable, no findings fabricated
+- codex-cli 0.163.0, model gpt-6-luna, reasoning effort medium,
+  workdir D:\codex-work, --skip-git-repo-check -s workspace-write.
+- Run1 session 01a2b12e-d665-7ee3-8a25-25401ced1b2b: executor
+  "Failed to create unified exec process: timed out after 15000ms
+  connecting runner pipe-in" x3; Codex read no E source, no findings;
+  tokens used 14,958. Log D:\codex-work\ipin-review-codex-20261226.log,
+  report ipin-review-report-20261226.md (419B failure notice).
+- Run2 session 01a2b134-e4fb-7b40-8991-e059869a71a9: SSH connection
+  closed by remote host ~34s in; no report file; tokens not provided.
+- Prompt saved D:\codex-work\ipin-review-prompt-20261226.txt for rerun.
+
+[4] Unverified / not done: see final report list (ordinary-person
+approval comprehension; APK pending UI device trigger; Samsung
+Freecess freeze reproduced; Meizu 24h to 2026-12-27 11:03 CST;
+mid->high multi-instance approval; gateway store-file-legacy write
+path; other nodes on old builds grandfathered; flow tree node;
+paper html/pdf regen; Codex review rerun).

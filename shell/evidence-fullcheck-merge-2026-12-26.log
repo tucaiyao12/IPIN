@@ -1,0 +1,1845 @@
+IPIN fullcheck merge 2026-12-26 (PARTIAL)
+snapshot F1/F2/F3 merged into device-server; orig Codex6/placeholder-HQ/probe/v0.2.9 retained; no production deploy, no GitHub push
+start 2026-12-26T08:08:43Z
+
+== core ==
+-- test_core
+id: ipin14qbqtggp2wwroi6bnh4vnkqlt24gdg2zsk6wclbk6quoxr47rxya
+same seed same id: yes
+verify real: 1
+verify fake msg: 0
+exit=0 test_core
+-- test_proto
+frame len: 164
+unpack ok: 1 type=1 sender_match=1 payload_match=1
+tampered rejected: 1
+type-tamper rejected: 1
+exit=0 test_proto
+-- test_keys
+identity id: ipin14qbqtggp2wwroi6bnh4vnkqlt24gdg2zsk6wclbk6quoxr47rxya
+ok   time cert issue
+ok   time cert valid in window
+ok   time cert issuer is identity
+ok   time cert expired rejected
+ok   time cert not-yet-valid rejected
+ok   time cert wrong purpose rejected
+ok   forged expiry extension rejected
+ok   forged subject pub rejected
+ok   attacker cert with stolen issuer id rejected
+ok   time-key signed msg verifies via cert
+ok   time-key msg after expiry rejected
+ok   session cert issue
+ok   session first use accepted
+ok   session replay rejected
+ok   expired session rejected
+ok   session-key signed msg verifies via cert
+ok   session guard export
+ok   session guard import after restart
+ok   session replay rejected after restart
+ok   session guard corrupt blob refused
+ok   session guard truncated blob refused
+ok   backup export
+--- backup sample ---
+IPIN-BACKUP-1
+name=tutu-pc
+id=ipin14qbqtggp2wwroi6bnh4vnkqlt24gdg2zsk6wclbk6quoxr47rxya
+seed=01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3da
+check=1879743a
+---------------------
+ok   backup import
+ok   recovered same id
+ok   recovered same seed
+ok   recovered name
+ok   corrupted seed backup rejected
+ok   corrupted check backup rejected
+ok   duplicate report same index
+ok   duplicate report count stays 1
+ok   changed content adds entry
+ok   same content other node adds entry
+ok   serialize
+ok   roundtrip count stable
+ok   dedup still works after reload
+ok   legacy duplicated lines deduped on load
+ok   encrypted pack
+ok   outer frame is v1 type6
+ok   ciphertext hides plaintext substrings
+ok   recipient decrypts
+ok   decrypted inner type
+ok   decrypted payload restored
+ok   decrypted sender is me
+ok   non-recipient cannot decrypt
+ok   tampered ciphertext rejected (outer sig)
+ok   tampered ct with valid outer sig rejected (MAC)
+ok   tampered tag rejected (MAC)
+ok   old v1 plain frame still unpacks
+RESULT: ALL CHECKS PASSED
+exit=0 test_keys
+-- test_aead
+ok   aead encrypt ladies
+ok   aead ladies ciphertext matches libsodium/python reference
+ok   aead ladies tag matches reference
+ok   aead decrypt ladies
+ok   aead tampered ct rejected, pt untouched
+ok   aead tampered tag rejected
+ok   aead tampered aad rejected
+ok   aead empty encrypt
+ok   aead empty tag matches reference
+ok   aead empty decrypt
+ok   aead lengths 0..200 roundtrip+tamper
+ok   type25 pack
+ok   outer frame is v1 type25
+ok   type25 overhead is 72 (eph32+nonce24+tag16)
+ok   recipient decrypts (guarded)
+ok   decrypted inner type+payload+sender
+ok   replay rejected by guard
+ok   replay plaintext buffer wiped
+ok   unguarded decrypt still works (documented no-replay path)
+ok   non-recipient cannot decrypt
+ok   type6-only entry point rejects type25
+ok   tampered eph/nonce/ct/tag rejected (valid outer sig)
+ok   rewrap under another identity rejected (sender bound)
+ok   truncated frame rejected
+ok   extended frame rejected
+ok   type25 pack to small-order recipient rejected
+ok   type6 pack to small-order recipient rejected
+ok   type25 zero eph_seed rejected
+ok   type25 zero nonce rejected
+ok   type6 zero eph_seed rejected
+ok   type25 small-order eph_pub rejected
+ok   type6 small-order eph_pub rejected
+ok   legacy type6 frame (pre-audit code) still decrypts
+ok   legacy type6 via guarded path, then replay rejected
+ok   type25-only entry point rejects type6
+ok   pack inner_type 6/25/0 rejected
+ok   pack huge plen rejected (no overflow)
+ok   unpack forged huge payload_len rejected
+ok   guard accepts MAX+2 distinct envelopes (ring, no lockout)
+ok   guard count capped at max
+ok   forged sig for identity-point pubkey rejected
+ok   honest sig still verifies
+ok   S+L malleated sig rejected
+RESULT: ALL CHECKS PASSED
+exit=0 test_aead
+-- test_classify
+ok   zh study
+ok   en study
+ok   zh health
+ok   en health
+ok   zh money
+ok   en money
+ok   zh device
+ok   en device
+ok   zh file
+ok   en file
+ok   no keyword = other
+ok   null/empty = other
+ok   title weighs x3
+ok   case-insensitive en
+ok   names
+ok   extra rule classifies
+ok   without extra = other
+counts other=1 study=2 health=1 money=1 device=1 file=1
+ok   index counts
+ok   search by class only
+ok   search class+keyword
+ok   keyword outside class excluded
+plain keyword '英语' hits=2 first=0 score=3
+ok   plain keyword baseline
+class ranker '英语' hits=2: [0]=8 [6]=6
+ok   ranker boosts same class
+ok   plain '学习' misses class sibling
+class ranker+index '学习' hits=2: [0]=6 [6]=5
+ok   ranker expands to same class via index
+ok   ranker ctx class+boost
+ok   other query no boost
+RESULT: ALL CHECKS PASSED
+exit=0 test_classify
+-- test_cap
+cap policy: 81/81 ok
+exit=0 test_cap
+-- test_join
+join approval: 67/67 ok
+exit=0 test_join
+-- test_fs
+ok   session init epoch1
+ok   session pub differs from identity pub
+ok   pack type32 announce
+ok   announce frame is v1 type32
+ok   announce payload len 56
+ok   sender verifies announce (pinned owner, epoch>0)
+ok   announce pinned to wrong owner rejected
+ok   announce expired rejected
+ok   announce not-yet-valid rejected
+ok   announce rollback epoch<=last rejected
+ok   attacker announce rejected by owner pin
+ok   tampered announce rejected
+ok   pack type33 epoch1
+ok   frame is v1 type33
+ok   type33 overhead 80 (epoch8+eph32+nonce24+tag16)
+ok   owner decrypts epoch1 (guarded)
+ok   epoch1 inner type+payload+sender
+ok   epoch1 replay rejected by guard
+ok   identity key cannot decrypt type33 epoch1
+ok   type25 entry rejects type33
+ok   type6 entry rejects type33
+ok   legacy type25 still packs (old frame untouched)
+ok   type33 entry rejects type25
+ok   legacy type25 still decrypts with identity (no FS, known)
+ok   rotate epoch1->2
+ok   rotated session has new epoch+pub, old priv gone
+ok   rotate rollback epoch rejected
+ok   failed rollback left current session intact
+ok   old epoch1 ciphertext undecryptable after rotation
+ok   old ciphertext also rejected via guarded path
+ok   epoch-relabelled old ciphertext rejected (AEAD binds epoch)
+ok   pack type32 epoch2
+ok   sender accepts epoch2 announce (last=1)
+ok   pack type33 epoch2
+ok   owner decrypts epoch2 new ciphertext
+ok   epoch2 inner type+payload
+ok   epoch2 replay rejected
+ok   tampered epoch/eph/nonce/ct/tag rejected (valid outer sig)
+ok   raw tampered frame rejected (outer sig)
+ok   rewrap under another identity rejected
+ok   truncated type33 rejected
+ok   zero session seed rejected
+ok   zero eph_seed/nonce rejected (type33 pack)
+ok   inner type 32/33/6/25/0 rejected (no nesting)
+ok   pack to small-order session pub rejected
+ok   identity seed as session seed refused
+ok   window not_before=0 refused
+ok   oversized window refused
+ok   init_at outside window refused
+ok   init_at inside window ok
+ok   same-seed rotate refused, session intact
+ok   rotate to identity seed refused
+ok   pack to uninitialised pk refused
+ok   pack to zero-pub pk refused
+ok   pack to empty-window pk refused
+ok   pack_at expired peer refused
+ok   failed unpack zeroes pk
+ok   wiped session decrypts nothing
+test_fs 58/58 ok
+exit=0 test_fs
+-- test_attack
+test_attack: 73/73 ok
+exit=0 test_attack
+-- test_property_fuzz
+property_fuzz rounds=100000 allows=15949 violations I1=0 I2=0 I3=0 I4=0 I5=0 total=0
+OK 100000 rounds invariants hold
+exit=0 test_property_fuzz
+-- shell/linux/test_f1.py
+ok   pool stranger not-pooled denied
+ok   owner pool-on applied
+ok   pool stranger no-proof pending at HQ
+ok   owner pool cap-proof issued
+ok   pool stranger L2 pooled+proof open
+ok   pool whitelist not-pooled no bypass
+ok   approve stranger member
+ok   L3 stranger self-proof denied
+ok   owner cap-proof issued
+ok   L3 owner proof accepted
+ok   duplicate call_id denied
+ok   duplicate call_id denied after restart
+ok   SYNC empty from node denied
+FAIL SYNC snapshot from node denied  ok synced nodes=1 entries=0
+ok   SYNC empty from HQ denied
+ok   SYNC truncated from HQ denied
+ok   REGISTER ts+nonce ok
+ok   REGISTER replay same nonce denied
+ok   legacy REGISTER cannot steal online route
+ok   REGISTER stale ts denied
+ok   join decision bad subject denied
+ok   reject approved without confirm denied
+ok   reject approved with confirm ok
+ok   CAP_CALL NUL payload denied
+test_f1: 23/24 ok
+exit=1 shell/linux/test_f1.py
+-- shell/test_join_approval.py
+ok   unapproved node register pending 
+ok   stranger level-2 search denied 
+ok   node join request pending 
+ok   stranger self-approve denied 
+ok   owner approve node->mid 
+ok   approve replay denied 
+ok   approved node reports 
+ok   approved node search hits index=mid 
+ok   stranger still denied after node approved 
+ok   pre-approve gateway identity 
+ok   owner opens shared pool status 
+ok   stranger shared-pool read-only call ok 
+ok   confirm substring in args denied pending 
+ok   unapproved confirm=2 status denied pending 
+ok   unapproved confirm=2 files.list denied pending 
+ok   unapproved confirm=2 code.read denied pending 
+ok   unapproved confirm=2 no proof denied (no L2 bypass) 
+ok   unapproved confirm=2 self-signed proof denied 
+ok   pool confirm 'false' denied 
+ok   pool confirm 1 denied 
+ok   pool confirm ['true'] denied 
+ok   owner revoke node 
+ok   revoked node search denied 
+ok   node direct join high pending 
+ok   approve node->high index=none 
+ok   direct node reports to high 
+ok   direct node search index=none honestly 
+ok   mid join high pending 
+ok   unapproved mid search denied 
+ok   approve mid->high 
+ok   approved mid search hits 
+ok   wrong layer join refused 
+ok   owner reject stranger 
+ok   rejected stranger denied 
+ok   register flood rate limited 
+ok   heartbeat mutation flood rate limited 
+ok   report entry flood rate limited, no partial 
+join approval: 37/37 ok
+exit=0 shell/test_join_approval.py
+-- shell/test_overflow_fs.py
+ok   build linux shell 
+ok   build raw-frame helper 
+ok   register existing node at cap ok ok registered nodes=256/256 entries=0/4096
+ok   register new node at cap err store_full err store_full nodes=256/256 entries=0/4096 code=STORE_FULL
+ok   register name conflict explicit err err name_conflict name=alice nodes=256/256 entries=0/4096 code=NAME_CONFLICT
+ok   rejected registers not persisted 
+ok   report partial: err store_full +1 rejected=1 err store_full eid=6a9440cfa0f43713a89f2195fc752632 +1 dedup=0 rejected=1 total=4096 entries=4096/4096 code=STORE_FULL
+ok   seen only for stored entry, not rejected 
+ok   report new at cap +0 rejected=1 err store_full eid=6a9440cfa0f43713a89f2195fc752632 +0 dedup=0 rejected=1 total=4096 entries=4096/4096 code=STORE_FULL
+ok   report true duplicate at cap ok dedup ok reported eid=c9d794875c9feaf4d78a5438f09d5756 +0 dedup=1 total=4096
+ok   report seen duplicate at cap ok dedup ok reported eid=7dc56622f05105494e859b08e10ed91b +0 dedup=1 total=4096
+ok   partial report persisted exactly 4096, rejected absent 
+ok   seen full: ok reported seen_full=1 ok reported eid=6ebef5019ac40716abe6692f0892470b +1 dedup=0 total=1 seen_full=1
+ok   seen-full entry actually stored/searchable hits=1 nodes=1 entries=1 role=mid index=mid join=approved
+[alice] seenfulltitle: seenfulltext (score 3)
+
+ok   register stranger join full err err join_table_full joins=512/512 code=JOIN_TABLE_FULL
+ok   join request join full err err join_table_full joins=512/512 code=JOIN_TABLE_FULL
+ok   join decision decided-table full err err join_table_full joins=0/512 decided=512/512 code=JOIN_TABLE_FULL
+ok   join decision full: join.state rows unchanged 
+ok   hqE1-overcap-txt: HQ refuses rc2 store.txt content invalid/over caps (nodes<=256 entries<=4096): refusing to start, file untouched
+
+ok   hqE1-overcap-txt: file untouched 
+ok   hqE2-oversize-txt: HQ refuses rc2 store.txt unreadable/oversized (>8388607 bytes or IO error): refusing to start, file untouched
+
+ok   hqE2-oversize-txt: file untouched 
+ok   oversize txt not treated as fresh store.txt unreadable/oversized (>8388607 bytes or IO error): refusing to start, file untouched
+
+ok   hqE3-corrupt-txt: HQ refuses rc2 store.txt content invalid/over caps (nodes<=256 entries<=4096): refusing to start, file untouched
+
+ok   hqE3-corrupt-txt: file untouched 
+ok   hqE4-overcap-enc: HQ refuses rc2 store.enc content invalid/over caps (nodes<=256 entries<=4096): refusing to start, file untouched
+
+ok   hqE4-overcap-enc: file untouched 
+ok   over-cap enc deserialize refusal named store.enc content invalid/over caps (nodes<=256 entries<=4096): refusing to start, file untouched
+
+ok   absent store.txt still starts fresh 
+ok   sync unauthorized node refused first, store kept err sync_unauthorized nodes=1/256 entries=1/4096 code=SYNC_UNAUTHORIZED
+ok   sync authorized over-cap err sync_invalid, store kept err sync_invalid nodes=1/256 entries=1/4096 code=SYNC_INVALID
+ok   sync refusal: old entry still searchable hits=1 nodes=1 entries=1 role=mid index=mid join=approved
+[alice] keepme: keeptext (score 3)
+
+ok   fs-announce epoch1 + announce hex fs: session epoch=1 owner=ipin1licollj3xkg3xvp3h3zrks6hejk3fy5fojwxrpqx3jblnjtmm4ma rotate_at=1798276153
+fs owner=ipin1licollj3xkg3xvp3h3zrks6hejk3fy5fojwxrpqx3jblnjtmm4ma epoch=1 pub=130540c4ce0384e6c02f8a36943b92560254
+ok   fs.state mode 0600 
+ok   session seed persisted, not identity seed 
+ok   fs-import announce ok fs: session epoch=1 owner=ipin1uy6cugrda4mirhiu7leno23afnvpryicyqfijyxrksnfm77yyv7q rotate_at=1798276153
+fs imported owner=ipin1licollj3xkg3xvp3h3zrks6hejk3fy5fojwxrpqx3jblnjtmm4ma epoch=1
+
+ok   fs-peer persisted epoch1 fs peer owner=ipin1licollj3xkg3xvp3h3zrks6hejk3fy5fojwxrpqx3jblnjtmm4ma epoch=1 pub=130540c4ce0384e6c02f8a36943b9256025404ccfc2d3ce8aeb59f2fe3a662dc not_before=1798272493 not_after=1798276213 valid=1
+
+ok   enc-send prefers type33 epoch1 enc frame type=33 bytes=223 to=ipin1licollj3xkg3xvp3h3zrks6hejk3fy5fojwxrpqx3jblnjtmm4ma fs_epoch=1 ciphertext=d79824611166c1ae6b2c37c6c38d2dba98549d6cc68dcc0e...
+hq: ok queued (target offline)
+
+ok   fs-rotate epoch2 new announce fs: session epoch=2 owner=ipin1licollj3xkg3xvp3h3zrks6hejk3fy5fojwxrpqx3jblnjtmm4ma rotate_at=1798276153
+fs owner=ipin1licollj3xkg3xvp3h3zrks6hejk3fy5fojwxrpqx3jblnjtmm4ma epoch=2 pub=c9f3c4f86a6be64800f73439f14fbb40ab23
+ok   retired session seed overwritten in fs.state 
+ok   old-epoch type33 rejected after rotation fs announce epoch=2 announce=4950494e01206970696e316c69636f6c6c6a33786b67337876703368337a726b733668656a6b33667935666f6a777872707178336a626c6e6a746d6d346d61000000380000000000000002c9f3c4f86a6be64800f73439f14fbb40ab23768d2
+ok   fs-import epoch2 ok fs imported owner=ipin1licollj3xkg3xvp3h3zrks6hejk3fy5fojwxrpqx3jblnjtmm4ma epoch=2
+
+ok   announce rollback refused locally err fs announce rejected r=0 owner=ipin1licollj3xkg3xvp3h3zrks6hejk3fy5fojwxrpqx3jblnjtmm4ma epoch=1 code=FS_ROLLBACK
+
+ok   enc-send type33 epoch2 enc frame type=33 bytes=223 to=ipin1licollj3xkg3xvp3h3zrks6hejk3fy5fojwxrpqx3jblnjtmm4ma fs_epoch=2 ciphertext=dfd9f273d0397d7ce62e56ce4fc77070ead7ce2be2e43512...
+hq: ok queued (target offline)
+
+ok   new-epoch type33 decrypts fs announce epoch=2 announce=4950494e01206970696e316c69636f6c6c6a33786b67337876703368337a726b733668656a6b33667935666f6a777872707178336a626c6e6a746d6d346d61000000380000000000000002c9f3c4f86a6be64800f73439f14fbb40ab23768d2
+ok   enc-send legacy type25 explicit enc frame type=25 bytes=217 to=ipin1licollj3xkg3xvp3h3zrks6hejk3fy5fojwxrpqx3jblnjtmm4ma legacy25_no_forward_secrecy ciphertext=a1ba0ca72f93de4021043361e6e99e21724be9a25f966925...
+hq: ok queued (target offline)
+
+ok   legacy type25 still decrypts fs announce epoch=2 announce=4950494e01206970696e316c69636f6c6c6a33786b67337876703368337a726b733668656a6b33667935666f6a777872707178336a626c6e6a746d6d346d61000000380000000000000002c9f3c4f86a6be64800f73439f14fbb40ab23768d2
+ok   enc-listen announces to HQ (timeout rc1) fs announce epoch=2 announce=4950494e01206970696e316c69636f6c6c6a33786b67337876703368337a726b733668656a6b33667935666f6a777872707178336a626c6e6a746d6d346d61000000380000000000000002c9f3c4f86a6be64800f73439f14fbb40ab23768d2
+ok   enc-send type33 via HQ announce cache fs: session epoch=1 owner=ipin1ixx3eb5y7vyb6z2v5tm4lzvkjbfvjx7yljs5ncplb3f7lcow5pbq rotate_at=1798276156
+fs: announce from hq cache owner=ipin1licollj3xkg3xvp3h3zrks6hejk3fy5fojwxrpqx3jblnjtmm4ma epoch=2
+enc frame type=3
+ok   HQ-cache type33 decrypts fs announce epoch=2 announce=4950494e01206970696e316c69636f6c6c6a33786b67337876703368337a726b733668656a6b33667935666f6a777872707178336a626c6e6a746d6d346d61000000380000000000000002c9f3c4f86a6be64800f73439f14fbb40ab23768d2
+ok   HQ own announce queryable ok session_key owner=ipin1mxf4b5azbdllxawy32w4gwb7rbducsvot6jh46arn2bn422lvgia epoch=1 announce=4950494e01206970696e316d7866346235617a62646c6c786177793332773467776237726264756373766f74366a68343661726e32626e3432326c766769
+ok   fs-rotate epoch3 fs: session epoch=3 owner=ipin1licollj3xkg3xvp3h3zrks6hejk3fy5fojwxrpqx3jblnjtmm4ma rotate_at=1798276156
+fs owner=ipin1licollj3xkg3xvp3h3zrks6hejk3fy5fojwxrpqx3jblnjtmm4ma epoch=3 pub=4c2c38954b3640f5debcfbaab29fa23606bd
+ok   fs-announce to HQ ok epoch3 fs owner=ipin1licollj3xkg3xvp3h3zrks6hejk3fy5fojwxrpqx3jblnjtmm4ma epoch=3 pub=4c2c38954b3640f5debcfbaab29fa23606bd5309839a8a18dac3432a292a95dd not_before=1798272496 not_after=1798276216 created=1798272556 rotate_at=1798
+ok   announce rollback refused at HQ err session_key_rollback owner=ipin1licollj3xkg3xvp3h3zrks6hejk3fy5fojwxrpqx3jblnjtmm4ma epoch=2 code=FS_ROLLBACK
+ok   node announces session key to HQ fs: session epoch=1 owner=ipin12crjgk3dpamrt3o746tnqy7eqzpfxc44f2thcnpyqgk66y2ak6wa rotate_at=1798276156
+outbox: 2 report entries, 2 pending in /tmp/ipin-overflow-fs-rzi0eqns/alice/outbox
+caps: store,report;dev2:os=linux
+ok   auto rotation in enc-listen (epoch>=4) fs announce epoch=3 announce=4950494e01206970696e316c69636f6c6c6a33786b67337876703368337a726b733668656a6b33667935666f6a777872707178336a626c6e6a746d6d346d610000003800000000000000034c2c38954b3640f5debcfbaab29fa23606bd53098
+ok   restart enc-listen keeps epoch (no rollback) fs announce epoch=6 announce=4950494e01206970696e316c69636f6c6c6a33786b67337876703368337a726b733668656a6b33667935666f6a777872707178336a626c6e6a746d6d346d6100000038000000000000000609c84f1cab0fe947fc7e7521fb279be32476a6ac0
+ok   HQ log session_key + fs epoch 
+ok   HQ auto rotation advances epoch before=1 after=4
+ok   HQ restart epoch no rollback after=4 restart=4
+ok   corrupt fs.state refuses rc2, untouched fs: fs.state corrupt/oversized/owner mismatch: refusing (epoch rollback risk), file untouched
+
+overflow+fs: 61/61 passed
+PARTIAL: shell wiring verified locally; HQ does not decrypt relayed type33, resident node decrypt is enc-listen, current-epoch seed persisted 0600 (see ipin.c FS comment)
+exit=0 shell/test_overflow_fs.py
+-- shell/test_store_enc_replay.py
+ok   build linux shell 
+ok   legacy node report fs: session epoch=1 owner=ipin1veuogzsz2gqtadrykshlbr43r6ujur6kr4uin22qlazmzzlfqwta rotate_at=1798276174
+outbox: 2 report entries, 2 pending in /tmp/ipin-fixA-6n_mwmy9/node/outbox
+caps: store,report;dev2:os=linux,arch=x86_64,bat=0,wifi=0,bt=?,gps=?,mic=?,cam=0,sens=?
+hq: ok registered nodes=1/256 entries=0/4096
+hq: ok session_key owner=ipin1veuogzsz2gqtadrykshlbr43r6ujur6kr4uin22qlazmzzlfqwta epoch=1
+hq: ok reported eid=21291a90e841653faaceac21ed313fc2 +1 dedup=0 total=1
+hq: ok reported eid=1c27ea8b2fe1e4d188754e61e67a05a1 +1 dedup=0 total=2
+outbox: flushed 2 entries, pending 0
+hq: ok caps act1:code.list=1,status=2,files.list=2,code.read=2,light.sim=3,code.run=3,code.write=3
+hq: ok alive st2 [st2:unknown]
+
+ok   legacy search hits hits=1 nodes=1 entries=2 role=mid index=mid join=approved
+[node] note.txt: PRIVATE-MARKER-fixA-20261226 diary  (score 1)
+
+ok   legacy HQ warns plaintext 
+ok   baseline store.txt has marker (plaintext) 
+ok   store-migrate rc0 backup: /tmp/ipin-fixA-6n_mwmy9/hq/store.txt.bak-20261226-080934 (459 bytes, PLAINTEXT - delete after verifying)
+migrated: store.enc 515 bytes sealed+verified, store.txt removed, backup kept at /tmp/ipin-fixA-6n_mwmy9/hq/store.txt.bak-20261226-080934
+note: gateway/midlayer plaintext readers cannot read store.enc yet; do not migrate production until they read via HQ frames or gain sealed-store support
+
+ok   migration backup kept ['store.txt.bak-20261226-080934']
+ok   store.txt removed after migrate 
+ok   store.enc magic 
+ok   store.enc has no plaintext marker 
+ok   store.enc has no seed bytes 
+ok   store.enc mode 0600 0o600
+ok   store-status readable encrypted owner ipin1s7s5x4gwioosnmuawdkwxbgcpzvji3y5jtt6zox2a5lgdqsuvlla home=/tmp/ipin-fixA-6n_mwmy9/hq
+store.enc present 515 bytes mode=600 (encrypted, authoritative)
+store.txt absent
+store: encrypted store.enc loaded nodes=1 entries=2
+store readable: nodes=1 entries=2 encrypted_mode=1
+
+ok   re-migrate is no-op rc0 already encrypted: store.enc exists, nothing done
+
+ok   encrypted restart: search old marker hits hits=1 nodes=1 entries=2 role=mid index=mid join=approved
+[node] note.txt: PRIVATE-MARKER-fixA-20261226 diary  (score 1)
+
+ok   encrypted HQ node report outbox: 3 report entries, 3 pending in /tmp/ipin-fixA-6n_mwmy9/node/outbox
+caps: store,report;dev2:os=linux,arch=x86_64,bat=0,wifi=0,bt=?,gps=?,mic=?,cam=0,sens=?
+hq: ok registered nodes=1/256 entries=2/4096
+hq: ok session_key owner=ipin1veuogzsz2gqtadrykshlbr43r6ujur6kr4uin22qlazmzzlfqwta epoch=1
+hq: ok reported eid=21291a90e841653faaceac21ed313fc2 +0 dedup=1 total=2
+hq: ok reported eid=5083e410869611431e95925b6c455a18 +1 dedup=0 total=3
+hq: ok reported eid=1c27ea8b2fe1e4d188754e61e67a05a1 +0 dedup=1 total=3
+outbox: flushed 3 entries, pending 0
+hq: ok caps act1:code.list=1,status=2,files.list=2,code.read=2,light.sim=3,code.run=3,code.write=3
+hq: ok alive st2 [st2:unknown]
+
+ok   HQ log says encrypted store loaded 
+ok   after writes: no marker1/marker2 plaintext on disk 
+ok   after writes: no store.txt recreated 
+ok   wrong seed store-status rc2 owner ipin1qk3nq5pqad7p6miwjzsgutpqu2vcgf6q2jv2viflnzzgtexe2vqa home=/tmp/ipin-fixA-6n_mwmy9/wronghq
+store.enc present 623 bytes mode=600 (encrypted, authoritative)
+store.txt absent
+store.enc decrypt failed (wrong owner seed or tampered): refusing to start, file untouched
+store: UNREADABLE with this seed
+
+ok   wrong seed HQ refuses to start rc2 store.enc decrypt failed (wrong owner seed or tampered): refusing to start, file untouched
+
+ok   wrong seed: store.enc untouched 
+ok   tampered store.enc rc2 owner ipin1s7s5x4gwioosnmuawdkwxbgcpzvji3y5jtt6zox2a5lgdqsuvlla home=/tmp/ipin-fixA-6n_mwmy9/tamphq
+store.enc present 623 bytes mode=600 (encrypted, authoritative)
+store.txt absent
+store.enc decrypt failed (wrong owner seed or tampered): refusing to start, file untouched
+store: UNREADABLE with this seed
+
+ok   store-rollback rc0 backup: /tmp/ipin-fixA-6n_mwmy9/hq/store.enc.bak-20261226-080935 (623 bytes, sealed)
+rolled back: store.txt 567 bytes restored, store.enc removed, sealed backup kept at /tmp/ipin-fixA-6n_mwmy9/hq/store.enc.bak-20261226-080935
+
+ok   rollback restores plaintext store.txt with markers 
+ok   rollback removes store.enc, keeps sealed backup 
+ok   after rollback HQ search hits hits=1 nodes=1 entries=3 role=mid index=mid join=approved
+[node] note2.txt: PRIVATE-MARKER2-fixA-20261226 second  (score 1)
+
+ok   migrate again after rollback rc0 backup: /tmp/ipin-fixA-6n_mwmy9/hq/store.txt.bak-20261226-080935 (567 bytes, PLAINTEXT - delete after verifying)
+migrated: store.enc 623 bytes sealed+verified, store.txt removed, backup kept at /tmp/ipin-fixA-6n_mwmy9/hq/store.txt.bak-20261226-080935
+note: gateway/midlayer plaintext readers cannot read store.enc yet; do not migrate production until they read via HQ frames or gain sealed-store support
+
+ok   re-migrated store.enc has no marker 
+ok   captured signed relay frame bytes=410
+ok   first delivery decrypts rc0 fs: session epoch=1 owner=ipin1a5zxwdxuybwgac6s4gmwjpsvett6tibzbnf2hbh5q5zwug5gyq4q rotate_at=1798276175
+fs announce epoch=1 announce=4950494e01206970696e3161357a7877647875796277676163367334676d776a707376657474367469627a626e66326862683571357a777567356779713471000000380000000000000001d8aa2bf9cf686f68821a75177c36ac4dabeb713ccb14bafb54aa68ec48217904000000006b2f7603000000006b2f848b6ecfa07ca80a208ae67b812f230467d52960ae8309cef98d290b47094fa278601bdc8b49f53b66212a3c99a60d6d20d0c96a44cfa3ed8c50f82b33125e656707
+enc-listening as recipient ipin1a5zxwdxuybwgac6s4gmwjpsvett6tibzbnf2hbh5q5zwug5gyq4q via 127.0.0.1:56895 for 8s
+hq: ok registered nodes=2/256 entries=3/4096
+ENC from=ipin1qquholo37eo3moedhvklracs2h47asumaca3yuxgzjbohbjvxlma verified=1 inner_type=2 enc_type=25 text=replay-probe-fixA
+
+ok   replay state persisted 0600 
+ok   replay after restart rejected rc2 fs announce epoch=1 announce=4950494e01206970696e3161357a7877647875796277676163367334676d776a707376657474367469627a626e66326862683571357a777567356779713471000000380000000000000001d8aa2bf9cf686f68821a75177c36ac4dabeb713ccb14bafb54aa68ec48217904000000006b2f7603000000006b2f848b6ecfa07ca80a208ae67b812f230467d52960ae8309cef98d290b47094fa278601bdc8b49f53b66212a3c99a60d6d20d0c96a44cfa3ed8c50f82b33125e656707
+enc-listening as recipient ipin1a5zxwdxuybwgac6s4gmwjpsvett6tibzbnf2hbh5q5zwug5gyq4q via 127.0.0.1:56895 for 8s
+hq: ok registered nodes=2/256 entries=3/4096
+ENC REJECT tampered/not-for-me enc_type=25 current_epoch=1 relay_from=ipin1qquholo37eo3moedhvklracs2h47asumaca3yuxgzjbohbjvxlma
+
+ok   corrupt replay state fails closed rc2 replay-enc.state corrupt: refusing to run with an empty guard (fail closed)
+
+HQ log tail: store: encrypted store.enc loaded nodes=1 entries=3
+ipin hq ipin1s7s5x4gwioosnmuawdkwxbgcpzvji3y5jtt6zox2a5lgdqsuvlla role=mid listening 56895 nodes=1 entries=3 backup=-
+discovery udp listening 4712
+discovery udp listening 56896
+punch rendezvous udp listening 56897
+relay ipin1qquholo37eo3moedhvklracs2h47asumaca3yuxgzjbohbjvxlma -> ipin1a5zxwdxuybwgac6s4gmwjpsvett6tibzbnf2hbh5q5zwug5gyq4q queued (target offline)
+register recipient ipin1a5zxwdxuybwgac6s4gmwjpsvett6tibzbnf2hbh5q5zwug5gyq4q
+relay queued delivered to recipient
+session_key ipin1a5zxwdxuybwgac6s4gmwjpsvett6tibzbnf2hbh5q5zwug5gyq4q epoch=1 r=1
+relay ipin1qquholo37eo3moedhvklracs2h47asumaca3yuxgzjbohbjvxlma -> ipin1a5zxwdxuybwgac6s4gmwjpsvett6tibzbnf2hbh5q5zwug5gyq4q queued (target offline)
+register recipient ipin1a5zxwdxuybwgac6s4gmwjpsvett6tibzbnf2hbh5q5zwug5gyq4q
+relay queued delivered to recipient
+session_key ipin1a5zxwdxuybwgac6s4gmwjpsvett6tibzbnf2hbh5q5zwug5gyq4q epoch=1 r=1
+
+RESULT: 34/34 ok, failures=[]
+tmp kept for inspection: /tmp/ipin-fixA-6n_mwmy9
+exit=0 shell/test_store_enc_replay.py
+FIX: sync_sender_authorized excluded CAP_OWNER_IDS (cap-proof signer != store-replacement authority); rebuilt linux ipin + regen ipin_win.c; rerun:
+-- rerun shell/linux/test_f1.py
+ok   pool stranger not-pooled denied
+ok   owner pool-on applied
+ok   pool stranger no-proof pending at HQ
+ok   owner pool cap-proof issued
+ok   pool stranger L2 pooled+proof open
+ok   pool whitelist not-pooled no bypass
+ok   approve stranger member
+ok   L3 stranger self-proof denied
+ok   owner cap-proof issued
+ok   L3 owner proof accepted
+ok   duplicate call_id denied
+ok   duplicate call_id denied after restart
+ok   SYNC empty from node denied
+ok   SYNC snapshot from node denied
+ok   SYNC empty from HQ denied
+ok   SYNC truncated from HQ denied
+ok   REGISTER ts+nonce ok
+ok   REGISTER replay same nonce denied
+ok   legacy REGISTER cannot steal online route
+ok   REGISTER stale ts denied
+ok   join decision bad subject denied
+ok   reject approved without confirm denied
+ok   reject approved with confirm ok
+ok   CAP_CALL NUL payload denied
+test_f1: 24/24 ok
+exit=0 rerun shell/linux/test_f1.py
+-- rerun shell/test_join_approval.py
+ok   unapproved node register pending 
+ok   stranger level-2 search denied 
+ok   node join request pending 
+ok   stranger self-approve denied 
+ok   owner approve node->mid 
+ok   approve replay denied 
+ok   approved node reports 
+ok   approved node search hits index=mid 
+ok   stranger still denied after node approved 
+ok   pre-approve gateway identity 
+ok   owner opens shared pool status 
+ok   stranger shared-pool read-only call ok 
+ok   confirm substring in args denied pending 
+ok   unapproved confirm=2 status denied pending 
+ok   unapproved confirm=2 files.list denied pending 
+ok   unapproved confirm=2 code.read denied pending 
+ok   unapproved confirm=2 no proof denied (no L2 bypass) 
+ok   unapproved confirm=2 self-signed proof denied 
+ok   pool confirm 'false' denied 
+ok   pool confirm 1 denied 
+ok   pool confirm ['true'] denied 
+ok   owner revoke node 
+ok   revoked node search denied 
+ok   node direct join high pending 
+ok   approve node->high index=none 
+ok   direct node reports to high 
+ok   direct node search index=none honestly 
+ok   mid join high pending 
+ok   unapproved mid search denied 
+ok   approve mid->high 
+ok   approved mid search hits 
+ok   wrong layer join refused 
+ok   owner reject stranger 
+ok   rejected stranger denied 
+ok   register flood rate limited 
+ok   heartbeat mutation flood rate limited 
+ok   report entry flood rate limited, no partial 
+join approval: 37/37 ok
+exit=0 rerun shell/test_join_approval.py
+-- shell/gateway/test_gateway.py
+tmp=/tmp/ipin-gw-test-2m_hpco0 hq_port=44829 gw_port=41691 tls_port=50051
+name: hqtest
+id: ipin1tst7c3qoo32qwhho64sbi5qfz2wx2knyby3ol54pxmaxk4dzr7nq
+name: nodetest
+id: ipin16dsu3xcj5kcstamdld73rvak6k3v5rl5niph6j2kimm223rbrjwa
+node: fs: session epoch=1 owner=ipin16dsu3xcj5kcstamdld73rvak6k3v5rl5niph6j2kimm223rbrjwa rotate_at=1798276206 | outbox: 2 report entries, 2 pending in /tmp/ipin-gw-test-2m_hpco0/node/outbox | caps: store,report;dev2:os=linux,arch=x86_64,bat=0,wifi=0,bt=?,gps=?,mic=?,cam=0,sens=? | hq: ok registered nodes=1/256 entries=0/4096 | hq: ok session_key owner=ipin16dsu3xcj5kcstamdld73rvak6k3v5rl5niph6j2kimm223rbrjwa epoch=1 | hq: ok reported eid=d66b105f40a237d8a1da9fb2a5787427 +1 dedup=0 total=1 | hq: ok reported eid=4664a417175b41c49586c7eb7749d337 +1 dedup=0 total=2 | outbox: flushed 2 entries, pending 0 | hq: ok caps act1:code.list=1,status=2,files.list=2,code.read=2,light.sim=3,code.run=3,code.write=3 | hq: ok alive st2 [st2:unknown]
+OK   native node register+report 
+native search: hits=1 nodes=1 entries=2 role=mid index=mid join=approved | [nodetest] note.txt: gatewayprobe alpha bravo native node content  (score 1)
+OK   native QUERY finds reported entry 
+store.txt lines=3 bytes=473
+OK   HQ wrote store.txt with node+entry 
+OK   gen-token guest level=1 level=1 owner=False label=guest tokens=/tmp/ipin-gw-test-2m_hpco0/tokens.json (mode 0600)
+OK   gen-token reader level=2 level=2 owner=False label=reader tokens=/tmp/ipin-gw-test-2m_hpco0/tokens.json (mode 0600)
+OK   gen-token writer level=3 level=3 owner=False label=writer tokens=/tmp/ipin-gw-test-2m_hpco0/tokens.json (mode 0600)
+OK   gen-token owner level=3 level=3 owner=True label=owner tokens=/tmp/ipin-gw-test-2m_hpco0/tokens.json (mode 0600)
+OK   tokens.json mode 0600 0o600
+OK   tokens.json stores hashes only 
+OK   gateway http up 
+OK   HTTP no-token health is level1 presence only {"status": "ok", "level": 1, "owner": false}
+OK   HTTP no-token devices online-flags only (no private L2) {"devices": [{"online": true}], "count": 1, "online_count": 1, "level": 1}
+OK   HTTP no-token private search refused 403 {"error": "level 1 (presence) may not search content", "level": 1}
+OK   HTTP query-string token refused 401 (WS only) {"error": "token in query string refused; use Authorization: Bearer (query token is accepted for /ws only)"}
+OK   health leaks no path/address {"status": "ok", "level": 2, "owner": false, "nodes": 1, "entries": 2, "write_path": "store-file-legacy", "store_encrypted": false, "tfidf_index": true, "ranker_default": "auto", "anonymous_level2": false, "public_pool": {"enabled": false, "entries": 0, "devices": 0, "marked_titles": 0, "caps_shared
+OK   HTTP no-token write refused 403 403
+OK   HTTP level1 health presence only {"status": "ok", "level": 1, "owner": false}
+OK   HTTP level1 devices online-flags only, no content {"devices": [{"online": true}], "count": 1, "online_count": 1, "level": 1}
+OK   HTTP level1 search refused 403 403
+OK   HTTP level1 write refused 403 403
+OK   HTTP level2 search ok 
+OK   HTTP level2 write refused 403 403
+OK   HTTP level2 delete refused 403 403
+OK   HTTP level3 write ok {"ok": true, "action": "write", "added": true, "dedup": false, "entries": 3, "via": "store-file-legacy"}
+OK   HTTP level3 duplicate write deduped {"ok": true, "action": "write", "added": false, "dedup": true, "entries": 3, "via": "store-file-legacy"}
+OK   HTTP gateway-written entry searchable {"query": "uniqueword", "hits": [{"node_id": "gateway", "node_name": "", "title": "gwentry", "text": "written via gateway uniqueword", "score": 0.381614}], "count": 1, "total": 1, "limit": 50, "nodes"
+OK   HTTP level3 delete ok {"ok": true, "action": "delete", "removed": 1, "entries": 2, "via": "store-file-legacy"}
+OK   HTTP deleted entry gone 
+OK   HTTP owner token highest (level3+owner) {"status": "ok", "level": 3, "owner": true, "nodes": 1, "entries": 2, "write_path": "store-file-legacy", "store_encrypted": false, "tfidf_index": true, "ranker_default": "auto", "anonymous_level2": false, "public_pool": {"enabled": false, "entries": 0, "devices": 0, "marked_titles": 0, "caps_shared": false, "caps_count": 0, "level": 2, "token_required": false, "database": "public.db (separate copy)", "private_access": false, "legacy_marks_ignored": false}, "collect_reports": 0, "rankers": {"rule": {"available": true}, "tfidf": {"available": true}, "onnx": {"available": false}, "http": {"available": false}}}
+OK   HTTP owner write ok 
+OK   HTTP invalid token 401 (not downgraded) 401
+OK   HTTP unknown path 404 404
+OK   MCP initialize+tools/list 
+OK   MCP level1 devices online-only {"devices": [{"online": true}], "count": 1, "online_count": 1, "level": 1}
+OK   MCP level1 search refused 
+OK   MCP level1 write refused 
+OK   MCP level2 search finds native entry {"query": "gatewayprobe", "hits": [{"node_id": "ipin16dsu3xcj5kcstamdld73rvak6k3v5rl5niph6j2kimm223rbrjwa", "node_name": "nodetest", "title": "note.txt", "text"
+OK   MCP level2 write refused 
+OK   MCP level3 write ok {"ok": true, "action": "write", "added": true, "dedup": false, "entries": 3, "via": "store-file-legacy"}
+OK   MCP level3 search finds own write 
+OK   MCP no-token is level1, private search refused 
+OK   WS handshake 101 + accept key 
+OK   WS level2 search reply {"query": "gatewayprobe", "hits": [{"node_id": "ipin16dsu3xcj5kcstamdld73rvak6k3v5rl5niph6j2kimm223rbrjwa", "node_name": "nodetest", "title": "note.txt", "text"
+OK   WS plain-text query reply 
+OK   WS ping->pong 
+OK   WS level1 search refused {"error": "level 1 (presence) may not search content", "level": 1}
+OK   WS level1 devices online-only 
+OK   openssl self-signed cert generated -----
+OK   gateway https up 
+OK   HTTPS level2 search finds native entry {"query": "gatewayprobe", "hits": [{"node_id": "ipin16dsu3xcj5kcstamdld73rvak6k3v5rl5niph6j2kimm223rbrjwa", "node_name": "nodetest", "title": "note.txt", "text"
+OK   HTTPS level1 search refused 403 403
+OK   WSS search reply on https port 
+RESULT 52/52 checks ok
+PARTIAL - this run is legacy store-file mode (no --hq); native-frame writes/concurrency/ranker/MCP-SDK covered by test_gateway2.py + test_mcp_client.py. UNVERIFIED: public 443/real CA cert, browser WS client, token revocation/rotation, IPv6, owner powers beyond level3+flag
+exit=0 shell/gateway/test_gateway.py
+-- shell/gateway/test_gateway2.py
+tmp=/tmp/ipin-gw2-test-6gt23e0c hq=127.0.0.1:36245 gw_port=54269 gw_python=/usr/bin/python3 embed_model=- conc=40
+name: hqtest
+id: ipin1d2fnl4zjevj32nu6ixsvecp4ijmhbvkc3y7xkq4modtqujnjqipa
+name: nodetest
+id: ipin1lxpjoekyxmbeoyrwyryv2s3morcq4bnw4npiqbvaxjthh3zt2pra
+OK   native node register+report fs: session epoch=1 owner=ipin1lxpjoekyxmbeoyrwyryv2s3morcq4bnw4npiqbvaxjthh3zt2pra rotate_at=1798276208 | outbox: 2 report entries, 2 pending in /tmp/ipin-gw2-test-6gt23e0c/node/outbox | caps: store,report;dev2:os=linux,arch=x86_64,bat=0,wifi=0,bt=?,gps=?,mic=?,cam=0,sens=? | hq: ok registered nodes=1/256 entries=0/4096 | hq: ok session_key owner=ipin1lxpjoekyxmbeoyrwyryv2s3morcq4bnw4npiqbvaxjthh3zt2pra epoch=1 | hq: ok reported eid=2ca9cd3362e224df0390bac6fbdcebee +1 dedup=0 total=1 | hq: ok reported eid=ee00c023180b7abf596586f628efb567 +1 dedup=0 total=2 | outbox: flushed 2 entries, pending 0 | hq: ok caps act1:code.list=1,status=2,files.list=2,code.read=2,light.sim=3,code.run=3,code.write=3 | hq: ok alive st2 [st2:unknown]
+OK   gateway up (native write path) 
+OK   health write_path=native-frame, no path/address leak {"status": "ok", "level": 2, "owner": false, "nodes": 2, "entries": 2, "write_path": "native-frame", "store_encrypted": false, "tfidf_index": true, "ranker_default": "auto", "anonymous_level2": false, "public_pool": {"enabled": false, "entries": 0, "devices": 0, "marked_titles": 0, "caps_shared": fa
+rankers: {"rule": {"available": true}, "tfidf": {"available": true}, "onnx": {"available": false}, "http": {"available": false}}
+OK   gateway native write ok {"ok": true, "action": "write", "added": true, "dedup": false, "entries": 3, "via": "native-frame", "hq_reply": "ok reported eid=0d71568f3eb47c4badfd8bd82f8d64b2 +1 dedup=0 total=3", "node_id": "ipin1jnez6noz3gwmzcvxskqliom3c4vmxd5jxf75vz73vmip7cokk5fq"}
+OK   gateway native duplicate deduped by HQ {"ok": true, "action": "write", "added": false, "dedup": true, "entries": 3, "via": "native-frame", "hq_reply": "ok reported eid=0d71568f3eb47c4badfd8bd82f8d64b2 +0 dedup=1 total=3", "node_id": "ipin1jnez6noz3gwmzcvxskqliom3c4vmxd5jxf75vz73vmip7cokk5fq"}
+OK   gateway entry survives 3x HQ save cycles {"query": "surviveme", "hits": [{"node_id": "ipin1jnez6noz3gwmzcvxskqliom3c4vmxd5jxf75vz73vmip7cokk5fq", "node_name": "gateway", "title": "gwmarker", "text": "gateway native write surviveme", "score":
+OK   native QUERY finds gateway-written entry hits=1 nodes=2 entries=3 role=mid index=mid join=approved | [gateway] gwmarker: gateway native write surviveme (score 1)
+OK   store.txt has gateway entry under gateway id 
+OK   native delete of other node's entry removes 0 {"ok": true, "action": "delete", "removed": 0, "entries": 3, "via": "native-frame", "hq_reply": "ok deleted 0 total=3", "node_id": "ipin1jnez6noz3gwmzcvxskqliom3c4vmxd5jxf75vz73vmip7cokk5fq"}
+OK   native delete own entry ok {"ok": true, "action": "delete", "removed": 1, "entries": 2, "via": "native-frame", "hq_reply": "ok deleted 1 total=2", "node_id": "ipin1jnez6noz3gwmzcvxskqliom3c4vmxd5jxf75vz73vmip7cokk5fq"}
+OK   deleted entry stays deleted after HQ save 
+concurrency: parallel_writes=40 dup_writes=10 node_reports=5 http_ok=50 added=41 present_in_store=40 lost=0 dup_rows=1 search_hits=41 elapsed=0.28s
+OK   concurrent writes: none lost 
+OK   entries survive HQ restart (store.txt) count=41
+OK   gateway write after HQ restart (reconnect+retry) {"ok": true, "action": "write", "added": true, "dedup": false, "entries": 44, "via": "native-frame", "hq_reply": "ok reported eid=8ed159e8e04deef483e1c246a2df579d +1 dedup=0 total=44", "node_id": "ipin1jnez6noz3gwmzcvxskqliom3c4vmxd5jxf75vz73vmip7cokk5fq"}
+ranker status: {"rule": {"available": true}, "tfidf": {"available": true}, "onnx": {"available": false}, "http": {"available": false}}
+ranker=rule   used=rule hit@1=0/10 hit@3=0/10 latency_ms avg=1.2 p50=1.1 max=1.4 (first incl. model load if any: 1.4)
+ranker=tfidf  used=tfidf hit@1=10/10 hit@3=10/10 latency_ms avg=1.7 p50=1.1 max=6.8 (first incl. model load if any: 6.8)
+ranker=onnx   used=rule hit@1=0/10 hit@3=0/10 latency_ms avg=1.2 p50=1.2 max=1.5 (first incl. model load if any: 0.9)
+ranker=http   used=rule hit@1=0/10 hit@3=0/10 latency_ms avg=1.1 p50=1.1 max=1.6 (first incl. model load if any: 1.1)
+OK   http ranker without key falls back honestly 
+ranker=auto   used=tfidf hit@1=10/10 hit@3=10/10 latency_ms avg=1.2 p50=1.2 max=1.4 (first incl. model load if any: 1.4)
+  tfidf q=数学考试怎么复习 expect=高数复习计划 top3=[["高数复习计划", 0.320214], ["英语单词记忆", 0.087477], ["古琴练习", 0.050654]]
+  tfidf q=胸口疼去医院查什么 expect=心脏不适记录 top3=[["心脏不适记录", 0.237323], ["医保缴纳", 0.051954]]
+  tfidf q=每月投钱买指数 expect=基金定投 top3=[["基金定投", 0.250883], ["高数复习计划", 0.077207], ["古琴练习", 0.029806]]
+  tfidf q=手机没电续航差 expect=手机电池 top3=[["手机电池", 0.379635], ["电脑散热", 0.053408], ["古琴练习", 0.050158]]
+  tfidf q=网站上线配域名证书 expect=服务器部署 top3=[["服务器部署", 0.279452], ["阅读器开发", 0.023789]]
+  tfidf q=寒假坐火车回家 expect=回家车票 top3=[["回家车票", 0.488975]]
+  tfidf q=点词翻译功能 expect=阅读器开发 top3=[["阅读器开发", 0.497571], ["英语单词记忆", 0.071975]]
+  tfidf q=医保报销 expect=医保缴纳 top3=[["医保缴纳", 0.443995], ["心脏不适记录", 0.036557]]
+  tfidf q=背生词的方法 expect=英语单词记忆 top3=[["英语单词记忆", 0.169075], ["古琴练习", 0.038862], ["回家车票", 0.038261]]
+  tfidf q=笔记本发热风扇响 expect=电脑散热 top3=[["电脑散热", 0.328561], ["阅读器开发", 0.05329], ["英语单词记忆", 0.035819]]
+  onnx q=数学考试怎么复习 expect=高数复习计划 top3=[]
+  onnx q=胸口疼去医院查什么 expect=心脏不适记录 top3=[]
+  onnx q=每月投钱买指数 expect=基金定投 top3=[]
+  onnx q=手机没电续航差 expect=手机电池 top3=[]
+  onnx q=网站上线配域名证书 expect=服务器部署 top3=[]
+  onnx q=寒假坐火车回家 expect=回家车票 top3=[]
+  onnx q=点词翻译功能 expect=阅读器开发 top3=[]
+  onnx q=医保报销 expect=医保缴纳 top3=[]
+  onnx q=背生词的方法 expect=英语单词记忆 top3=[]
+  onnx q=笔记本发热风扇响 expect=电脑散热 top3=[]
+RESULT 15/15 checks ok
+PARTIAL - UNVERIFIED: non-linux HQ DELETE handling (windows/android/macos binaries not rebuilt), http embeddings ranker (no API key), onnx ranker quality beyond this 12-entry/10-query set, gateway seed backup/rotation, public network
+exit=0 shell/gateway/test_gateway2.py
+-- shell/gateway/test_capability.py
+ok   capabilities list {'code.list': 1, 'status': 2, 'files.list': 2, 'code.read': 2, 'light.sim': 3, 'code.run': 3, 'code.write': 3}
+ok   level1 lists capabilities only {'devices': [{'name': 'capnode', 'online': True, 'capabilities': [{'name': 'code.list', 'level': 1}, {'name': 'status', 'level': 2}, {'name': 'files.list', 'lev
+ok   level1 code.list {'ok': True, 'target': 'capnode', 'node_id': 'ipin1otcpfgsf6eqsib77qup72d7ddwrk7vth6nhbfuczpyons6vwm4hq', 'capability': 'code.list', 'required_level': 1, 'level': 1, 'owner': False, 'call_id': 'cap-gw
+ok   level1 code.read denied 403
+ok   no-token code.read denied (level1 default) 403
+ok   level2 code.read {'ok': True, 'target': 'capnode', 'node_id': 'ipin1otcpfgsf6eqsib77qup72d7ddwrk7vth6nhbfuczpyons6vwm4hq', 'capability': 'code.read', 'required_level': 2, 'level': 2, 'owner': False, 'call_id': 'cap-gw
+ok   code.run non-owner denied 403
+ok   L3 default off owner denied {'ok': False, 'target': 'capnode', 'node_id': 'ipin1otcpfgsf6eqsib77qup72d7ddwrk7vth6nhbfuczpyons6vwm4hq', 'capability': 'light.sim', 'required_level': 3, 'level': 3, 'owner': True, 'call_id': 'cap-gw
+ok   switch accidental no-confirm aborted Owner confirmation: l3-on light.sim on capnode. Type CONFIRM: switch aborted (not sent)
+ok   switch forged owner denied sw-wmfqyoxgfv6n34951e92617e4268
+error
+switch denied verdict 10
+ok   switch l3-on light.sim sw-test-light-sim-0001
+ok
+switch l3-on light.sim applied
+ok   switch l3-on code.run sw-test-code-run-0001
+ok
+switch l3-on code.run applied
+ok   switch l3-on code.write sw-test-code-write-0001
+ok
+switch l3-on code.write applied
+ok   switch replay denied sw-test-light-sim-0001
+error
+switch denied verdict 8
+ok   set-level below floor denied sw-flaamdb7rk2z5933e2ffeca77afb
+error
+switch denied verdict 2
+ok   set-level status=3 sw-flaamdb7rk2zf77f0eeda76e605f
+ok
+switch set-level status applied
+ok   raised status L2 denied 403
+ok   set-level status back to 2 sw-flaamdb7rk2z8efca133fe2eb003
+ok
+switch set-level status applied
+ok   code.run owner native {'ok': True, 'target': 'capnode', 'node_id': 'ipin1otcpfgsf6eqsib77qup72d7ddwrk7vth6nhbfuczpyons6vwm4hq', 'capability': 'code.run', 'required_level': 3, 'level': 3, 'owner': True, 'call_id': 'cap-gw-d
+ok   code.write owner {'ok': True, 'target': 'capnode', 'node_id': 'ipin1otcpfgsf6eqsib77qup72d7ddwrk7vth6nhbfuczpyons6vwm4hq', 'capability': 'code.write', 'required_level': 3, 'leve
+ok   HTTP status L2 {'ok': True, 'target': 'capnode', 'node_id': 'ipin1otcpfgsf6eqsib77qup72d7ddwrk7vth6nhbfuczpyons6vwm4hq', 'capability': 'status', 'required_level': 2, 'level': 
+ok   HTTP files.list L2 {'ok': True, 'target': 'capnode', 'node_id': 'ipin1otcpfgsf6eqsib77qup72d7ddwrk7vth6nhbfuczpyons6vwm4hq', 'capability': 'files.list', 'required_level': 2, 'leve
+ok   HTTP light L3 non-owner denied 403
+ok   HTTP light owner ok {'ok': True, 'target': 'capnode', 'node_id': 'ipin1otcpfgsf6eqsib77qup72d7ddwrk7vth6nhbfuczpyons6vwm4hq', 'capability': 'light.sim', 'required_level': 3, 'level
+ok   pool off public denied 403
+ok   pool enable non-owner denied 403
+ok   pool enable no-confirm denied 403
+ok   pool enable owner confirmed {'enabled': True, 'entries': 0, 'devices': 0, 'marked_titles': 0, 'caps_shared': False, 'caps_count': 0, 'level': 2, 'to
+ok   pool switch replay denied 403
+ok   pool never code.run 403
+ok   pool never code.write 403
+ok   pool never data.delete 403
+ok   pool never perm.set 403
+ok   pool add L3 light item owner-enabled {'ok': True, 'action': 'add_cap', 'target': 'capnode', 'capability': 'light.sim', 'level': 3, 'l3_enabled': True}
+ok   pool add L3 without enable_level3 denied (403, {'error': 'level-3 shared capability is off by default: owner must explicitly enable this item (enable_level3)', 'level': 3})
+ok   pool add code.list {'ok': True, 'action': 'add_cap', 'target': 'capnode', 'capability': 'code.list', 'level': 1, 'l3_enabled': False}
+ok   pool add code.read {'ok': True, 'action': 'add_cap', 'target': 'capnode', 'capability': 'code.read', 'level': 2, 'l3_enabled': False}
+ok   pool add status {'ok': True, 'action': 'add_cap', 'target': 'capnode', 'capability': 'status', 'level': 2, 'l3_enabled': False}
+ok   public capabilities list {'capabilities': [{'target': 'capnode', 'capability': 'code.list', 'level': 1}, {'target': 'capnode', 'capability': 'code.read', 'level': 2}, {'target': 'capnode', 'capability': 'light.sim', 'level': 
+ok   public code.read no token {'ok': True, 'target': 'capnode', 'capability': 'code.read', 'required_level': 2, 'public': True, 'level': 2, 'call_id': 'cap-gw-f9f245ef29ef85de', 'result': "def greet():\n    return 'hi'\nprint(gree
+ok   public status no token {'ok': True, 'target': 'capnode', 'capability': 'status', 'required_level': 2, 'public': True, 'level': 2, 'call_id': 'cap-gw-9355a1df6cf5bb09', 'result': 'name
+ok   public L3 bad param refused 403
+ok   public L3 light on {'ok': True, 'target': 'capnode', 'capability': 'light.sim', 'required_level': 3, 'public': True, 'level': 2, 'call_id': 'cap-gw-b33b6b2c46f515c1', 'result': 'l
+ok   public L3 light off {'ok': True, 'target': 'capnode', 'capability': 'light.sim', 'required_level': 3, 'public': True, 'level': 2, 'call_id': 'cap-gw-df713474ffda92e8', 'result': 'l
+ok   public L3 rate limit 403
+ok   public never code.run 403
+ok   public never code.write 403
+ok   public never data.delete 403
+ok   pool revoke L3 {'ok': True, 'action': 'remove_cap', 'removed': 1, 'target': 'capnode', 'capability': 'light.sim'}
+ok   public L3 revoked denied 403
+ok   pool revoke owner {'ok': True, 'action': 'remove_cap', 'removed': 1, 'target': 'capnode', 'capability': 'code.read'}
+ok   public revoked immediately denied 403
+ok   MCP tools listed ['ipin_devices', 'ipin_search', 'ipin_public_search', 'ipin_capabilities', 'ipin_call', 'ipin_public_capabilities', 'ipin_public_call', 'ipin_write']
+ok   MCP light toggle owner {'ok': True, 'target': 'capnode', 'node_id': 'ipin1otcpfgsf6eqsib77qup72d7ddwrk7vth6nhbfuczpyons6vwm4hq', 'capability': 'light.sim', 'required_level': 3, 'level
+ok   switch l3-off revoke sw-flaamdb7rk2zd83e3486ad2fcfb5
+ok
+switch l3-off light.sim applied
+ok   revoked L3 denied immediately {'ok': False, 'target': 'capnode', 'node_id': 'ipin1otcpfgsf6eqsib77qup72d7ddwrk7vth6nhbfuczpyons6vwm4hq', 'capability': 'light.sim', 'required_level': 3, 'level': 3, 'owner': True, 'call_id': 'cap-gw
+ok   switch attempts recorded teotupzfjbgxd2cocl3zu3f4uy3spdgg6pw5ecja set-level status 2 verdict=0
+1798272616 sw-flaamdb7rk2zd83e3486ad2fcfb5 ipin1flaamdb7rk2zteotupzfjbgxd2cocl3zu3f4uy3spdgg6pw5ecja l3-off light.sim 0 verdict=0
+
+FAILURES none tmp /tmp/ipin-cap-gw-tu0qz6cv
+exit=0 shell/gateway/test_capability.py
+-- shell/gateway/test_collect.py
+OK   consented report recorded {'recorded': True, 'id': 1}
+OK   failed deploy recorded {'recorded': True, 'id': 2}
+OK   extra field refused: content {'error': 'field not collected: content'}
+OK   extra field refused: account {'error': 'field not collected: account'}
+OK   extra field refused: location {'error': 'field not collected: location'}
+OK   extra field refused: hostname {'error': 'field not collected: hostname'}
+OK   extra field refused: node_id {'error': 'field not collected: node_id'}
+OK   unknown event refused 
+OK   non-bool ok refused 
+OK   stats without owner token refused 
+OK   owner stats aggregate {"total": 2, "by_event": {"deploy": {"ok": 1, "fail": 0, "total": 1, "success_rate": 1.0}, "install": {"ok": 0, "fail": 1, "total": 1, "success_rate": 0.0}}, "by_system": {"linux": 1, "windows": 1}, "by_machine": {"x86_64": 2}, "last_received_ts": 1798272616, "fields_collected": ["deploy ok/fail", "device system", "survival"], "content_collected": false, "account_collected": false, "location_collected": false, "ip_stored": false, "retention_days": 90, "max_rows": 100000, "max_cardinality": 64}
+OK   rate limit kicks in [200, 200, 200, 429, 429]
+OK   tool consent-on uploads {"recorded": true, "row": {"ts": 1798272617, "event": "deploy", "ok": true, "system": "linux", "machine": "x86_64"}, "uploaded": 1, "queued_local": 0}
+OK   tool consent-off records/uploads nothing 
+OK   tool consent-off flush uploads nothing 
+OK   tool back-on uploads again 
+OK   note: no content/account/location, no paper mention 
+OK   --no-report records no success telemetry {"recorded": false, "reason": "no-report: install unverified"}
+OK   gateway collect_report 
+OK   gateway extra field refused 
+OK   gateway stats owner-only 
+OK   gateway stats ok 
+OK   X-Real-IP ignored from untrusted peer 
+OK   X-Real-IP honoured from trusted proxy 
+OK   bad X-Real-IP from trusted proxy falls back to peer 
+OK   spoofed X-Real-IP cannot bypass collect rate limit 
+OK   trusted proxy X-Real-IP buckets per real client 
+OK   collect max_rows cap 
+OK   collect cardinality folds overflow into other 
+OK   collect retention prunes old rows 
+collect test: 30 ok, 0 fail
+exit=0 shell/gateway/test_collect.py
+-- shell/gateway/test_public.py
+OK   cap proof format proof1:signer:expiry:sig128
+OK   cap proof verifies for bound mode/args
+OK   cap proof binding rejects moved args/mode
+OK   default off: public search empty
+OK   default off: entry refused 403
+OK   default off: no public devices
+OK   legacy public.json marks ignored (fail closed)
+OK   owner copy writes separate public.db
+OK   copied: no-token search hits copy only, level 2
+OK   copied: no-token entry read
+OK   copied caps: device capability public
+OK   un-copied private: entry refused 403
+OK   un-copied private: search absent
+OK   private edits after copy do not leak (snapshot only)
+OK   public read works with private store absent (copy only)
+OK   public.db tamper yields only tampered copy, never private text
+OK   symlink public.db -> private store refused
+OK   same-file public/private refused
+OK   private store intact after swap attacks
+OK   public POST refused 403 level2
+OK   public PUT refused 403 level2
+OK   public PATCH refused 403 level2
+OK   public DELETE refused 403 level2
+OK   copy survives public write/delete attacks
+OK   revoke deletes public copy
+OK   revoked copy: refused 403
+OK   caps revoked: no public devices
+OK   pool off: search empty even with copy present
+OK   MCP public search no token, copy only
+OK   public.db mode 0600
+OK   caps_shared truthful (devices copied, no caps -> False)
+OK   denied public call creates no public.db
+OK   remove_cap on missing db is 0 and creates nothing
+OK   add_cap validation: unknown capability
+OK   add_cap validation: level below floor
+OK   add_cap validation: rate_limit not int
+Traceback (most recent call last):
+  File "/home/hatch/workspace/device-server/shell/gateway/test_public.py", line 224, in <module>
+    gw.public.add_cap("owner-pc", "light.sim", 3,
+  File "/home/hatch/workspace/device-server/shell/gateway/ipin_gateway.py", line 1767, in add_cap
+    raise PermissionError(
+PermissionError: level-3 shared capability is off by default: owner must explicitly enable this item (enable_level3)
+exit=1 shell/gateway/test_public.py
+-- shell/gateway/test_gateway_index_enc.py
+OK   aead pure vector 
+OK   aead pure decrypt+tamper 
+OK   aead auto vector 
+OK   aead auto decrypt+tamper 
+OK   aead empty tag vector 
+OK   view node_name resolved 
+OK   view entries read-only 
+OK   view nodes read-only 
+OK   load() copies isolated from cache 
+OK   tfidf search order/total 
+OK   rule search via view 
+OK   heartbeat save keeps cache_key 
+OK   entry change changes cache_key 
+OK   index file created 0600 
+OK   restart index hit, no rebuild 
+OK   restart results identical 
+OK   store change invalidates index 
+OK   corrupt index rebuilt, search ok 
+OK   index version mismatch rebuilt 
+OK   corrupt index blob rebuilt (no loop) 
+OK   store.enc decrypt + search 
+OK   enc store: no plaintext index by default 
+OK   enc legacy write refused (needs --hq) 
+OK   enc without seed: actionable error, not empty 
+OK   enc wrong seed refused 
+OK   enc seed from env hex 
+OK   enc tampered refused 
+OK   missing .enc refused, not empty 
+OK   seed file must be 0600 
+OK   store.txt beside store.enc refused (stale plaintext) 
+OK   legacy write at 4096 cap: store_full 
+OK   legacy dedup at cap still ok 
+OK   cap write did not grow store 
+OK   hq write at cap refused before REPORT 
+OK   hq dedup at cap ok 
+OK   hq masked +0 at cap is store_full, not ok 
+OK   hq err store_full reply -> StoreFullError 
+OK   256 nodes + unregistered gateway: store_full 
+OK   256 nodes + registered gateway: write proceeds 
+OK   HTTP overflow 409 store_full 
+OK   HTTP enc-no-seed search 503 actionable (reader token) 
+gateway index/enc/overflow: 41/41 OK
+exit=0 shell/gateway/test_gateway_index_enc.py
+FIX: test_public adapted to merged enable_level3 (denied without, explicit with); rerun:
+OK   cap proof format proof1:signer:expiry:sig128
+OK   cap proof verifies for bound mode/args
+OK   cap proof binding rejects moved args/mode
+OK   default off: public search empty
+OK   default off: entry refused 403
+OK   default off: no public devices
+OK   legacy public.json marks ignored (fail closed)
+OK   owner copy writes separate public.db
+OK   copied: no-token search hits copy only, level 2
+OK   copied: no-token entry read
+OK   copied caps: device capability public
+OK   un-copied private: entry refused 403
+OK   un-copied private: search absent
+OK   private edits after copy do not leak (snapshot only)
+OK   public read works with private store absent (copy only)
+OK   public.db tamper yields only tampered copy, never private text
+OK   symlink public.db -> private store refused
+OK   same-file public/private refused
+OK   private store intact after swap attacks
+OK   public POST refused 403 level2
+OK   public PUT refused 403 level2
+OK   public PATCH refused 403 level2
+OK   public DELETE refused 403 level2
+OK   copy survives public write/delete attacks
+OK   revoke deletes public copy
+OK   revoked copy: refused 403
+OK   caps revoked: no public devices
+OK   pool off: search empty even with copy present
+OK   MCP public search no token, copy only
+OK   public.db mode 0600
+OK   caps_shared truthful (devices copied, no caps -> False)
+OK   denied public call creates no public.db
+OK   remove_cap on missing db is 0 and creates nothing
+OK   add_cap validation: unknown capability
+OK   add_cap validation: level below floor
+OK   add_cap validation: rate_limit not int
+OK   add_cap L3 without enable_level3 refused
+OK   caps_shared true once a cap is shared
+OK   failed public calls count toward rate limit (2 attempts)
+OK   remove_cap by node id revokes add-by-name item
+OK   deny log rows bounded by cap
+dual database: 41/41 OK
+exit=0 rerun shell/gateway/test_public.py
+-- shell/thirdparty/test_thirdparty.py
+ok   rfc8032 pubkey vector 
+ok   rfc8032 empty-msg signature vector 
+ok   verify own sig / reject tampered msg 
+ok   id format ipin1+52, roundtrip 
+ok   deterministic seed -> same id 
+ok   non-canonical id rejected or canonicalised check 
+ok   native HQ init 
+ok   native HQ id parses in third-party code 
+ok   hq process alive 
+ok   register before approval -> pending (reply sig ok) 
+ok   query before approval denied level=1 
+ok   report before approval denied 
+ok   join request -> pending 
+ok   stranger approve denied 
+ok   self approve denied 
+ok   approver approve ok 
+ok   approve replay denied 
+ok   register after approval ok 
+ok   report after approval +1 
+ok   report duplicate dedup +0 
+ok   query hits marker index=mid 
+ok   heartbeat ok alive 
+ok   tampered frame gets no reply (dropped) 
+ok   hq alive + query still hits after tamper 
+ok   unknown type 99 ignored or signed err refusal 
+ok   type32 bare FS announce refused (session_key_invalid) 
+ok   hq alive after unknown types 
+test_thirdparty 27/27 ok
+exit=0 shell/thirdparty/test_thirdparty.py
+-- shell/mesh/test_mesh.py
+ok   ids are ipin1 57 chars 
+ok   level2 two-hop get ok via=127.0.0.1:35377 target=ipin1p7odhwvk2agntrjo3csp7jw2cwjsfry5u5i23qfcm3lwb35dkwhq
+fetch reply ok	meshsecret20261226z9
+ok   level1 read denied t=ipin1p7odhwvk2agntrjo3csp7jw2cwjsfry5u5i23qfcm3lwb35dkwhq
+fetch reply denied	level=1 presence only, read needs level 2
+ok   level1 still discovers neighbour (presence) 
+ok   level2 cannot read level3 entry qfcm3lwb35dkwhq
+announce ignored (out of radio range) name=sensor
+fetch reply denied	entry needs level 3, caller level 2
+ok   level2 delete denied 
+ok   tampered relay frame gets no data 
+ok   level3 reads level3 entry on via=127.0.0.1:35377 target=ipin1p7odhwvk2agntrjo3csp7jw2cwjsfry5u5i23qfcm3lwb35dkwhq
+fetch reply ok	level3-only-value
+ok   level3 delete default off denied p7odhwvk2agntrjo3csp7jw2cwjsfry5u5i23qfcm3lwb35dkwhq
+fetch reply denied	level3 switch off: owner must enable data.delete
+ok   level3 delete ok after owner enable  via=127.0.0.1:35377 target=ipin1p7odhwvk2agntrjo3csp7jw2cwjsfry5u5i23qfcm3lwb35dkwhq
+fetch reply ok	deleted calibration
+ok   deleted entry gone 
+ok   relay discovered sensor (ble,ir) 
+ok   sensor discovered only relay 
+ok   announce carries no data (relay log has no secret) 
+ok   relay forwarded hops relayed=17
+ok   sensor rejected tampered frame 
+ok   relay metering count/bytes name=relay
+id=ipin1fswqupc6xim6uyps7hnq3uz4ggin6gi7y5m3rspcd6ee6ynyvu4q
+relay_count=17
+relay_bytes=5979
+announce_sent=29
+discovered=4
+rejected=0
+neighbors=4
+
+ok   announce sent metered 
+ok   data file after delete keeps temperature only 
+tmp: /tmp/ipin-mesh-test-lxkiup4m
+FAILURES=0 []
+exit=0 shell/mesh/test_mesh.py
+-- shell/mesh/test_mesh_multihop.py
+ok   level2 four-hop get ok ygrv6rqd7w45ckgw3pdyqbdz344d2z24kitlpyu2tzssnykwhq
+announce ignored (out of radio range) name=sensor
+fetch reply ok	multihopsecret20261226q7
+ok   caller discovered only r1 (presence) 
+ok   level1 four-hop read denied  (out of radio range) name=sensor
+announce ignored (out of radio range) name=r3
+fetch reply denied	level=1 presence only, read needs level 2
+ok   tampered four-hop frame gets no data 
+ok   r1 relayed and metered relayed=5 count=5 bytes=1755
+ok   r1 log has no secret (ciphertext only) 
+ok   r2 relayed and metered relayed=5 count=5 bytes=1755
+ok   r2 log has no secret (ciphertext only) 
+ok   r3 relayed and metered relayed=5 count=5 bytes=1755
+ok   r3 log has no secret (ciphertext only) 
+ok   sensor discovered only r3 
+ok   sensor rejected tampered frame 
+ok   broadcast shout sent (alpha) or loopback fallback 
+ok   broadcast-only discovery alpha->beta 
+ok   broadcast-only discovery beta->alpha 
+tmp: /tmp/ipin-mesh-multihop-v2jtgycs
+FAILURES=0 []
+exit=0 shell/mesh/test_mesh_multihop.py
+-- shell/bridges/test_bridges.py
+OK   bridge loopback detection 
+OK   non-loopback bridge without token refused 
+OK   bridge rate limiter caps per source 
+tmp=/tmp/ipin-bridges-test-_cugv5_t
+name: hq-test
+id: ipin1nbzbuwma7jhffj425qsjyyfepoej7rmwhdlewue4rn5khchxg6ha
+name: searcher
+id: ipin1r4g36wko3m6cskfw6qb5u6jn6y4et2jhu3ef6g2ubjmlnfgozdta
+OK   hq up 
+OK   bridge id == native id (same seed) ipin1klquscvovw565kx3dcnj6ix3f2psalap5ko5kcfkmydhffcinr3q
+OK   coap bridge up 
+coap-send seq=1 code=2.04 rtt_ms=15.0 payload=ok ok reported eid=801aa4dac81a394f1178bdc21f290db9 +1 dedup=0 total=1
+coap-send seq=2 code=2.04 rtt_ms=12.1 payload=ok ok reported eid=4e52dc55479c9e16e54f38ac87fe87bb +1 dedup=0 total=2
+coap-send seq=3 code=2.04 rtt_ms=10.0 payload=ok ok reported eid=8dfef6546105700b812ff84cb2b46dad +1 dedup=0 total=3
+coap-send sent=3 rtt_ms min=10.0 max=15.0
+OK   coap-send x3 ok wall_ms=123
+coap-send seq=9 code=4.01 rtt_ms=0.4 payload=error bad or missing token
+coap-send sent=1 rtt_ms min=0.4 max=0.4
+OK   coap wrong token -> 4.01 
+OK   coap duplicate CON acked twice 
+hits=3 nodes=1 entries=4 role=mid index=mid join=approved
+[coap-bridge] coap:temp01: coapword temp=21.5 seq=1 ts=1798272691 via=coap (score 1)
+[coap-bridge] coap:temp01: coapword temp=21.5 seq=2 ts=1798272691 via=coap (score 1)
+[coap-bridge] coap:temp01: coapword temp=21.5 seq=3 ts=1798272691 via=coap (score 1)
+OK   hq search coapword hits=3 
+OK   hq search rejected word hits=0 hits=0 nodes=1 entries=4 role=mid index=mid join=approved
+OK   hq search dup word hits=1 (dedup) hits=1 nodes=1 entries=4 role=mid index=mid join=approved
+[coap-bridge] coap:temp01: coapdupword temp=22 seq=50 ts=1798272691 via=coap (score 1)
+OK   mqtt broker up 
+mqtt-pub seq=1 topic=ipin/report/hum01 qos=1 ack_ms=1.2
+mqtt-pub seq=2 topic=ipin/report/hum01 qos=1 ack_ms=0.1
+mqtt-pub seq=3 topic=ipin/report/hum01 qos=1 ack_ms=0.1
+OK   mqtt-pub qos1 x3 ok wall_ms=192
+mqtt-pub seq=9 topic=ipin/report/hum01 qos=1 ack_ms=0.3
+hits=3 nodes=1 entries=7 role=mid index=mid join=approved
+[mqtt-bridge] mqtt:hum01: mqttword hum=48 seq=1 ts=1798272694 via=mqtt (score 1)
+[mqtt-bridge] mqtt:hum01: mqttword hum=48 seq=2 ts=1798272694 via=mqtt (score 1)
+[mqtt-bridge] mqtt:hum01: mqttword hum=48 seq=3 ts=1798272694 via=mqtt (score 1)
+OK   hq search mqttword hits=3 
+OK   hq search mqtt rejected hits=0 hits=0 nodes=1 entries=7 role=mid index=mid join=approved
+OK   mqtt retained bridge status {"bridge": "mqtt-bridge", "id": "ipin1klquscvovw565kx3dcnj6ix3f2psalap5ko5kcfkmydhffcinr3q", "ts": 1798272692}
+coap burst 20 in 0.72s = 27.9 msg/s (incl. process start)
+OK   coap burst 20 ok 
+mqtt burst 50 published in 0.21s = 242.4 msg/s; hits=50 nodes=1 entries=77 role=mid index=mid join=approved
+OK   mqtt burst 50 forwarded 
+ble adv bytes=26 uuid=4950494e-0001-4000-8000-000000000000 caps=3 roundtrip=True
+ble round=1 nack missing=6
+ble mtu=23 frame_bytes=196 fragments=14 sent=15 dropped=6 duplicated=1 rounds=2 reassembled=True signature=True
+ble forwarded to HQ: ok reported eid=4d3bd25985256cb909900e809dc867fb +1 dedup=0 total=78
+OK   ble-sim mtu=23 loss=0.2 
+ble adv bytes=26 uuid=4950494e-0001-4000-8000-000000000000 caps=3 roundtrip=True
+ble mtu=247 frame_bytes=196 fragments=1 sent=1 dropped=0 duplicated=0 rounds=1 reassembled=True signature=True
+ble forwarded to HQ: ok reported eid=bf5d3024b77b114427e5a2e9d61b1702 +1 dedup=0 total=79
+OK   ble-sim mtu=247 loss=0 
+hits=2 nodes=1 entries=79 role=mid index=mid join=approved
+[ble-bridge] ble:sim-sensor: ble-sim reading seq=72698493 ts=1798272698 via=ble (score 1)
+[ble-bridge] ble:sim-sensor: ble-sim reading seq=72699235 ts=1798272699 via=ble (score 1)
+OK   hq search ble-sim hits=2 
+bluetoothctl: not installed
+hcitool: not installed
+hciconfig: not installed
+AF_BLUETOOTH HCI socket: [Errno 97] Address family not supported by protocol
+BLOCKED /sys/class/bluetooth missing (no adapter)
+BLOCKED bluetoothctl not installed
+BLOCKED hcitool not installed
+BLOCKED hciconfig not installed
+BLOCKED HCI socket unavailable: [Errno 97] Address family not supported by protocol
+ble real-radio scan/advertise: NOT VERIFIED on this machine
+OK   ble-scan honest result (blocked here or present) 
+publisher ipin15fhowp6c2xwajd35kzil5tmxbmyc5kmfkqz4qvdmc4qsswaulvaa
+patch /tmp/ipin-bridges-test-_cugv5_t/android.patch bytes=2126 old=228792 new=228792 publisher=ipin15fhowp6c2xwajd35kzil5tmxbmyc5kmfkqz4qvdmc4qsswaulvaa
+ops copy=120 (227645 bytes) literal=114 (1147 bytes)
+traffic patch=2126 full=228792 saving=99.1% | vs zlib(full)=145806 saving=98.5%
+OK   ota make-patch android 
+applied android-old -> android-new bytes 228792->228792 sha256=c8abb0a1eb12cfee backup=/tmp/ipin-bridges-test-_cugv5_t/android.bin.bak
+OK   ota apply android hash == new 
+rolled back /tmp/ipin-bridges-test-_cugv5_t/android.bin bytes=228792 sha256=62f766eb20558c3e
+OK   ota rollback android hash == old 
+patch /tmp/ipin-bridges-test-_cugv5_t/windows.patch bytes=2151 old=226816 new=226816 publisher=ipin15fhowp6c2xwajd35kzil5tmxbmyc5kmfkqz4qvdmc4qsswaulvaa
+ops copy=79 (225227 bytes) literal=76 (1589 bytes)
+traffic patch=2151 full=226816 saving=99.1% | vs zlib(full)=126958 saving=98.3%
+OK   ota make-patch windows 
+applied windows-old -> windows-new bytes 226816->226816 sha256=01eaf5ebed02a2f9 backup=/tmp/ipin-bridges-test-_cugv5_t/windows.bin.bak
+OK   ota apply windows hash == new 
+rolled back /tmp/ipin-bridges-test-_cugv5_t/windows.bin bytes=226816 sha256=32f63cd2f7fb3d66
+OK   ota rollback windows hash == old 
+patch /tmp/ipin-bridges-test-_cugv5_t/linux-static.patch bytes=450263 old=180888 new=1034584 publisher=ipin15fhowp6c2xwajd35kzil5tmxbmyc5kmfkqz4qvdmc4qsswaulvaa
+ops copy=470 (56739 bytes) literal=189 (977845 bytes)
+traffic patch=450263 full=1034584 saving=56.5% | vs zlib(full)=481148 saving=6.4%
+OK   ota make-patch linux-static 
+applied linux-static-old -> linux-static-new bytes 180888->1034584 sha256=0a3c7866a8d9d6f8 backup=/tmp/ipin-bridges-test-_cugv5_t/linux-static.bin.bak
+OK   ota apply linux-static hash == new 
+rolled back /tmp/ipin-bridges-test-_cugv5_t/linux-static.bin bytes=180888 sha256=4c8544ac54e4eb01
+OK   ota rollback linux-static hash == old 
+OK   ota rebuilt linux binary runs ipin init <name> | hq [port] [--backup ip:port] | node <hq:port|auto> <dir> [--o
+OK   ota corrupt patch rejected, target untouched error patch body hash mismatch (corrupt patch)
+OK   ota wrong publisher rejected error publisher mismatch: patch=ipin15fhowp6c2xwajd35kzil5tmxbmyc5kmfkqz4qvdmc4qsswaulvaa expected=ipin1aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+OK   ota unsigned apply refused by default error refusing to apply without --publisher-id (or explicit --allow-unsigned)
+OK   ota wrong base rejected error wrong base: target sha256=0a3c7866a8d9d6f8e6f7edda9f209d5cd3692255c65003f9b263b147c3158aac patch expects 4c8544ac54e4eb01a349efd2f5a7d359f494b443cd11a66dd97e87c2942a88f4; target untouched
+--- coap.log (tail) ---
+forwarded coap coap:temp01 -> ok reported eid=76fe0f73d092ce58f3cb0b06634e4d71 +1 dedup=0 total=23
+forwarded coap coap:temp01 -> ok reported eid=0d011b4e96d53be3022a1d74d27cfc3f +1 dedup=0 total=24
+forwarded coap coap:temp01 -> ok reported eid=704327dffbb0dc20b9c518182c45550a +1 dedup=0 total=25
+forwarded coap coap:temp01 -> ok reported eid=baff6981651abe28f9d01d00e71c026a +1 dedup=0 total=26
+forwarded coap coap:temp01 -> ok reported eid=8ba1310e2de155635e795e77bb1d329f +1 dedup=0 total=27
+stats {"received": 25, "forwarded": 24, "rejected": 1, "duplicates": 1, "hq_errors": 0, "rate_limited": 0}
+--- mqtt-bridge.log (tail) ---
+forwarded mqtt mqtt:hum01 -> ok reported eid=f354c7d5d72ea0adb198a9126359be7a +1 dedup=0 total=73
+forwarded mqtt mqtt:hum01 -> ok reported eid=732bdd53aba9969d01d83b314750cda0 +1 dedup=0 total=74
+forwarded mqtt mqtt:hum01 -> ok reported eid=630bc0f99aa091456a3f09676fe55820 +1 dedup=0 total=75
+forwarded mqtt mqtt:hum01 -> ok reported eid=cf4c293a5e600b970de270d478d14e0a +1 dedup=0 total=76
+forwarded mqtt mqtt:hum01 -> ok reported eid=43f0e79fe6c4c5ef587464d2c6efed2d +1 dedup=0 total=77
+stats {"received": 54, "forwarded": 53, "rejected": 1, "duplicates": 0, "hq_errors": 0, "rate_limited": 0}
+--- mqtt-broker.log (tail) ---
+mqtt publish id=ipin-pub-hum01 topic=ipin/report/hum01 qos=1 bytes=55 targets=1
+mqtt publish id=ipin-pub-hum01 topic=ipin/report/hum01 qos=1 bytes=55 targets=1
+mqtt publish id=ipin-pub-hum01 topic=ipin/report/hum01 qos=1 bytes=55 targets=1
+mqtt publish id=ipin-pub-hum01 topic=ipin/report/hum01 qos=1 bytes=55 targets=1
+mqtt publish id=ipin-pub-hum01 topic=ipin/report/hum01 qos=1 bytes=55 targets=1
+stats {"connects": 5, "publishes": 55, "delivered": 55, "rejected": 0, "rate_limited": 0}
+--- hq.log (tail) ---
+query 'mqttburst' class=other hits=50
+register ble-bridge ipin1klquscvovw565kx3dcnj6ix3f2psalap5ko5kcfkmydhffcinr3q
+report ipin1klquscvovw565kx3dcnj6ix3f2psalap5ko5kcfkmydhffcinr3q entries+1 dedup=0 rejected=0 total=78
+register ble-bridge ipin1klquscvovw565kx3dcnj6ix3f2psalap5ko5kcfkmydhffcinr3q
+report ipin1klquscvovw565kx3dcnj6ix3f2psalap5ko5kcfkmydhffcinr3q entries+1 dedup=0 rejected=0 total=79
+query 'ble-sim' class=other hits=2
+FAILURES=0 []
+exit=0 shell/bridges/test_bridges.py
+-- shell/tool/test_install.py
+OK   detect Windows/AMD64 -> windows-x86_64
+OK   detect Linux/x86_64 -> linux-x86_64
+OK   detect Linux/aarch64 -> linux-aarch64
+OK   detect Linux/armv7l -> linux-arm
+OK   detect Linux/riscv64 -> linux-riscv64
+OK   detect Darwin/arm64 -> macos-arm64
+OK   detect Darwin/x86_64 -> macos-x86_64
+OK   detect FreeBSD/x86_64 -> None
+OK   payload windows-x86_64 
+OK   payload linux-x86_64 
+OK   payload linux-aarch64 
+OK   payload macos-arm64 
+OK   payload macos-x86_64 
+OK   payload android-arm64 
+OK   payload android-apk 
+OK   payload wasm 
+OK   payload mini-thumb 
+OK   payload mini-riscv32 
+OK   payload extract refuses symlink dest, victim untouched 
+OK   --no-report records no install success telemetry ({'recorded': False, 'reason': 'no-report: install unverified'}, [])
+,
+      "mcp": true,
+      "api": true
+    },
+    "silent": {
+      "silent_pid": 33897,
+      "window": "none",
+      "popup": "none",
+      "owner_visible_via": "ipin-tool status / menu 3"
+    },
+    "guard": {
+      "guard_pids": {
+        "A": 33898,
+        "B": 33899
+      },
+      "note": "owner stop: guard stop; not anti-owner/root"
+    },
+    "owner_code_hint": "run: ipin-tool owner-code (owner only, keep offline)",
+    "seed_reminder": {
+      "zh": "重要：请保存种子备份（菜单6 backup），离线保管。种子就是身份和物主码的根；丢了种子又没备份，没有后门，只能抹除重装新身份，旧数据找不回。",
+      "en": "Important: save a seed backup (menu 6 backup) and keep it offline. The seed is the root of your identity and owner code; lose the seed with no backup and there is no backdoor - only wipe and reinstall as a new identity, old data unrecoverable."
+    },
+    "telemetry": {
+      "recorded": true,
+      "row": {
+        "ts": 1798272709,
+        "event": "deploy",
+        "ok": true,
+        "system": "linux",
+        "machine": "x86_64"
+      },
+      "uploaded": 0,
+      "queued_local": 1
+    }
+  },
+  "report": {
+    "hq": "127.0.0.1:55059",
+    "marker": "ipin-install-06cbde4323cc",
+    "exit": 1,
+    "tail": [
+      "hq: err pending join approval level=1 id=ipin1gndy5q6e5okxy44awf236jpexkpmiyr7yovsyocccu3fyir2jglq",
+      "outbox: no type14 ack (old HQ?), falling back to REPORT",
+      "hq: err pending join approval level=1 id=ipin1gndy5q6e5okxy44awf236jpexkpmiyr7yovsyocccu3fyir2jglq",
+      "outbox: flush stopped, 0 sent, 2 kept"
+    ]
+  },
+  "pending_approval": true,
+  "next_step": "layer owner approves: ipin approve 127.0.0.1:55059 <join_id> ipin1gndy5q6e5okxy44awf236jpexkpmiyr7yovsyocccu3fyir2jglq node mid approve --yes (join_id from: ipin join 127.0.0.1:55059 node mid), then rerun install check",
+  "telemetry": {
+    "recorded": true,
+    "row": {
+      "ts": 1798272709,
+      "event": "install",
+      "ok": false,
+      "system": "linux",
+      "machine": "x86_64"
+    },
+    "uploaded": 0,
+    "queued_local": 3
+  }
+}
+ 
+OK   install detected linux-x86_64 
+OK   payload sha verified+extracted 
+OK   deployed native identity 
+OK   report pending before approval {'hq': '127.0.0.1:55059', 'marker': 'ipin-install-06cbde4323cc', 'exit': 1, 'tail': ['hq: err pending join approval level=1 id=ipin1gndy5q6e5okxy44awf236jpexkpmiyr7yovsyocccu3fyir2jglq', 'outbox: no type14 ack (old HQ?), falling back to REPORT', 'hq: err pending join approval level=1 id=ipin1gndy5q6e5okxy44awf236jpexkpmiyr7yovsyocccu3fyir2jglq', 'outbox: flush stopped, 0 sent, 2 kept']}
+FAIL pending install reports installed=false True
+OK   pending_approval prompt before approval {'installed': True, 'detect': {'system': 'linux', 'machine': 'x86_64', 'key': 'linux-x86_64'}, 'payload': {'key': 'linux-x86_64', 'installed_to': '/tmp/ipin-install-test-9lfkpizm/tool/bin/ipin', 'bytes': 235992, 'sha256': '5517bff8a7ed374e86e5a9c981f27e5ccc40bbe2a7133ff734040911a2dadad3', 'source': 'bundled'}, 'deploy': {'deployed': True, 'layer': 'system', 'capability': {'layer': 'system', 'stora
+OK   search no hit before approval None
+OK   pending install telemetry ok=false, not success [{'ts': 1798272709, 'event': 'deploy', 'ok': True, 'system': 'linux', 'machine': 'x86_64'}, {'ts': 1798272709, 'event': 'survival', 'ok': True, 'system': 'linux', 'machine': 'x86_64'}, {'ts': 1798272709, 'event': 'install', 'ok': False, 'system': 'linux', 'machine': 'x86_64'}]
+OK   join request pending join_id=join-install-test-1 id=ipin1gndy5q6e5okxy44awf236jpexkpmiyr7yovsyocccu3fyir2jglq
+pending join approval join-install-test-1 node->mid
+
+OK   owner approve join ok join approve ipin1gndy5q6e5okxy44awf236jpexkpmiyr7yovsyocccu3fyir2jglq node->mid index=mid
+
+stem"
+    },
+    "perm_default": 2,
+    "iface": {
+      "native": true,
+      "mcp": true,
+      "api": true
+    },
+    "silent": {
+      "silent_pid": 33913,
+      "window": "none",
+      "popup": "none",
+      "owner_visible_via": "ipin-tool status / menu 3"
+    },
+    "guard": {
+      "guard_pids": {
+        "A": 33914,
+        "B": 33915
+      },
+      "note": "owner stop: guard stop; not anti-owner/root"
+    },
+    "owner_code_hint": "run: ipin-tool owner-code (owner only, keep offline)",
+    "seed_reminder": {
+      "zh": "重要：请保存种子备份（菜单6 backup），离线保管。种子就是身份和物主码的根；丢了种子又没备份，没有后门，只能抹除重装新身份，旧数据找不回。",
+      "en": "Important: save a seed backup (menu 6 backup) and keep it offline. The seed is the root of your identity and owner code; lose the seed with no backup and there is no backdoor - only wipe and reinstall as a new identity, old data unrecoverable."
+    },
+    "telemetry": {
+      "recorded": true,
+      "row": {
+        "ts": 1798272714,
+        "event": "deploy",
+        "ok": true,
+        "system": "linux",
+        "machine": "x86_64"
+      },
+      "uploaded": 0,
+      "queued_local": 4
+    }
+  },
+  "report": {
+    "hq": "127.0.0.1:55059",
+    "marker": "ipin-install-8140eaba88ff",
+    "exit": 0,
+    "tail": [
+      "hq: ok reported eid=30f85e6350922c45a8d29b90c94eb5f4 +1 dedup=0 total=3",
+      "outbox: flushed 3 entries, pending 0",
+      "hq: ok caps act1:code.list=1,status=2,files.list=2,code.read=2,light.sim=3,code.run=3,code.write=3",
+      "hq: ok alive st2 [st2:unknown]"
+    ]
+  },
+  "search": {
+    "exit": 0,
+    "hits": true,
+    "tail": [
+      "hits=1 nodes=1 entries=3 role=mid index=mid join=approved",
+      "[install-test-linux] install-check.txt: ipin-install-8140eaba88ff one-click install check  (score 1)"
+    ]
+  },
+  "telemetry": {
+    "recorded": true,
+    "row": {
+      "ts": 1798272714,
+      "event": "install",
+      "ok": true,
+      "system": "linux",
+      "machine": "x86_64"
+    },
+    "uploaded": 0,
+    "queued_local": 6
+  }
+}
+ 
+OK   report exit 0 after approval {'hq': '127.0.0.1:55059', 'marker': 'ipin-install-8140eaba88ff', 'exit': 0, 'tail': ['hq: ok reported eid=30f85e6350922c45a8d29b90c94eb5f4 +1 dedup=0 total=3', 'outbox: flushed 3 entries, pending 0', 'hq: ok caps act1:code.list=1,status=2,files.list=2,code.read=2,light.sim=3,code.run=3,code.write=3', 'hq: ok alive st2 [st2:unknown]']}
+OK   search marker hit after approval {'exit': 0, 'hits': True, 'tail': ['hits=1 nodes=1 entries=3 role=mid index=mid join=approved', '[install-test-linux] install-check.txt: ipin-install-8140eaba88ff one-click install check  (score 1)']}
+OK   menu bilingual numbered 
+FAILURES 1 ['pending install reports installed=false']
+exit=1 shell/tool/test_install.py
+-- shell/tool/test_spec_final.py
+OK   identity deployed isolated ipin1rgsh7zpwwikeqyb7ds3jr5yzf33y4py5tg263qn664vp5h4xv4uq
+OK   menu zh items 
+OK   menu en items 
+OK   switches default safe off 
+OK   telemetry default consent on 
+OK   per-item grading floors 
+OK   open pool no code refused 
+OK   open pool wrong code refused 
+OK   open L3 cap wrong code refused 
+OK   change grading wrong code refused 
+OK   never-pool code.run refused even with owner code 
+OK   never-pool data.delete refused 
+OK   owner raises grading 
+OK   lower below floor refused 
+OK   grading reset to floor 
+OK   L3 item shared by level page 
+OK   close item no code, immediate 
+OK   close pool no code 
+OK   data add wrong code refused 
+OK   data item copied one by one 
+OK   data revoke no code 
+OK   telemetry fields whitelist 
+OK   telemetry off clears queue 
+OK   telemetry back on records 
+OK   signed switch command applies 
+OK   replayed switch command refused 
+OK   forged switch command refused 
+OK   stale switch command refused 
+OK   switch log chain+signatures verify {'entries': 21, 'ok': True, 'bad': [], 'last_seq': 120}
+OK   forgot explain: no backdoor 
+OK   wipe no second confirmation refused 
+OK   wipe wrong code refused, nothing deleted 
+OK   wipe erases identity/data/pool 
+OK   forgot restore from seed backup same identity restore-from-seed-backup
+OK   reinstall after wipe is new identity 
+OK   old owner code invalid for new identity 
+OK   deploy seed reminder bilingual 
+OK   deploy telemetry deploy+survival 
+OK   deploy root wiped clean 
+spec-final tool: 39 ok, 0 fail
+exit=0 shell/tool/test_spec_final.py
+-- shell/tool/test_remote.py
+OK   ssh parse host 
+OK   ssh parse port 
+OK   esp32 unverified 
+OK   announce parse+sig 
+SKIP lan shout heard (sandbox UDP send blocked; parse+sig verified, listen path ran)
+OK   adb scan finds tablet+payload {'via': 'adb', 'target': 'adb:stub1', 'id': 'stub1', 'name': 'StubPad', 'system': 'android', 'machine': 'aarch64', 'abi': 'arm64-v8a', 'sdk': '31', 'payload_key': 'android-arm64', 'installable': True}
+OK   adb mdns listed 
+OK   remote pending before approval {'report_real': False, 'store_real': False, 'search_real': False, 'hits': 0, 'hq_total_after_report': None, 'all_three': False}['fs: session epoch=1 owner=ipin1fsjt55ugyp3nluas4wvejwg2x3dhqo7x7yiccntarh2hipei5a6q rotate_at=1798276325', 'outbox: 2 report entries, 2 pending in /tmp/ipin-remote-test-4v9ymxc5/remote/home/outbox', 'caps: store,report;dev2:os=linux,arch=x86_64,bat=0,wifi=0,bt=?,gps=?,mic=?,cam=0,sens=?', 'hq: pending join approval node->mid id=ipin1fsjt55ugyp3nluas4wvejwg2x3dhqo7x7yiccntarh2hipei5a6q', 'hq: err pending join approval level=1 id=ipin1fsjt55ugyp3nluas4wvejwg2x3dhqo7x7yiccntarh2hipei5a6q', 'hq: err pending join approval level=1 id=ipin1fsjt55ugyp3nluas4wvejwg2x3dhqo7x7yiccntarh2hipei5a6q', 'outbox: no type14 ack (old HQ?), falling back to REPORT', 'hq: err pending join approval level=1 id=ipin1fsjt55ugyp3nluas4wvejwg2x3dhqo7x7yiccntarh2hipei5a6q', 'outbox: flush stopped, 0 sent, 2 kept', 'IPIN_REPORT_EXIT=1', 'IPIN_SEARCH_BEGIN', 'err pending join approval level=1 id=ipin1fsjt55ugyp3nluas4wvejwg2x3dhqo7x7yiccntarh2hipei5a6qIPIN_SEARCH_EXIT=0']
+OK   remote identity ipin1 ipin1fsjt55ugyp3nluas4wvejwg2x3dhqo7x7yiccntarh2hipei5a6q
+OK   join request pending join_id=join-remote-test-1 id=ipin1fsjt55ugyp3nluas4wvejwg2x3dhqo7x7yiccntarh2hipei5a6q
+pending join approval join-remote-test-1 node->mid
+
+OK   owner approve join ok join approve ipin1fsjt55ugyp3nluas4wvejwg2x3dhqo7x7yiccntarh2hipei5a6q node->mid index=mid
+
+OK   remote report real {'report_real': True, 'store_real': True, 'search_real': True, 'hits': 1, 'hq_total_after_report': 1, 'all_three': True}
+OK   remote store real {'report_real': True, 'store_real': True, 'search_real': True, 'hits': 1, 'hq_total_after_report': 1, 'all_three': True}
+OK   remote search real 
+OK   reinstall keeps identity + verifies 
+OK   menu 12 bilingual 
+FAILURES 0 []
+exit=0 shell/tool/test_remote.py
+-- shell/midlayer/test_midlayer.py
+tmp=/tmp/ipin-mid-lss_q0wu vector_backend=tfidf-sparse
+OK   midlayer db mode 0600 0o600
+OK   fts5 available 
+OK   first sync adds all added=31 sync_ms=23.5
+OK   category accuracy 30/30=1.000
+OK   expected keyword in tags 30/30=1.000
+OK   no body text in catalog db leaked=[] db_bytes=106496
+OK   private body not in catalog db 
+  miss q='sleep heart doctor' top=['heart', 'check', 'doctor', 'visit', 'sleep', 'early', 'health']
+OK   query hit@1 9/10
+OK   query returns labels only (no title/body) 
+  query latency ms p50=0.556 max=1.382
+OK   fetch original matches node body fetch_ms=0.229
+OK   level2 cannot see level3 entry in catalog hits=5
+OK   level3 sees level3 entry 
+OK   owner sees level3 entry 
+OK   level1 query denied 
+OK   level1 fetch denied 
+OK   level2 fetch level3 denied 
+OK   level2 sync denied 
+OK   level1 graph denied 
+OK   level3 fetch private ok 
+OK   level1 stats presence only {'status': 'ok', 'level': 1, 'nodes': 2}
+  stats level2: {"status": "ok", "level": 2, "owner": false, "nodes": 2, "entries": 31, "categories": {"device": 5, "file": 5, "health": 5, "money": 6, "other": 5, "study": 5}, "tags": 217, "tag_edges": 870, "vector_terms": 205, "vector_backend": "tfidf-sparse", "fts5": true, "db_bytes": 106496, "schema_version": 2}
+OK   tag graph neighbors top=[{'tag': 'cat:study', 'weight': 3}, {'tag': 'kw:math', 'weight': 3}, {'tag': 'kw:study', 'weight': 3}]
+OK   category tag in graph neighbors=20
+OK   resync unchanged reports no changes {'added': [], 'changed': [], 'removed': [], 'unchanged': 31, 'catalog_entries': 31, 'nodes': 2, 'source_entries': 31, 'source_encrypted': False}
+OK   fetch after body change returns new body + stale 
+OK   incremental one change only {'added': [], 'changed': ['a42ad0c18d62346b'], 'removed': [], 'unchanged': 30, 'catalog_entries': 31, 'nodes': 2, 'source_entries': 31, 'source_encrypted': False}
+OK   fetch fresh after resync 
+OK   incremental one removal only {'added': [], 'changed': [], 'removed': ['bd2405248fa37d8e'], 'unchanged': 30, 'catalog_entries': 30, 'nodes': 2, 'source_entries': 30, 'source_encrypted': False}
+OK   removed entry fetch denied/unknown 
+OK   label packet ingest + query 
+  node: ['hq: ok caps act1:code.list=1,status=2,files.list=2,code.read=2,light.sim=3,code.run=3,code.write=3', 'hq: ok alive st2 [st2:unknown]']
+  hq store nodes=1 entries=3 titles=['midlive-study.txt', 'midlive-health.txt', 'device']
+OK   live HQ sync + query hit added=3 hits=1
+OK   live fetch original from HQ store midlive-study.txt
+OK   gateway search agrees with mid-layer fetch gateway_hits=1 ranker=tfidf
+OK   live HQ/gateway completed 
+OK   scale sync 2000 sync_s=0.53 db_bytes=1740800
+  scale query n=60 hit@1=60/60 p50=0.28ms p95=0.53ms max=0.80ms fetch p50=3.64ms p95=5.27ms
+OK   scale query hit@1 60/60
+OK   scale incremental 1/2000 inc_sync_ms=41.5 (unchanged skipped, 1 reindex)
+RESULT 36/36 ok, failed=[] (PARTIAL sample)
+exit=0 shell/midlayer/test_midlayer.py
+FIX: rebuilt win/android/apk(v0.2.9)/tool pyz+opt with merged sources; rerun tool install + remaining:
+-- shell/tool/test_install.py
+OK   detect Windows/AMD64 -> windows-x86_64
+OK   detect Linux/x86_64 -> linux-x86_64
+OK   detect Linux/aarch64 -> linux-aarch64
+OK   detect Linux/armv7l -> linux-arm
+OK   detect Linux/riscv64 -> linux-riscv64
+OK   detect Darwin/arm64 -> macos-arm64
+OK   detect Darwin/x86_64 -> macos-x86_64
+OK   detect FreeBSD/x86_64 -> None
+OK   payload windows-x86_64 
+OK   payload linux-x86_64 
+OK   payload linux-aarch64 
+OK   payload macos-arm64 
+OK   payload macos-x86_64 
+OK   payload android-arm64 
+OK   payload android-apk 
+OK   payload wasm 
+OK   payload mini-thumb 
+OK   payload mini-riscv32 
+OK   payload extract refuses symlink dest, victim untouched 
+OK   --no-report records no install success telemetry ({'recorded': False, 'reason': 'no-report: install unverified'}, [])
+{
+      "guard_pids": {
+        "A": 35753,
+        "B": 35754
+      },
+      "note": "owner stop: guard stop; not anti-owner/root"
+    },
+    "owner_code_hint": "run: ipin-tool owner-code (owner only, keep offline)",
+    "seed_reminder": {
+      "zh": "重要：现在就保存种子备份（菜单6选 backup），存到离线的地方（比如 U 盘）。种子就是这台设备的身份钥匙；丢了又没备份，没有后门、谁也帮你找回，只能抹除重装成新身份，旧数据就没了。",
+      "en": "Important: save a seed backup now (menu 6, choose backup) and keep it offline (e.g. a USB stick). The seed is this device's identity key; lose it with no backup and there is no backdoor - nobody can recover it, only wipe and reinstall as a new identity, old data gone."
+    },
+    "telemetry": {
+      "recorded": true,
+      "row": {
+        "ts": 1798272892,
+        "event": "deploy",
+        "ok": true,
+        "system": "linux",
+        "machine": "x86_64"
+      },
+      "uploaded": 0,
+      "queued_local": 1
+    }
+  },
+  "report": {
+    "hq": "127.0.0.1:36483",
+    "marker": "ipin-install-1de9d88037b5",
+    "exit": 1,
+    "tail": [
+      "hq: err pending join approval level=1 id=ipin1tisnczppyzdwxv7af2snuksuj2t4codtgxj7utdowuxuy3h4ivoq",
+      "outbox: no type14 ack (old HQ?), falling back to REPORT",
+      "hq: err pending join approval level=1 id=ipin1tisnczppyzdwxv7af2snuksuj2t4codtgxj7utdowuxuy3h4ivoq",
+      "outbox: flush stopped, 0 sent, 2 kept"
+    ]
+  },
+  "pending_approval": true,
+  "next_step": "not usable yet: the owner of the network must approve this device first. Owner runs: ipin approve 127.0.0.1:36483 <join_id> ipin1tisnczppyzdwxv7af2snuksuj2t4codtgxj7utdowuxuy3h4ivoq node mid approve --yes (join_id from: ipin join 127.0.0.1:36483 node mid), then rerun install to verify",
+  "next_step_zh": "还没装好能用：新设备要先经网络主人批准才能加入。请主人在他那台机器上运行上面 next_step 里的 approve 命令，批准后再运行一次安装验证。",
+  "telemetry": {
+    "recorded": true,
+    "row": {
+      "ts": 1798272892,
+      "event": "install",
+      "ok": false,
+      "system": "linux",
+      "machine": "x86_64"
+    },
+    "uploaded": 0,
+    "queued_local": 3
+  }
+}
+ 
+OK   install detected linux-x86_64 
+OK   payload sha verified+extracted 
+OK   deployed native identity 
+OK   report pending before approval {'hq': '127.0.0.1:36483', 'marker': 'ipin-install-1de9d88037b5', 'exit': 1, 'tail': ['hq: err pending join approval level=1 id=ipin1tisnczppyzdwxv7af2snuksuj2t4codtgxj7utdowuxuy3h4ivoq', 'outbox: no type14 ack (old HQ?), falling back to REPORT', 'hq: err pending join approval level=1 id=ipin1tisnczppyzdwxv7af2snuksuj2t4codtgxj7utdowuxuy3h4ivoq', 'outbox: flush stopped, 0 sent, 2 kept']}
+OK   pending install reports installed=false False
+OK   pending_approval prompt before approval {'installed': False, 'detect': {'system': 'linux', 'machine': 'x86_64', 'key': 'linux-x86_64'}, 'payload': {'key': 'linux-x86_64', 'installed_to': '/tmp/ipin-install-test-n8e2g6y5/tool/bin/ipin', 'bytes': 247096, 'sha256': '0affbecdb448774f4fe9c5c628e8a1952c03f6f5d09ad006f80fcba528c63b9e', 'source': 'bundled'}, 'deploy': {'deployed': True, 'layer': 'system', 'capability': {'layer': 'system', 'stor
+OK   search no hit before approval None
+OK   pending install telemetry ok=false, not success [{'ts': 1798272892, 'event': 'deploy', 'ok': True, 'system': 'linux', 'machine': 'x86_64'}, {'ts': 1798272892, 'event': 'survival', 'ok': True, 'system': 'linux', 'machine': 'x86_64'}, {'ts': 1798272892, 'event': 'install', 'ok': False, 'system': 'linux', 'machine': 'x86_64'}]
+OK   join request pending join_id=join-install-test-1 id=ipin1tisnczppyzdwxv7af2snuksuj2t4codtgxj7utdowuxuy3h4ivoq
+pending join approval join-install-test-1 node->mid
+
+OK   owner approve join ok join approve ipin1tisnczppyzdwxv7af2snuksuj2t4codtgxj7utdowuxuy3h4ivoq node->mid index=mid
+
+": {
+      "native": true,
+      "mcp": true,
+      "api": true
+    },
+    "silent": {
+      "silent_pid": 35774,
+      "window": "none",
+      "popup": "none",
+      "owner_visible_via": "ipin-tool status / menu 3"
+    },
+    "guard": {
+      "guard_pids": {
+        "A": 35789,
+        "B": 35790
+      },
+      "note": "owner stop: guard stop; not anti-owner/root"
+    },
+    "owner_code_hint": "run: ipin-tool owner-code (owner only, keep offline)",
+    "seed_reminder": {
+      "zh": "重要：现在就保存种子备份（菜单6选 backup），存到离线的地方（比如 U 盘）。种子就是这台设备的身份钥匙；丢了又没备份，没有后门、谁也帮你找回，只能抹除重装成新身份，旧数据就没了。",
+      "en": "Important: save a seed backup now (menu 6, choose backup) and keep it offline (e.g. a USB stick). The seed is this device's identity key; lose it with no backup and there is no backdoor - nobody can recover it, only wipe and reinstall as a new identity, old data gone."
+    },
+    "telemetry": {
+      "recorded": true,
+      "row": {
+        "ts": 1798272898,
+        "event": "deploy",
+        "ok": true,
+        "system": "linux",
+        "machine": "x86_64"
+      },
+      "uploaded": 0,
+      "queued_local": 4
+    }
+  },
+  "report": {
+    "hq": "127.0.0.1:36483",
+    "marker": "ipin-install-45c79660b1be",
+    "exit": 0,
+    "tail": [
+      "hq: ok reported eid=4bd84ffd1f46a844f9d4d7f6fa6a9bd1 +1 dedup=0 total=3",
+      "outbox: flushed 3 entries, pending 0",
+      "hq: ok caps act1:code.list=1,status=2,files.list=2,code.read=2,light.sim=3,code.run=3,code.write=3",
+      "hq: ok alive st2 [st2:unknown]"
+    ]
+  },
+  "search": {
+    "exit": 0,
+    "hits": true,
+    "tail": [
+      "hits=1 nodes=1 entries=3 role=mid index=mid join=approved",
+      "[install-test-linux] install-check.txt: ipin-install-45c79660b1be one-click install check  (score 1)"
+    ]
+  },
+  "telemetry": {
+    "recorded": true,
+    "row": {
+      "ts": 1798272898,
+      "event": "install",
+      "ok": true,
+      "system": "linux",
+      "machine": "x86_64"
+    },
+    "uploaded": 0,
+    "queued_local": 6
+  }
+}
+ 
+OK   report exit 0 after approval {'hq': '127.0.0.1:36483', 'marker': 'ipin-install-45c79660b1be', 'exit': 0, 'tail': ['hq: ok reported eid=4bd84ffd1f46a844f9d4d7f6fa6a9bd1 +1 dedup=0 total=3', 'outbox: flushed 3 entries, pending 0', 'hq: ok caps act1:code.list=1,status=2,files.list=2,code.read=2,light.sim=3,code.run=3,code.write=3', 'hq: ok alive st2 [st2:unknown]']}
+OK   search marker hit after approval {'exit': 0, 'hits': True, 'tail': ['hits=1 nodes=1 entries=3 role=mid index=mid join=approved', '[install-test-linux] install-check.txt: ipin-install-45c79660b1be one-click install check  (score 1)']}
+OK   menu bilingual numbered 
+FAILURES 0 []
+exit=0 shell/tool/test_install.py
+-- shell/midlayer/test_midlayer_enc.py
+OK   build linux HQ shell 
+OK   owner id derived from seed matches C identity 
+OK   C store-migrate seals store.enc backup: /tmp/ipin-midenc-_gc0edgs/hq/store.txt.bak-20261226-081529 (293 bytes, PLAINTEXT - delete after verifying)
+migrated: store.enc 349 bytes sealed+verified, store.txt removed, backup kept at /tmp/ipin-midenc-_gc0edgs/hq/store.txt.bak-20261226-081529
+note: gateway/midlayer plaintext readers cannot read store.enc yet; do not migrate production until they read via HQ frames or gain sealed-store support
+OK   store.enc has no plaintext body 
+OK   python decrypts C store.enc 
+OK   no seed: explicit error, ciphertext not parsed /tmp/ipin-midenc-_gc0edgs/hq/store.enc is a sealed store.enc; ciphertext is not 
+OK   wrong seed: explicit decrypt failure store.enc: decrypt failed (wrong owner seed/id or tampered file); file untouched
+OK   tampered store.enc: explicit failure store.enc: decrypt failed (wrong owner seed/id or tampered file); file untouched
+OK   ciphertext named .txt still not parsed as text /tmp/ipin-midenc-_gc0edgs/fake.txt is a sealed store.enc; ciphertext is not pars
+OK   midlayer sync enc without seed: explicit error /tmp/ipin-midenc-_gc0edgs/hq/store.enc is a sealed store.enc; ciphertext is not 
+OK   midlayer sync enc with owner seed {'added': ['415e91a710c8c05a', '5cd274ad87632072'], 'changed': [], 'removed': [], 'unchanged': 0, 'catalog_entries': 2, 'nodes': 1, 'source_entries': 2, 'source_encrypted': True}
+OK   query hits enc-synced labels 
+OK   fetch original from store.enc with seed 
+OK   fetch enc without seed: explicit error /tmp/ipin-midenc-_gc0edgs/hq/store.enc is a sealed store.enc; ciphertext is not 
+OK   find_private_store prefers store.enc over store.txt 
+OK   tool public add from store.enc via owner seed store.enc decrypted with owner seed
+OK   public copy has the entry 
+OK   tool caps-on from store.enc via owner seed 1
+OK   tool public add enc wrong seed: explicit, nothing copied store.enc: decrypt failed (wrong owner seed/id or tampered file); file untouched, nothing parsed (no
+OK   tool enc no seed no HQ: explicit options error /tmp/ipin-midenc-_gc0edgs/hq/store.enc is a sealed store.enc; ciphertext is not parsed as text. Eith
+OK   explicit missing store: explicit error, no fallback private store not found at /tmp/ipin-midenc-_gc0edgs/nope/store.enc; refusing to
+OK   frame path without node-id: explicit attribution error HQ frame reply carries the node name only; pass --node-id <id> so the public cop
+OK   tool public add from store.enc via HQ frame query store.enc via HQ frame query
+OK   v1 db migrated to schema v2 {'status': 'ok', 'level': 2, 'owner': False, 'nodes': 1, 'entries': 1, 'categories': {'study': 1}, 'tags': 6, 'tag_edges': 3, 'vector_terms': 2, 'vector_backend': 'tfidf-sparse', 'fts5': True, 'db_bytes': 217528, 'schema_version': 2}
+OK   migrated db query semantics preserved 
+OK   migrated db neighbors preserved 
+OK   migrated db delta sync removes cleanly 
+OK   duplicate eid in sync batch: explicit error duplicate eid 46ba436b32c78315 in sync batch; refusing (previously last-wins sil
+OK   keywords over limit: explicit error packet keywords must be <=32 strings of <=64 chars; refusing, not truncating
+OK   vector over limit: explicit error packet vector must map <=64 terms; refusing, not truncating
+OK   query limit 0: explicit error limit must be 1..1000, got 0; refusing (not clamping silently)
+OK   query limit over max: explicit error limit must be 1..1000, got 1001; refusing (not clamping silently)
+OK   malformed E record: explicit error store line 1: malformed E record (2 fields, need >=4); refusing partial import
+OK   duplicate store entry: explicit error, no silent keep-one duplicate entry (node=node1 title='same') in store; refusing sync instead of sil
+OK   title over limit: explicit error, not truncated store line 1: title over limit 4096 chars; refusing (not truncating)
+OK   tool rate_limit 0: explicit error, not clamped rate_limit must be 1..10000, got 0; refusing (not clamping)
+RESULT 36/36 ok, failed=[] (PARTIAL)
+exit=0 shell/midlayer/test_midlayer_enc.py
+-- shell/midlayer/test_midlayer_frame.py
+mid listening 127.0.0.1:46761 id=ipin1rkeohxlubhyzl7ks3mwtzos5olfgocn7dwkbeg7toseadnapn5oa
+ok   packet has no title/body fields 
+ok   label report added {'ok': True, 'eid': '6fc0b2938e4ebaa5', 'added': True, 'catalog_entries': 1}
+ok   label report resend unchanged {'ok': True, 'eid': '6fc0b2938e4ebaa5', 'unchanged': True, 'catalog_entries': 1}
+ok   level3 label added {'ok': True, 'eid': 'ec77f4498812ac7d', 'added': True, 'catalog_entries': 2}
+ok   catalog DB has no body marker 
+ok   catalog DB has no title 
+ok   packet with body rejected {'ok': False, 'error': 'label packet must not carry text (labels only)'}
+ok   eid collision by other node rejected {'ok': False, 'denied': True, 'error': 'pending join approval'}
+ok   remove by other node rejected {'ok': False, 'denied': True, 'error': 'pending join approval'}
+ok   level1 query denied {'ok': False, 'error': 'level 1 (presence) may not query the catalog', 'denied': True, 'hits': []}
+ok   level2 query hit {'query': 'english exam study', 'level': 2, 'owner': False, 'hits': [{'eid': '6fc0b2938e4ebaa5', 'node_id': 'ipin1qe4xodvipulv6vvdkrtmgtd6ztfy3curwtxdpis56yhvxd6jwoka', 'node_name': 'frame-node', 'owner': 'owner-a', 'category': 'study', 'min_level': 2, 'keywords': ['exam', 'notes', 'txt', 'english',
+ok   query hits carry labels only 
+ok   level2 cannot see level3 entry {'query': 'health doctor sleep', 'level': 2, 'owner': False, 'hits': [], 'count': 0, 'vector_backend': 'tfidf-sparse', 'fts5': True, 'latency_ms': 0.42, 'ok': True, 'role': 'mid', 'index': 'mid', 'joi
+ok   payload level claim cannot raise mapped level 
+ok   level3 sees level3 entry {'query': 'health doctor sleep', 'level': 3, 'owner': False, 'hits': [{'eid': 'ec77f4498812ac7d', 'node_id': 'ipin1qe4xodvipulv6vvdkrtmgtd6ztfy3curwtxdpis56yhvxd6jwoka', 'node_name': 'frame-node', 'ow
+ok   owner sees level3 entry 
+ok   level1 fetch denied {'ok': False, 'eid': '6fc0b2938e4ebaa5', 'error': 'level 1 (presence) may not fetch originals', 'denied': True}
+ok   level2 fetch original live from node {'ok': True, 'eid': '6fc0b2938e4ebaa5', 'node_id': 'ipin1qe4xodvipulv6vvdkrtmgtd6ztfy3curwtxdpis56yhvxd6jwoka', 'node_name': 'frame-node', 'title': 'exam-notes.txt', 'text': 'english exam study notes bodymarkerframe2026 vocabulary review plan', 'category': 'study', 'stale': False, 'source': 'live-no
+ok   level2 fetch level3 denied 
+ok   level3 fetch level3 original 
+ok   fetch unknown eid error 
+ok   fetch after node edit marked stale 
+ok   relabel changed {'ok': True, 'eid': '6fc0b2938e4ebaa5', 'changed': True, 'catalog_entries': 2}
+ok   fetch fresh after relabel 
+ok   unknown/old type ignored, next frame answered 
+ok   forged frame rejected (connection dropped) 
+ok   fetch with node offline errors honestly {'ok': False, 'eid': '6fc0b2938e4ebaa5', 'error': 'node offline; original stays on node', 'denied': False}
+ok   catalog query still works node offline 
+ok   owner node removes label {'ok': True, 'eid': 'ec77f4498812ac7d', 'removed': True}
+ok   removed label no longer queryable 
+checks=30 failed=0 []
+exit=0 shell/midlayer/test_midlayer_frame.py
+-- shell/ecosystem/test_ecosystem.py
+OK   ai_connect generates configs + MCP check hits
+OK   ai config claude-desktop.json exists mode 0600
+OK   ai config claude-code.mcp.json exists mode 0600
+OK   ai config cursor.mcp.json exists mode 0600
+OK   ai config generic-mcp.json exists mode 0600
+OK   ai config http-api.txt exists mode 0600
+OK   ai config shape mcpServers.ipin stdio
+OK   compat self-check reports truthfully with gateway
+OK   compat report carries no hostname/content
+OK   compat opt-in upload reaches local sink
+OK   dev http_python example
+OK   dev mcp_python example
+OK   dev http_node example
+OK   dev curl example
+OK   public-pool demo 9/9
+ecosystem: 15 ok, 0 fail, 0 skip
+exit=0 shell/ecosystem/test_ecosystem.py
+-- shell/sample/test_sample.py
+OK   one-command detached start rc=0
+OK   start banner lists AI configs
+OK   public search no-token hits copy
+OK   private absent from public
+OK   dual DB: separate store.txt + public.db files
+OK   AI config claude-desktop.json 0600 reader-only
+OK   AI config claude-code.mcp.json 0600 reader-only
+OK   AI config cursor.mcp.json 0600 reader-only
+OK   AI config generic-mcp.json 0600 reader-only
+OK   MCP ipin_search via generated config finds private
+OK   MCP ipin_public_search finds public copy
+OK   gateway /health 200
+OK   HTTP API reader search finds private entry
+OK   HTTP public search (no token) finds public copy
+OK   private entry absent from public.db search
+OK   reader token write denied 403 (level 2)
+OK   per capability/code grading {'code.list': 1, 'status': 2, 'files.list': 2, 'code.read': 2, 'light.sim': 3, 'code.run': 3, 'code.write': 3}
+OK   AI reader (L2) calls status capability
+OK   AI reader (L2) reads shared code
+OK   L3 light non-owner denied 403
+OK   L3 light owner-confirmed ok
+OK   pool cap default off: public call denied
+OK   pool never code.run (L3 data/code exec)
+OK   pool open non-owner denied
+OK   pool open without owner confirmation refused
+OK   owner opens L3 light item by item
+OK   pool switch_id replay refused
+OK   public calls owner-shared L3 item (whitelist args)
+OK   public L3 bad parameter refused
+OK   owner revokes shared item
+OK   revoked item denied immediately
+OK   MCP initialize via generated config
+OK   MCP tools/list = ipin_call,ipin_capabilities,ipin_devices,ipin_public_call,ipin_public_capabilities,ipin_public_search,ipin_search,ipin_write
+OK   MCP ipin_capabilities lists graded capabilities
+OK   MCP ipin_call status (reader L2, no repeated verification)
+OK   MCP ipin_search finds private entry (reader token)
+OK   MCP ipin_public_search finds public copy
+OK   mid-layer query returns labels only (no body marker)
+OK   mid-layer fetch returns original from node store
+OK   mid-layer label-frame query (types 16-22) labels only
+check: 29/29 OK
+
+OK   launcher check all OK on running stack
+OK   stop rc=0
+OK   all sample ports closed after stop
+OK   pack bundle (206379 bytes)
+OK   bundle contains ipin-sample/ipin_sample.py
+OK   bundle contains ipin-sample/start.sh
+OK   bundle contains ipin-sample/bin/ipin
+OK   bundle contains ipin-sample/README.md
+OK   bundle contains ipin-sample/gateway/ipin_gateway.py
+OK   bundle contains ipin-sample/gateway/ipin_ranker.py
+OK   bundle contains ipin-sample/midlayer/ipin_midlayer.py
+OK   bundle contains ipin-sample/MANIFEST.txt
+OK   bundle contains no tokens/data
+IPIN sample running / IPIN 样板已启动 (PARTIAL, not released)
+  HQ        native frames  127.0.0.1:35569
+  Node      sample-node capabilities (graded, pool off)
+  Gateway   HTTP API       http://127.0.0.1:50875/health
+  Mid-layer label frames   127.0.0.1:56249
+  Private DB /tmp/ipin-sample-demo-u20zx4a7/hq/store.txt
+  Public DB  /tmp/ipin-sample-demo-u20zx4a7/hq/public.db (owner-copied only, no-token read)
+  AI configs /tmp/ipin-sample-demo-u20zx4a7/ai
+    /tmp/ipin-sample-demo-u20zx4a7/ai/claude-desktop.json
+    /tmp/ipin-sample-demo-u20zx4a7/ai/claude-code.mcp.json
+    /tmp/ipin-sample-demo-u20zx4a7/ai/cursor.mcp.json
+    /tmp/ipin-sample-demo-u20zx4a7/ai/generic-mcp.json
+    /tmp/ipin-sample-demo-u20zx4a7/ai/http-api.txt
+    /tmp/ipin-sample-demo-u20zx4a7/ai/README-AI.md
+Try / 试一下: curl 'http://127.0.0.1:50875/public/search?q=sample-public-marker'
+OK   gateway /health 200
+OK   HTTP API reader search finds private entry
+OK   HTTP public search (no token) finds public copy
+OK   private entry absent from public.db search
+OK   reader token write denied 403 (level 2)
+OK   per capability/code grading {'code.list': 1, 'status': 2, 'files.list': 2, 'code.read': 2, 'light.sim': 3, 'code.run': 3, 'code.write': 3}
+OK   AI reader (L2) calls status capability
+OK   AI reader (L2) reads shared code
+OK   L3 light non-owner denied 403
+OK   L3 light owner-confirmed ok
+OK   pool cap default off: public call denied
+OK   pool never code.run (L3 data/code exec)
+OK   pool open non-owner denied
+OK   pool open without owner confirmation refused
+OK   owner opens L3 light item by item
+OK   pool switch_id replay refused
+OK   public calls owner-shared L3 item (whitelist args)
+OK   public L3 bad parameter refused
+OK   owner revokes shared item
+OK   revoked item denied immediately
+OK   MCP initialize via generated config
+OK   MCP tools/list = ipin_call,ipin_capabilities,ipin_devices,ipin_public_call,ipin_public_capabilities,ipin_public_search,ipin_search,ipin_write
+OK   MCP ipin_capabilities lists graded capabilities
+OK   MCP ipin_call status (reader L2, no repeated verification)
+OK   MCP ipin_search finds private entry (reader token)
+OK   MCP ipin_public_search finds public copy
+OK   mid-layer query returns labels only (no body marker)
+OK   mid-layer fetch returns original from node store
+OK   mid-layer label-frame query (types 16-22) labels only
+demo: 29/29 OK
+
+OK   extracted bundle demo all OK
+sample test: 25/25 OK
+exit=0 shell/sample/test_sample.py
+-- shell/ecosystem/public-pool/public_pool_demo.py
+OK   default off: nothing public
+OK   no-token search finds copy only (level 2)
+OK   public device capability readable
+OK   private entry refused on public surface
+OK   public delete refused (fixed level 2)
+OK   pool never code.run
+OK   owner-shared L3 item listed
+OK   revoked item gone immediately
+OK   revoke deletes the public copy
+public-pool demo: 9/9
+exit=0 shell/ecosystem/public-pool/public_pool_demo.py
+-- probe self-test
+08:16:16 self-test runtime frame len=378 sha256=e93e7ba27abd41cb90f9e2c2c7b80474c338579dd9601a8157080974ff80966b verify=True
+exit=0 probe-self-test
+
+== summary (PARTIAL, not PASS) ==
+core: test_core/test_proto/test_keys/test_aead/test_classify exit0;
+  cap 81/81, join 67/67, fs 58/58, attack 73/73 (incl. store-rate),
+  property_fuzz exit0.
+shell: test_f1 24/24 (after SYNC CAP_OWNER fix), join_approval exit0,
+  overflow+fs 61/61, store_enc_replay exit0, gateway/gateway2/
+  capability exit0, collect 30/30, public dual-db 41/41 (after
+  enable_level3 test adaptation), gateway_index_enc 41/41,
+  thirdparty 27/27, mesh+multihop exit0, bridges exit0,
+  tool install FAILURES 0 (after pyz repack), spec-final 39/39,
+  remote exit0, midlayer/enc/frame exit0, ecosystem 15/15,
+  sample demo 29/29 + sample 25/25, public-pool demo 9/9,
+  probe --self-test exit0.
+merged semantics: confirm=2 alone never exempts join gate (only
+  verified owner/HQ/pool proof; node re-decides pool/proof);
+  shared L3 needs enable_level3/l3_enabled AND proof/allowlist;
+  collect X-Real-IP explicit trusted-proxy only (default none;
+  production must set --trusted-proxy/IPIN_TRUSTED_PROXIES before
+  any future deploy); mutation rate gate retained;
+  SYNC authorized excludes CAP_OWNER_IDS.
+rebuilt local only: linux ipin 180888B sha256 4c8544ac...88f4,
+  ipin-static-opt, mesh, win exe/opt, mac opt, android opt/s,
+  APK v0.2.9 vc11 188929B sha256 0cd4c5fe...be1c (apksigner OK,
+  not device-installed), tool pyz 1508365B 89d3af4a...cf3 /
+  opt 1476341B a4e41b7d...7a (E-drive not synced).
+NOT deployed to production, NOT pushed to GitHub.
+Unverified: ordinary-person validation, production behavior of
+  merged build, Windows/Android/mac device runs, external audit,
+  multi-identity flood scale, paper PDF (stale vs merged md/tex),
+  sample dist tarball, mini payload binaries inside pyz
+  (pre-merge mini builds), ipin-hq-static/ipin-static variants.
+PARTIAL.

@@ -1,0 +1,38 @@
+IPIN device capability identification evidence 2026-12-26 (Asia/Shanghai) PARTIAL, no PASS, not published, not pushed to GitHub
+scope: capability declaration extension (sensors/battery/bluetooth/wifi/gps/microphone/camera presence, permission-free reads, sensitive data never read by default: no GPS coordinates, no mic audio, no camera frames); caps into REGISTER + deploy probe declaration; dynamic status into heartbeat. Meizu 20 secondary/read-only only, no data clear, 8h survival process untouched (pid 27935 before/after); Samsung no shutdown/reboot; no heavy work on phones.
+
+[design, freeze-compliant]
+REGISTER caps tail: store,report;dev2:os=..,arch=..,bat=1|0|?,wifi=,bt=,gps=,mic=,cam=,sens=acc+gyr+mag+lux+prox+press+hum+temp+step|none|?
+HEARTBEAT_STATUS type15 (appended, FREEZE: HEARTBEAT=3 payload semantics untouched): st2:bat=87,chg=1,wifi=1,bt=0 ; HQ replies ok alive st2, stores status as store.txt N-line tail field (FREEZE 1.6 tail-field rule). Old HQ ignores type15: node probes once with 3s timeout, falls back to type3 for the session.
+Wrapper override: IPIN_DEVICE_CAPS (static, APK PackageManager/SensorManager) + IPIN_STATUS_FILE (dynamic, re-read every heartbeat, APK refreshes every 30s).
+Code: core/ipin_proto.h type15, core/ipin_store.* caps 128->320 + status tail field, shell/linux/ipin.c device_caps/device_status + ipin caps command + node/hq wiring, shell/deploy/ipin_deploy.py device_capability/device_status in probe+status, shell/gateway parse/rewrite status + devices output, shell/apk NodeService deviceCaps/deviceStatus + ACCESS_WIFI_STATE, manifest 0.2.4 vc6. FREEZE.md table not edited (protocol doc change needs owner decision; type15 documented in ipin_proto.h like types 7-14).
+
+[local VM linux + compat e2e]
+caps: store,report;dev2:os=linux,arch=x86_64,bat=0,wifi=0,bt=?,gps=?,mic=?,cam=0,sens=? / status st2:unknown (VM: no battery/wifi true negatives, unknown honest)
+new HQ + new node (env override simulating phone): ok registered/reported/alive st2 [st2:bat=87,chg=1,wifi=1,bt=0]; store N line carries full dev2 caps + st2 tail; search hit.
+old HQ + new node: probe 3s no ack -> "no status ack (old HQ), plain heartbeat" -> ok alive; old HQ store caps intact (under 127), addr intact.
+new HQ + old node: plain type3 ok alive; N line no status tail (byte-compatible).
+HQ restart reloads status tail; search still hit. test_classify ALL CHECKS PASSED; gateway test 50/50; tool pyz rebuilt 32224B, probe carries device caps.
+
+[Aliyun linux, prod HQ untouched]
+static binary in /tmp only, /opt/ipin/ipin and ipin-hq service untouched (active before/after).
+caps: dev2:os=linux,arch=x86_64,bat=0,wifi=0,bt=?,gps=?,mic=0,cam=0,sens=? status st2:unknown
+alt-port 14819 HQ+node once: ok alive st2, store N line caps+status tail present, test HQ killed after.
+
+[Windows PC, caps-test folder only, running node pid29768 untouched]
+ipin.exe caps: dev2:os=windows,arch=x86_64,bat=1,wifi=1,bt=1,gps=?,mic=?,cam=1,sens=?
+status: st2:bat=100,chg=1,wifi=1 (GetSystemPowerStatus + GetAdaptersAddresses IEEE80211 + SetupAPI bluetooth/camera classes)
+local HQ 14820 + node once: ok alive st2 [st2:bat=100,chg=1,wifi=1], store N line full caps+status, search hit. Test HQ stopped after.
+deploy probe (python): battery=true percent=100 charging=true; wifi/bt/cam/sens unknown in python probe (C shell knows more; divergence noted).
+
+[Meizu 20 read-only adb, main screen untouched, no data clear]
+MODEL=MEIZU 20 ANDROID=16; battery level=20 status=2(charging) AC powered; wifi_on=0 bt_on=1 location_mode=0.
+pm list features: bluetooth, camera(.any/.front), location.gps, microphone, wifi, sensors accelerometer/compass/gyroscope/light/proximity/stepcounter/stepdetector all present.
+native one-shot caps (shell uid, file removed after): first run bat=0 bt=0 sens=none = WRONG (SELinux hides sysfs: /sys/class/power_supply/battery/capacity Permission denied). Fixed: Android absence-of-evidence -> ? ; retest bat=?,wifi=1,bt=?,gps=?,mic=1,cam=1,sens=? honest. Wrapper env caps + status file verified on-device: st2:bat=20,chg=1,wifi=0,bt=1 read back correctly.
+8h survival libipin.so pid 27935 unchanged before/after. New APK v0.2.4 (131585B, apksigner OK) built but NOT installed (would interrupt 8h); APK-side Java detection unverified on device.
+
+[Samsung SM-G9900 + MatePad Air: BLOCKER]
+computer adb: 192.168.137.61:5555 offline, connect timeout 10060; tablet 192.168.137.75 ping 2/2 timeout, adb offline. Same wifi drop as 01:31. No shutdown/reboot attempted. Caps on Samsung/tablet unverified; needs devices back on hotspot wifi.
+
+[unverified]
+APK Java caps on real device (built only), Samsung/tablet caps, macOS runtime (cross-compile only, caps os/arch + ?), Windows mic/gps/sens presence, gps presence on linux/windows, bluetooth on/off state on windows, status in prod Aliyun HQ (old binary until owner-approved upgrade; nodes fall back cleanly), ordinary-user validation.

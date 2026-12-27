@@ -1,0 +1,68 @@
+IPIN HQ upgrade to type14 REPORT_EID + seen.txt persistent dedup (PARTIAL, not published, not pushed)
+date: 2026-12-26 02:09-02:17 CST
+
+== build ==
+source: shell/linux/ipin.c + core/* (current tree, type14 REPORT_EID + type15 HEARTBEAT_STATUS + seen.txt)
+local dynamic ipin needs GLIBC_2.34, Aliyun glibc is 2.31 -> musl static build:
+  zig cc -target x86_64-linux-musl -static -Oz ... -flto -s -o shell/linux/ipin-hq-static ipin.c core/*.c
+ipin-hq-static 152704 bytes sha256 ccaf5c965152514c3cf00e89896dbaec968d437f5dcfd6f1f9a76deff212380c
+strings check: seen.txt / "outbox: no type14 ack" / "ok alive st2" present
+
+== local test (temp HQ port 14793, new binary) ==
+new node run1: 2 entries +1+1 total=2, seen_lines=2
+new node run2 (same share): +0 dedup=1 x2 total=2
+new node run3: +0 dedup=1 x2 total=2
+search localmarker14: hits=1
+legacy old-binary node (ipin-static-s, type2 REPORT) run1: +2 total=4; run2: +0 dedup=2 total=4
+HQ restart, resend: +0 dedup=1 x2 total=4, seen_lines=4
+store entry manually deleted but seen.txt kept, HQ restart, resend: +0 dedup=1, entry NOT re-added
+  (seen.txt is a persistent guard; side effect: DELETE then re-report identical content is also
+   deduped because DELETE does not clear seen.txt -- known issue, not fixed this batch)
+
+== production upgrade (Aliyun hq.example.com:8093, /opt/ipin, systemd ipin-hq; Yeshu services untouched) ==
+before: ipin 162192B sha256 2423b345aec833c6612b83e147dd815a6021347daeb8a592cd1652d511df9902
+        active since 2026-12-25 22:14:08, nodes=13 entries=41, no seen.txt (old HQ: type14 ignored, nodes fell back to REPORT)
+alt-port smoke on server (temp home, port 18093): run1 +1+1 total=2; run2 +0 dedup=1 x2; entries=2 seen=2
+backup: /opt/ipin/ipin.bak-20261226-pre-type14 (162192B, same sha256 as old)
+        /opt/ipin/home/store.txt.bak-20261226-pre-type14
+        /opt/ipin/home.bak-20261226-pre-type14/ (0700, full home copy)
+        rollback: cp ipin.bak-20261226-pre-type14 ipin && systemctl restart ipin-hq
+          (seen.txt is ignored by old binary; store.txt format unchanged, tail fields only)
+swap+restart at 2026-12-26 02:12:37 CST: new ipin 152704B sha256 ccaf5c96... (== local build)
+        active, listening 8093, nodes=13 entries=41 (no data loss), gateway /health ok nodes=13 entries=41
+
+== real-device nodes after upgrade (not upgraded/touched themselves) ==
+azure-jp (Azure systemd node): re-registered, report entries+0 dedup=1 x2 total=41, heartbeat 30s
+meizu-meizu-20-apk (Meizu 20, 8h survival, process not touched): re-registered,
+  report entries+0 dedup=2 total=41, heartbeats continue; last_seen pre-restart 1798222350,
+  post-restart beats on 30s grid (...,1798222480) => gap approx 10-40s (<120s investigate line)
+TUCAIYAO-pc (Windows old deploy node pid 29768, exe from 2026-12-25): process still alive but
+  last_seen stuck at 1798222357 (restart moment) -- old Windows node does not exit/reconnect
+  on HQ restart. NOT restarted by this agent (see report); needs its runner restarted.
+  This is the old-node compat limit found: connected old nodes work, HQ restart strands this one.
+
+== explicit frame test on production HQ (signed frames from server-local python, 127.0.0.1:8093;
+   local VM direct TCP to hq.example.com:8093 is proxy-intercepted, known) ==
+test identity ipin17mouind2hvr3g3mqbeispffbnazcqrm46p2jovsa6wcwzep3td4a (name hq14-probe)
+type14 run1: ok reported eid=adc5ce5f928d1b9c9dd036cf671f8611 +1 dedup=0 total=42
+type14 run2: +0 dedup=1 total=42
+type14 run3: +0 dedup=1 total=42
+legacy type2 same entry: +0 dedup=1 total=42 (cross-type dedup)
+legacy type2 new entry: +1 total=43; dup: +0 dedup=1 total=43
+query prodmarker20261226: hits=1 nodes=14 entries=43; store grep marker count=1 each
+seen.txt lines=6
+
+== HQ restart persistence (second restart 02:16:20 CST) ==
+pre: entries=43 seen=6, meizu last_seen 1798222570
+post: listening nodes=14 entries=43; same frame script: type14 x3 all +0 dedup=1,
+  legacy same +0 dedup=1, legacy new +0 dedup=1 (seen.txt survived restart)
+cleanup: DELETE probe removed=1 total=42; DELETE legacy removed=1 total=41
+  entries back to 41, probe marker grep in store=0, seen=6 (probe eids stay in seen.txt)
+  hq14-probe node record remains in store (nodes=14), same as earlier paper-probe records
+meizu after 2nd restart: re-registered, report dedup=2 total=41, heartbeat last_seen 1798222611
+  (gap 2611-2570=41s); azure-jp same, dedup=1 x2. PC node still stuck (above).
+gateway /health: ok nodes=14 entries=41
+
+== not verified ==
+PC old node auto-reconnect (fails, above); DELETE-then-re-report identical content (deduped by seen);
+seen.txt growth cap behaviour at scale; ordinary-user validation. PARTIAL.

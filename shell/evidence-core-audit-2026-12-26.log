@@ -1,0 +1,24 @@
+IPIN core audit 2026-12-26 (PARTIAL, not published)
+Pre-fix PoC (ASan build of core-before): ID alias pub_same=1 verify_alias=1;
+overlong id accepted=1; signed type0 unpack=1; sign NULL/5 ret=1;
+session consume issuerA=1 issuerB(same subj+nonce)=0;
+backup header-junk import=1 dup-seed import=1;
+dup-name register 0,1 find_name=first; Nevil deserialize=1 nnodes=1
+last=200376420520689663 (overflow); negative last_seen roundtrip=0;
+classify weight overflow score=820130825;
+class_index_build nentries=4196 ASan heap-buffer-overflow;
+300-node deserialize=1 nnodes=256 (silent truncation);
+UBSan fe.c:721 left shift of negative value.
+Fixes: canonical ID only; type0 reject; NULL msg reject; issuer-bound
+cert/session _from APIs + hash replay key; strict backup parse;
+name-shadow register reject; strict deserialize (exact N/E, overflow
+reject, full/conflict fail-empty); count clamps; query cap 512;
+weight/boost caps; fe/ge/sc negative-shift UB removed.
+Post-fix: test_attack 58/58; test_core/test_proto/test_keys/
+test_classify/test_aead/test_attack ASan+UBSan all exit 0, UBSan clean;
+200k malformed fuzz ASan+UBSan clean; linux shell compiles with new core.
+Size same harness -Oz gc strip: file 96384 -> 96384 B;
+text 82748 -> 83973 B (+1225, +1.5%).
+Unverified: shell binaries not rebuilt/deployed; legacy store with
+duplicate names would fail load (check before HQ upgrade); vendored
+Ed25519 not line-audited; no forward secrecy (design).

@@ -1,0 +1,60 @@
+IPIN 256-shard HOLDING network all-nodes data access 2026-12-26 23:06 CST PARTIAL
+Topology: Tu computer loopback, 1 high (127.0.0.1:1099) + 256 Python mid
+shards x 256 signed directory nodes = 65536 nodes / 65536 entries
+(1/node), 512 live nodes (2/shard, cap_handler only, NO fetch_handler
+in harness), AI = cc-ai level 2. Network NOT stopped: scheduled task
+ipin256hold Running before/after, 257 commoncall python procs,
+free_phys 5180MiB / free_virt 17160MiB after probe.
+Probe: shell/scratch-allnodes/probe_allnodes.py + probe_fetch2.py
+(run on computer via stdin; read-only queries/fetch samples).
+
+Common query (english exam, limit50, n=10): count=65536 exact,
+queried=256/256, failed=[], hits_returned=50,
+p50=282.7ms p95=357.0ms max=357.0ms.
+
+ALL nodes data access (directory hits: eid/node_id/node_name/owner/
+category/min_level/keywords/score; NO title/text in hits):
+- Sequential, 1 AI conn, 256 unique-topic queries limit300:
+  wall=4.87s, hits=65536, unique_eids=65536, unique_nodes=65536,
+  bad_shards=[], per-query p50=17.5ms p95=23.6ms max=67.5ms,
+  13464 nodes/s, 52.6 queries/s.
+- Parallel 32 AI conns/workers, 2 rounds:
+  r0 wall=2.38s unique_eids/nodes=65536/65536 bad=[],
+  per-query p50=240.5ms p95=471.9ms, 27507 nodes/s, 107.5 q/s.
+  r1 wall=2.36s unique 65536/65536 bad=[],
+  per-query p50=248.8ms p95=462.5ms, 27780 nodes/s, 108.5 q/s.
+  (per-query latency rises under parallelism; wall/throughput wins)
+
+Fetch original samples (PARTIAL, found real bug):
+- live node0-0: 5035ms ok=false "shard0: node fetch timeout"
+  (harness live nodes have no fetch_handler; node client silently
+  ignores FETCH_REQUEST -> mid 5s wait. Test topology limit +
+  missing explicit not-supported reply.)
+- offline node0-200: 6014ms ok=false "shard0: no reply type 21"
+- offline node0-255: 11.6ms ok=false
+  "shard0: node offline; original stays on node" (correct/fast)
+- offline node0-100: 6016ms "no reply type 21"
+- offline node1-200: 6024ms "shard1: no reply type 21"
+- after fetches common query: 298.7ms count=65536 queried=256
+  failed=[] (network not wedged)
+Root cause (code-read, consistent with samples): label_report
+registers node route sender->conn for every identity reported on a
+shared connection (test harness swaps 256 identities on 1 conn/shard),
+but connection cleanup only deletes route for sender_seen = LAST
+sender on that conn. Other 255 routes/shard stay pointing at closed
+conn; fetch sends to dead conn, handler raises/no reply, high waits
+full 6s shard_fetch_timeout -> "no reply type 21" instead of fast
+structured node-offline. node255 = last reported = cleaned = fast.
+Fix direction (not done in this probe): track all senders per conn
+and delete all their routes on close if conn matches; fetch send
+failure must reply structured error; node client without
+fetch_handler should reply explicit error, not silence.
+
+Caveats: loopback, directory hits are tags/metadata not originals;
+original fetch for all 65536 NOT done and cannot succeed in this
+topology (only 512 live, no fetch_handler; rest offline by design,
+original stays on node). A concurrent 128-shard test by another
+agent appeared mid-probe (python_total briefly 389, free_phys
+~1.6GiB at 23:08) and finished before final check; main all-nodes
+numbers above are as measured 23:06-23:07, later fetch samples may
+carry that load. PARTIAL, not PASS.

@@ -1,0 +1,34 @@
+IPIN dual database evidence 2026-12-26 CST (PARTIAL, not released)
+
+OK   default off: public search empty
+OK   default off: entry refused 403
+OK   default off: no public devices
+OK   legacy public.json marks ignored (fail closed)
+OK   owner copy writes separate public.db
+OK   copied: no-token search hits copy only, level 2
+OK   copied: no-token entry read
+OK   copied caps: device capability public
+OK   un-copied private: entry refused 403
+OK   un-copied private: search absent
+OK   private edits after copy do not leak (snapshot only)
+OK   public read works with private store absent (copy only)
+OK   public.db tamper yields only tampered copy, never private text
+OK   symlink public.db -> private store refused
+OK   same-file public/private refused
+OK   private store intact after swap attacks
+OK   public POST refused 403 level2
+OK   public PUT refused 403 level2
+OK   public PATCH refused 403 level2
+OK   public DELETE refused 403 level2
+OK   copy survives public write/delete attacks
+OK   revoke deletes public copy
+OK   revoked copy: refused 403
+OK   caps revoked: no public devices
+OK   pool off: search empty even with copy present
+OK   MCP public search no token, copy only
+dual database: 26/26 OK
+
+gateway regression: test_gateway.py RESULT 50/50 (run same session)
+tool: CLI public add/caps-on/on/remove + zh/en menu 11 verified same session
+-rwxr-xr-x 1 root root 43396 Dec 26 02:48 shell/tool/ipin-tool-opt.pyz
+-rwxr-xr-x 1 root root 56483 Dec 26 02:48 shell/tool/ipin-tool.pyz

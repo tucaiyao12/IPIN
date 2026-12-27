@@ -1,0 +1,146 @@
+IPIN gateway index/store.enc/overflow evidence 2026-12-26 (PARTIAL)
+Scope: only shell/gateway/ipin_gateway.py, shell/gateway/ipin_ranker.py,
+new shell/gateway/test_gateway_index_enc.py, this log. No paper/spec/
+production changes. Isolated temp dirs only; production store untouched.
+
+== what changed ==
+1) TF-IDF no full copy: Store.view() read-only sequence (mappingproxy /
+   entry view with resolved node_name), search/devices/capabilities use
+   it; load() copy semantics kept for mutating callers. Legacy
+   write/delete/rewrite adopt dict refs, no per-entry dict copies.
+   Content cache_key = sha256(node id/name + entry lines only), so HQ
+   heartbeat saves (last_seen/status) do not invalidate ranking indexes.
+   TfidfRanker: two-pass build (df pass, then per-doc re-tokenize; no
+   retained per-doc token lists), postings array('I')/array('d').
+   Persistent SQLite index (default <store>.tfidf.db, 0600, atomic
+   replace) keyed by cache_key + TFIDF_INDEX_VERSION=2 + n + endian +
+   itemsize; restart hit fetches only query-term postings; corrupt /
+   stale / version-mismatched / blob-corrupt index auto-rebuilds;
+   unwritable index path degrades to in-memory. Rule lowered-field
+   cache bounded to <=4096 entries (no lowercased corpus copy at 100k).
+   Search results/order/scores unchanged (old-vs-new equivalence checked
+   on 500-entry synthetic corpus, 6 queries incl. CJK: identical).
+2) store.enc: --store may point at store.enc; format
+   IPIN-STORE-ENC-1|nonce24|XChaCha20-Poly1305 ct|tag16,
+   key=SHA512("IPIN-STORE-ENC-KEY"||seed||owner_id)[:32],
+   AAD=magic||owner_id, owner_id derived from seed. Decrypt in memory
+   only: system libsodium via ctypes when present (argtypes pinned),
+   else pure-Python XChaCha20-Poly1305 pinned to core/test_aead.c
+   libsodium/reference vectors (ladies + empty-tag, both paths pass).
+   Seed only from --store-seed FILE (0600 enforced, raw32 or hex64) /
+   $IPIN_STORE_SEED_FILE / $IPIN_STORE_SEED_HEX, never printed.
+   No seed / wrong seed / tampered / missing .enc / store.txt beside
+   authoritative store.enc -> actionable StoreError (HTTP 503), never
+   plaintext-parsed, never empty/stale. Legacy direct write/delete on
+   enc refused; writes go via --hq signed frames. HQ frame path covers
+   write/delete/capability, but native QUERY caps at 50 hits and no
+   frame dumps the whole store, so gateway search/devices over enc
+   still need the owner seed -- --hq alone does not replace it.
+   TF-IDF index holds plaintext terms: in-memory only for enc stores
+   unless --tfidf-index/$IPIN_TFIDF_INDEX explicitly set (opt-in).
+   Wipe also removes sibling .enc/.txt + tfidf index.
+3) Overflow: caps 256 nodes / 4096 entries. Legacy write at cap,
+   HQ pre-check (entries full / nodes full+gateway unregistered),
+   HQ "err store_full" reply, and HQ masked "+0 dedup" at total=4096
+   for a non-existing entry all raise StoreFullError (HTTP 409,
+   code=store_full). Genuine dedup at cap returns ok added=false
+   dedup=true. Delete removed=0 stays explicit in body.
+
+== tests ==
+test_gateway_index_enc.py: 41/41 OK (AEAD vectors pure+auto, view
+  read-only, heartbeat cache_key stable, index restart hit/corrupt/
+  version/blob rebuild, enc decrypt/no-seed/wrong-seed/env-hex/tamper/
+  missing/seed-mode/sibling guard, legacy+HQ overflow, 256-node,
+  HTTP 409/503)
+test_public.py: 26/26 OK; test_collect.py: 21 ok 0 fail
+test_gateway.py: RESULT 50/50 checks ok (existing shell/linux/ipin)
+test_gateway2.py: RESULT 15/15 checks ok (frame writes, concurrency,
+  tfidf hit@1=10/10; existing shell/linux/ipin)
+
+== real HQ integration + perf (script in /tmp, isolated) ==
+tmp /tmp/ipin-gwB-evidence-328x4o7g
+== build linux shell from current source ==
+ok   build 6.4s 
+hq_id ipin1epd3zwkthi5qkmjjuuprvzk7d6hxyai5bqwintyrpf3jas2nooqa node_id ipin1f2za43idg75ozinm3elvrs5zzlu5otc7ifxcypolum42ddjephva gateway_id ipin1ylkwdef4hiaeuxdzumioa3ztqjgaqe444hvyo3hn22ruqewfkpaa
+== real HQ: plaintext report -> migrate -> gateway reads enc ==
+ok   node report plaintext HQ fs: session epoch=1 owner=ipin1f2za43idg75ozinm3elvrs5zzlu5otc7ifxcypolum42ddjephva rotate_at=1798272801
+outbox: 2 report entries, 2 pending in /tmp/ipin-gwB-evidence-328x4o7g/node/outbox
+caps: store,report;dev2:os=linux,arch=x86_64,bat=0,wifi=0,bt=?,gps=?,mic=?,cam=0,sens=?
+hq: ok registered nodes=1/256 entries=0/4096
+hq: ok session_key owner=ipin1f2za43idg75ozinm3elvrs5zzlu5otc7ifxcypolum42ddjephva epoch=1
+hq: ok reported eid=e57b365993f237b147ad75d3b518ea12 +1 dedup=0 total=1
+hq: ok reported eid=4c9ade27acf97697cfae7f6c7c9c50e9 +1 dedup=0 total=2
+outbox: flushed 2 entries, pending 0
+hq: ok caps act1:code.list=1,status=2,files.list=2,code.read=2,light.sim=3,code.run=3,code.write=3
+hq: ok alive st2 [st2:unknown]
+
+ok   store-migrate backup: /tmp/ipin-gwB-evidence-328x4o7g/hq/store.txt.bak-20261226-071321 (464 bytes, PLAINTEXT - delete after verifying)
+migrated: store.enc 520 bytes sealed+verified, store.txt removed, backup kept at /tmp/ipin-gwB-evidence-328x4o7g/hq/store.txt.bak-20261226-071321
+note: gateway/midlayer plaintext readers cannot read store.enc yet; do not migrate production until they read via HQ frames or gain sealed-store support
+ok   store.txt gone, store.enc present 
+ok   marker not plaintext in store.enc 
+ok   gateway decrypts real HQ store.enc + search hits {"query": "ENC-GATEWAY-MARKER-20261226", "hits": [{"node_id": "ipin1f2za43idg75ozinm3elvrs5zzlu5otc7ifxcypolum42ddjephva", "node_name": "node", "title": "note.txt", "text": "ENC-GATEWAY-MARKER-2026122
+ok   health store_encrypted 
+ok   no tfidf index file beside enc 
+ok   gateway enc without seed errors /tmp/ipin-gwB-evidence-328x4o7g/hq/store.enc is an encrypted store (store.enc) and no owner seed is configured: pass --s
+== real HQ enc + gateway write via --hq frames ==
+ok   gateway frame write into enc HQ {"ok": true, "action": "write", "added": true, "dedup": false, "entries": 3, "via": "native-frame", "hq_reply": "ok reported eid=7528c7bf548f0ae8b4e0c935790fb41d +1 dedup=0 total=3", "node_id": "ipin1ylkwdef4hiaeuxdzumioa3ztqjgaqe444hvyo3hn22ruqewfkpaa"}
+ok   gateway reads back frame-written entry from store.enc {"query": "sealed store", "hits": [{"node_id": "ipin1ylkwdef4hiaeuxdzumioa3ztqjgaqe444hvyo3hn22ruqewfkpaa", "node_name": "gateway", "title": "gateway enc entry", "text": "written via frame into sealed
+ok   native QUERY finds gateway entry hits=1 nodes=2 entries=3 role=mid index=mid join=approved
+[gateway] gateway enc entry: written via frame into sealed store (score 1)
+ok   HQ log encrypted store ['store: encrypted store.enc loaded nodes=1 entries=2']
+ok   frame-written text not plaintext on disk 
+== real HQ at 4096 cap (enc) + gateway overflow ==
+ok   full store-migrate backup: /tmp/ipin-gwB-evidence-328x4o7g/fullhq/store.txt.bak-20261226-071322 (329755 bytes, PLAINTEXT - delete after verifying)
+migrated: store.enc 329811 bytes sealed+verified, store.txt removed, backup kept at /tmp/ipin-gwB-evidence-328x4o7g/fullhq/store.txt.bak-20261226-071322
+note: gateway/midlayer plaintext readers cannot read store.enc yet; do not migrate production until they read via HQ frames or gain sealed-store support
+ok   full enc counts (2, 4096)
+ok   gateway write at real 4096 cap -> store_full store_full: entries at cap 4096/4096; new entry refused before REPORT (delete entries or shard to another HQ)
+ok   gateway dedup at real cap ok {"ok": true, "action": "write", "added": false, "dedup": true, "entries": 4096, "via": "native-frame", "hq_reply": "ok reported eid=840fc258a9fc3d8860a38158210e6feb +0 dedup=1 total=4096", "node_id": "ipin1ylkwdef4hiaeuxdzumioa3ztqjgaqe444hvyo3hn22ruqewfkpaa"}
+== perf: synthetic 10000 entries, old vs new, restart hit ==
+store.txt bytes 2406680
+OLD first+repeat {"rss_start_mib": 22, "common": {"ms": 482, "total": 9524, "top": "music math history 10", "rss_mib": 73}, "rare": {"ms": 4, "total": 1, "top": "english gamma sensor 4242", "rss_mib": 73}, "common2": {"ms": 22, "total": 9524, "top": "music math history 10", "rss_mib": 73}, "wall_s": 0.53, "peak_mib": 73, "tfidf_stats": null} 
+ok   OLD first+repeat rc0 
+NEW first (build+persist) {"rss_start_mib": 22, "common": {"ms": 836, "total": 9524, "top": "music math history 10", "rss_mib": 37}, "rare": {"ms": 0, "total": 1, "top": "english gamma sensor 4242", "rss_mib": 37}, "common2": {"ms": 21, "total": 9524, "top": "music math history 10", "rss_mib": 38}, "wall_s": 0.87, "peak_mib": 40, "tfidf_stats": {"builds": 1, "disk_hits": 0, "disk_rebuilds": 0}} 
+ok   NEW first (build+persist) rc0 
+index bytes 2641920 mode 600
+NEW restart (index hit) {"rss_start_mib": 22, "common": {"ms": 43, "total": 9524, "top": "music math history 10", "rss_mib": 30}, "rare": {"ms": 1, "total": 1, "top": "english gamma sensor 4242", "rss_mib": 30}, "common2": {"ms": 14, "total": 9524, "top": "music math history 10", "rss_mib": 30}, "wall_s": 0.07, "peak_mib": 31, "tfidf_stats": {"builds": 0, "disk_hits": 3, "disk_rebuilds": 0}} 
+ok   NEW restart (index hit) rc0 
+ok   perf totals old==new==restart 
+ok   restart builds=0 {'builds': 0, 'disk_hits': 3, 'disk_rebuilds': 0}
+RESULT failures=[]
+
+== perf reading (synthetic 10000 entries, 100 nodes, store 2406680B,
+   single run each, shared VM; not 100k, not production) ==
+OLD first common search: 482ms, RSS 73MiB peak 73MiB
+NEW first (two-pass build + persist index 2641920B mode600):
+  836ms, RSS 37MiB peak 40MiB  (first build slower: re-tokenize +
+  SQLite write; memory roughly half)
+NEW restart (index hit, builds=0): common 43ms, rare 1ms,
+  RSS 30MiB peak 31MiB
+Totals/top hit identical old/new/restart (common total=9524, rare=1).
+Loadtest background was 100k entries first tfidf 9-16s RSS586-749MiB;
+this run does NOT re-measure 100k, so 100k improvement is extrapolated
+from mechanism (no dict copies, no token-list retention, compact
+postings, restart term-only fetch), not measured. PARTIAL.
+
+== PARTIAL / unverified ==
+- 100k-entry re-run not done; first-build CPU at 100k may be worse
+  than old single-pass (two-pass) even though RSS should drop;
+  restart hit is the measured win at 10k.
+- Pure-Python AEAD fallback ~360KiB/s measured earlier (256KiB in
+  ~0.71s): a near-cap ~5MB store.enc decrypt could take ~14s where
+  libsodium is absent (e.g. stock Windows). Not side-channel hardened.
+- HQ C side still masks full append as ok +0 dedup and register-full
+  as ok registered (other task's files); gateway detects via readable
+  store snapshot + reply total. With store.enc and no owner seed the
+  snapshot is unreadable: masked +0 at cap still errors, but
+  nodes-full+unregistered cannot be distinguished gateway-side.
+- Giving the gateway the HQ owner seed is full-identity material;
+  deployment must protect --store-seed file (0600 enforced) or accept
+  search/devices unavailable over enc. No frame-based full-store read
+  exists yet.
+- Production migration not done; midlayer/other plaintext readers
+  still cannot read store.enc (HQ migrate note says same).
+- Index file beside plaintext store contains plaintext terms (0600);
+  explicit index for enc is operator opt-in with that leak.

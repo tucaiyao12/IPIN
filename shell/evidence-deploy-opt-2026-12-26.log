@@ -1,0 +1,70 @@
+IPIN production deploy of full-chain optimization batch 2026-12-26 11:23-11:28 CST
+(PARTIAL, not released, not pushed to GitHub)
+Scope: Aliyun hq.example.com HQ + gateway only (systemd ipin-hq 8093,
+ipin-gateway 127.0.0.1:8443 behind nginx ipin.yaoyaoai.top 443).
+Source batch: shell/evidence-fullchain-2026-12-26.log (native QUERY
+21->1036 req/s, heartbeat 931->6354 req/s, store 1MB truncation bug fix
+8MB+atomic save, gateway search limit, etc.). Midlayer/mesh parts of that
+batch are not production services and were not deployed.
+
+[1] Baseline (pre-deploy, 11:23-11:24 CST)
+- Prod was upgrade-B build: /opt/ipin/ipin 158864B sha256 2bd05084...,
+  gateway ipin_gateway.py 67014B sha256 06f801de...
+- Local health nodes=18 entries=52; ipin-hq/ipin-gateway/nginx active
+- Public: ipin.yaoyaoai.top/health 200, /devices no-token 401,
+  bad-token 401; yeshu yaoyaoai.top 200/14434, web 200/2654;
+  nginx yaoyaoai block sha256 9ea4d74f... (unchanged throughout)
+- HQ log: heartbeats flowing (TUCAIYAO-pc, meizu, azure-jp, matepad)
+
+[2] Build + local rehearsal
+- zig cc x86_64-linux-musl -static -Oz -flto -s shell/linux/ipin.c+core:
+  ipin-hq-static-new 160560B sha256
+  71c1ff04a0264f302fab0ef79fb55d4cd57d67c8b08bd4b8e21feb6ea58f053c
+  (repo copy updated: shell/linux/ipin-hq-static, same hash)
+- Gateway: shell/gateway/ipin_gateway.py 70011B sha256
+  1ae92ff26a29ffa0cca87129f114f3bd23b2375f1561e5629aa83dbef7018285
+  (stdlib only, py_compile ok local + on server)
+- Isolated rehearsal /tmp: new static HQ + node --once register/report/
+  heartbeat ok, search hits=1
+- Gateway regression re-run: test_gateway.py 50/50, test_public.py 26/26
+
+[3] Backup + deploy (11:25:08 CST)
+- Backup /opt/ipin/backup-20261226-pre-opt-20261226-112508 (0700):
+  old ipin (2bd05084...), old gateway py (06f801de...), tokens.json,
+  home/store.txt+seen.txt+name, yaoyaoai nginx sha file
+- Rollback: cp <backup>/ipin /opt/ipin/ipin;
+  cp <backup>/gateway/ipin_gateway.py /opt/ipin/gateway/;
+  systemctl restart ipin-hq ipin-gateway
+  (deploy script auto-rolled-back on health failure; not triggered)
+- Swap via install+mv, restart ipin-hq then ipin-gateway;
+  post health ok nodes=18 entries=52 (no data loss), all 3 services active
+- Prod hashes after: ipin 71c1ff04..., gateway 1ae92ff2... == local build
+
+[4] Public 443 + Yeshu regression (server-side owner token, value not printed)
+- https://ipin.yaoyaoai.top/health 200 {"status":"ok","service":"ipin-gateway"}
+- /devices no-token 401, bad-token 401, owner 200 devices=18
+- /search owner q=azure/ipin/node hits returned; q=study count=0 total=0
+  (no such entry in prod data, not an error); bad-token search 401
+- WS (http1.1 upgrade /ws): owner 101 Switching Protocols, bad 401
+- From this VM public path: health 200, bad-token 401
+- Yeshu zero impact: yaoyaoai.top 200/14434, web.yaoyaoai.top 200/2654
+  (same sizes as baseline, server + VM both); nginx yaoyaoai sha unchanged;
+  nginx not reloaded/touched
+
+[5] Node heartbeat continuity / auto-recovery
+- After HQ restart nodes re-registered + re-reported with dedup
+  (entries stayed 52, dedup=1 per re-report, no duplicates)
+- last_seen advanced across 11:25:31 -> 11:27:00 checks, all online:
+  matepad-air 1798255498->1798255599, meizu-meizu-20-apk
+  1798255488->1798255588, TUCAIYAO-pc 1798255501->1798255601,
+  azure-jp 1798255496->1798255592; HQ log ~30s heartbeat cadence
+- Note: new HQ throttles heartbeat store-save to 30s, so store.txt mtime /
+  gateway last_seen may lag <=30s vs 300s online window (by design)
+
+Unverified / PARTIAL: production throughput not re-benchmarked on Aliyun
+(1036 req/s figure is local bench from fullchain batch); long-run survival
+after this restart not measured (Meizu 24h clock: HQ restart gap was
+seconds and node auto-recovered, clock decision is parent's); midlayer/
+mesh optimizations not in production; public pool still disabled on prod
+(enabled=false, by design); ordinary-user validation not done.
+Not published, not pushed to GitHub.

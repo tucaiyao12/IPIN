@@ -1,0 +1,92 @@
+IPIN 公网443 部署侧证据 2026-12-26 (PARTIAL, 不写PASS)
+任务D: 阿里云HQ hq.example.com:8093 /opt/ipin/ systemd ipin-hq; 不碰页书服务/证书; 避开 shell/deploy/ shell/tool/; 不改 ACCEPTANCE.md
+
+[1] 现状实测 (2026-12-26 00:49 CST, SSH只读)
+- ipin-hq: active(running) since 2026-12-25 22:14 CST, /opt/ipin/ipin hq 8093, IPIN_HOME=/opt/ipin/home, store=/opt/ipin/home/store.txt
+- 监听: nginx 0.0.0.0:80, 0.0.0.0:443, 0.0.0.0:8091; ipin 0.0.0.0:8093; 页书后端 127.0.0.1:8096/8097/8098/8099; 8443 空闲
+- nginx 1.18.0 active, nginx -t ok; sites-enabled 只有 yaoyaoai 一个文件 (4919字节, 2026-12-24)
+  - 443 server_name yaoyaoai.top www.yaoyaoai.top -> /var/www/yeshu-official (官网)
+  - 443 server_name agent.yaoyaoai.top web.yaoyaoai.top -> /var/www/yeshu, /api/ -> 127.0.0.1:8097 (网页版/连接器)
+  - 443 server_name exchange.yaoyaoai.top -> /reader-api/ 8096, /inbox-api/ 8098
+  - 80 全部 301 -> https://yaoyaoai.top, acme-challenge root /opt/xuetong-site
+- ufw active: 443/tcp ALLOW Anywhere (v4+v6), 80/22/8000:9000 等
+
+[2] 证书实测 (只读公开证书, 未读私钥)
+- yaoyaoai.top 证书 /opt/acme/data/yaoyaoai.top_ecc/fullchain.cer: Let's Encrypt, CN=yaoyaoai.top
+  SAN=agent/exchange/web/www.yaoyaoai.top + yaoyaoai.top (无通配符, 无 ipin)
+  有效期 2026-12-24 ~ 2027-03-24 GMT
+  => ipin.yaoyaoai.top 不能合法复用此证书 (SAN不匹配, 浏览器必拒)
+- 既有 sslip 证书 /opt/acme/data/114-55-86-38.sslip.io_ecc/fullchain.cer: Let's Encrypt
+  SAN=114-55-86-38.sslip.io, 有效期 2026-10-29 ~ 2027-01-27 GMT
+  => 独立 server_name 114-55-86-38.sslip.io 可合法复用, 不改页书文件/证书
+
+[3] DNS 实测 (dns.google DoH, 本机解析是fake-ip不可信故用DoH)
+- yaoyaoai.top A=hq.example.com; agent.yaoyaoai.top A=hq.example.com
+- ipin.yaoyaoai.top NXDOMAIN (Status=3, 无记录) => 正规子域名方案卡在DNS, 本机无DNS工具/凭证
+- yeshu.site 无A记录 (备案未过, 不可用, 符合任务说明)
+- 114-55-86-38.sslip.io A=hq.example.com (sslip.io 公共DNS)
+
+[4] 外部连通实测 (本VM经egress代理, 代理MITM TLS, 结论按此口径)
+- https://yaoyaoai.top/ 200 size=14434 sha256=9ac78285f88479bb952eb90eba7d28dd7c3b3262464d6ac8e1d4a90093bdda6e
+- https://web.yaoyaoai.top/ 200 size=2654
+- http://yaoyaoai.top/ 301 -> https://yaoyaoai.top/
+  => 安全组+ufw 443 对外放行已实证 (同IP同端口页书可达)
+- https://114-55-86-38.sslip.io/ curl(52) Empty reply; http 同样 Empty reply
+- https://hq.example.com/ -k Empty reply; http://hq.example.com:8093/ Empty reply (8093是原生帧协议非HTTP, 连接可达但无HTTP响应, 符合预期)
+- 服务器本机 curl --resolve sslip/unknown SNI -> 127.0.0.1:443 均 200 size=14434 (默认server块)
+  => 外部 sslip/IP 空回复是 Host/SNI 层拦截 (阿里云未备案域名拦截 和/或 egress代理策略, 本端无法区分),
+     不是443端口未放行
+
+[5] 方案评估
+- A ipin.yaoyaoai.top 独立块: 最正规 (子域名在 yaoyaoai.top 备案覆盖内), 但无DNS+无证书, 卡点待涂涂/瑶瑶在阿里云DNS加A记录后 acme签发
+- B 页书域名下路径反代 (/ipin/): 必须改页书 nginx 文件, 违"绝不碰页书服务", 且污染 agent/官网域名, 否决
+- C sslip 独立块 + 既有证书: 不改页书文件, 可逆; 但外部实测被拦截, 且未备案域名长期服务有合规风险
+  => 只做实测: 启用->外部测+页书回归; 外部不通则撤下启用, 配置留 sites-available, 报卡点
+- 安全: 网关无token默认2级可读 devices/search 全字段, 公网裸露=设备清单/条目泄露
+  => nginx 边缘门禁: 除 /health 静态ok外, 无 Authorization/X-IPIN-Token/?token= 一律401; 有效性由网关验
+  => access_log off (防 ?token= 进日志); 网关只绑 127.0.0.1:8443, 不直接对外
+
+[6] 网关部署 (服务器侧, 未改本地网关代码)
+- 本地 shell/gateway/ipin_gateway.py sha256=7ceaadb68b11f6e1aaf4c75e13c1fdd72b9ce2d4dbb6245c375552056c4d61fd (25097字节)
+  scp 到 /opt/ipin/gateway/ipin_gateway.py, 服务器侧 sha256 一致; 服务器 python3 3.8.10
+- owner token 已生成: 明文只存服务器 /opt/ipin/gateway/owner-token.txt (0600), tokens.json 0600 只存哈希; 本证据/汇报不含token
+- systemd ipin-gateway.service enabled+active: serve --host 127.0.0.1 --port 8443
+  --store /opt/ipin/home/store.txt --tokens /opt/ipin/gateway/tokens.json; 日志 /opt/ipin/gateway/gateway.log
+  回滚: systemctl disable --now ipin-gateway
+- 本机实测: /health 200 nodes=8 entries=14; owner /devices 200 count=8 online=1 level=3;
+  owner /search?q= 200 hits=14; 坏token 401; 无token /devices level=2 (证实公网必须边缘门禁);
+  WS 直连网关 101 Switching Protocols
+
+[7] nginx 独立块实测 (启用->测->撤下)
+- 新文件 /etc/nginx/sites-available/ipin-sslip (sslip server_name+既有证书+token门禁+/health静态ok+WS升级+access_log off)
+  cp 到 sites-enabled 后 nginx -t ok, systemctl reload nginx 成功 (graceful)
+  页书文件 sha256 前后均为 9ea4d74fde9da52396f671c00a60565fcc278a125afac8dc15bdd8cccc188d8f, 未改一字
+- 服务器本机 --resolve sslip->127.0.0.1 实测 (真证书校验, 无-k):
+  GET /health 200 {"status":"ok","service":"ipin-gateway"} ssl_verify=0
+  无token /devices 401 {"error":"token required"} (nginx门禁)
+  坏token /devices 401 {"error":"invalid token"} (网关校验, 证明已反代到网关)
+  owner token /devices 200 count=8 online=1 level=3
+  WS 经nginx (--http1.1) 101; 注: http2下Upgrade回400, WS客户端须http1.1
+  页书本机 apex 200/14434, web 200/2654 (与部署前一致)
+- 外部实测 (启用状态下): https://114-55-86-38.sslip.io/health 仍 curl(52) Empty reply code=000
+  TLS握手可完成(GET后断开), 与阿里云未备案域名拦截特征一致 (egress代理因素不能100%排除)
+  页书外部 apex 200/14434 sha256 与部署前一致, web 200/2654
+- 处置: 撤下启用 (rm sites-enabled/ipin-sslip, nginx -t ok, reload ok), 配置保留 sites-available/ipin-sslip
+  另备 sites-available/ipin-yaoyaoai (server_name ipin.yaoyaoai.top, 证书路径 /opt/acme/data/ipin.yaoyaoai.top_ecc/)
+  撤下后页书外部复测 apex 200/14434 sha256不变, web 200/2654; ipin-hq/ipin-gateway/nginx 均 active
+  监听终态: nginx 0.0.0.0:443, ipin 0.0.0.0:8093, 网关 127.0.0.1:8443 (不直接对外)
+
+[8] 结论 PARTIAL / 卡点 (不写PASS)
+- 已完成: 443占用/页书/证书/DNS/安全组实测; 网关上服务器常驻(本机); 独立server块+真证书+token门禁全链本机实测; 页书零影响(文件哈希+外部内容哈希前后一致)
+- 未完成: 公网443对IPIN真正可达。卡点=无可用公网域名:
+  ipin.yaoyaoai.top 无DNS记录+现证书SAN不含它; sslip.io 证书合法但外部被拦截(疑阿里云未备案域名拦截);
+  yeshu.site 备案未过无A记录; 页书域名路径反代因须改页书文件被否决
+- 解卡动作 (需涂涂/瑶瑶, 约10分钟): 阿里云DNS给 yaoyaoai.top 加 A记录 ipin -> hq.example.com;
+  服务器 acme.sh 以 http-01 签 ipin.yaoyaoai.top 证书到 /opt/acme/data/ipin.yaoyaoai.top_ecc/
+  (80块已是默认块且有 acme-challenge, 无需改页书); 然后
+  cp /etc/nginx/sites-available/ipin-yaoyaoai /etc/nginx/sites-enabled/ && nginx -t && systemctl reload nginx;
+  外部 curl https://ipin.yaoyaoai.top/health 与带token /devices 复测
+- 风险提示: 网关无token默认2级全读, 公网启用时必须保留nginx token门禁 (或改网关默认级别, 另一agent在改网关, 本次未动);
+  sslip证书 2027-01-27 到期; owner token 在服务器 /opt/ipin/gateway/owner-token.txt, 勿外发
+- 并发提示: 收尾时本地 shell/gateway/ipin_gateway.py sha256 已变为 197dba63ddd477071216a22cff20647f2ed65a38f613ebd2eb4b402d1d7a07c3
+  (另一agent在改网关), 服务器部署的是 7ceaad... 快照; 待网关改动定版后重新 scp + systemctl restart ipin-gateway 再复测, 本次未追赶部署

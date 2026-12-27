@@ -1,0 +1,28 @@
+# IPIN isolation suites on TUTU computer 2026-12-26 23:54-23:59 CST, PARTIAL
+# Env: Win11, Python 3.11.9, E:\yaoyao-work\ipin-isolation-20261226 (fresh copy, sha256 matched local:
+#   test_public.py 091f2cb8..., ipin_gateway.py 58581439..., test_join_approval.py 7a71fccb... pre-patch)
+# Adaptation disclosed: join suite IPIN path patched linux/ipin -> linux/ipin.exe (current windows build 244736B);
+#   gateway ipin_collect.py copied too (import dependency). No code logic changed.
+# 1000-live net untouched: hold1000 status checked 23:59:46 added_dead_now=0, ipin256hold+ipin1000hold Running,
+#   real node ipin.exe pid21636 online. Logs on computer: public.log, join.log in isolation dir.
+
+shell/gateway/test_public.py (shared pool + dual-db): 41/42 OK
+  FAIL public.db mode 0600 -- Windows has no POSIX 0600 st_mode semantics; platform item, not mechanism.
+  Passed incl: default off empty/403, legacy marks ignored fail-closed, owner copy to separate public.db,
+  no-token level2 copy-only search/read/caps, un-copied private 403/absent, snapshot no leak,
+  public read with private absent, tamper yields only copy, symlink/same-file swap refused, private intact,
+  public POST/PUT/PATCH/DELETE 403, revoke deletes copy+403, pool off empty, MCP no-token copy only,
+  cap proof format/verify/binding, caps_shared truthful, denied call creates no db, add_cap validation
+  (unknown/below floor/rate type/L3 no enable), rate limit counts failures, remove by id, deny log bounded,
+  deny calls not in SQLite.
+
+shell/test_join_approval.py (join approval + shared-pool call): 38/38 ok
+  node->mid pending/stranger L2 denied/self-approve denied/owner approve/replay denied/report/search index=mid,
+  stranger still denied, gateway pre-approve, shared-pool status open + stranger read-only call ok,
+  confirm substring/confirm=2 bypasses denied (status/files.list/code.read/no proof/self-signed proof),
+  pool confirm 'false'/1/['true'] denied, revoke -> search denied,
+  node->high direct pending/approve index=none/report/search honest, mid->high pending/denied/approve/hits,
+  wrong-layer refused, reject -> denied, register/heartbeat/report flood rate limited, global entry cap binds.
+
+PARTIAL reasons: public.db 0600 platform FAIL above; remaining 13 fullcap suites not rerun this round;
+  suites ran isolated on computer, not on the 1000-live net itself; simulated status/light only.

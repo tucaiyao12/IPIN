@@ -1,0 +1,26 @@
+IPIN 1000 live nodes holding on TUTU computer, 2026-12-26 23:26 CST, PARTIAL
+Topology: holding 256 shards (ipin256hold Running) + high layer 127.0.0.1:1099.
+Live definition: own Ed25519 identity + own TCP connection + signed CAP_DECLARE acked + answers CAP_CALL.
+Existing live: 512 (node 0,1 per shard). Directory nodes 65,536 are NOT live and not counted.
+Added live: 488 (n=2 all 256 shards + n=3 shards 0..231), two host processes 244 each.
+Total live: 1000 exactly.
+
+[23:26:32] hold1000 start backend=openssl avail_phys=5009MiB avail_virt=16852MiB
+[23:26:32] discovered holding shards=256
+[23:26:36] host hold1000-h0 ready declared=244 dead=0
+[23:26:36] host hold1000-h1 ready declared=244 dead=0
+[23:26:36] added live declared=488/488 dead=0
+[23:26:42] route learn shards=256/256 common count=65536 queried=256 failed=[]
+[23:26:44] call-all-1000-live ok=1000/1000 wall=0.70s rate=1438/s p50=42.9ms p95=52.7ms
+[23:26:44] fetch-added-488 ok=488/488 wall=0.41s
+[23:26:44] HOLDING 1000 live (512 existing + 488 added) avail_phys=4919MiB
+[23:27:44] alive added_declared=488/488 dead=0 cap_calls=488 fetches=488 avail_phys=4941MiB restarts=0
+
+Holding: scheduled task ipin1000hold Running (watchdog restarts host if it dies);
+ipin256hold still Running; python procs 261; real node ipin.exe pid21636 untouched.
+Stop added 488 only: create E:\yaoyao-work\ipin-commoncall128\STOP1000
+Status: E:\yaoyao-work\ipin-commoncall128\hold1000\status.json
+Log: E:\yaoyao-work\ipin-commoncall128\hold1000.log
+Script: shell/hold1000.py (local copy shell/scratch-alllive/hold1000.py)
+PARTIAL: loopback, one computer, simulated status; existing 512 cap-only (no fetch handler);
+long-duration holding stability not yet measured.

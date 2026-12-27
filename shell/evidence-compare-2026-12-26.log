@@ -1,0 +1,15 @@
+task: one device data item AI-queryable under owner permission, loopback
+date: 2026-12-26 Asia/Shanghai; n=5 per route; PARTIAL
+IPIN native                  ok=5/5 steps=8 median=0.53s times=['0.53', '0.52', '0.53', '0.53', '0.53']
+manual HTTP+token            ok=5/5 steps=3 median=0.40s times=['0.44', '0.40', '0.40', '0.40', '0.40']
+MQTT matched-topic           ok=5/5 steps=3 median=1.10s times=['1.09', '1.10', '1.13', '1.10', '1.09']
+MQTT topic-mismatch          ok=False steps=3 time=4.09s (pub rc=0 topic-convention mismatch demo)
+MCP one-device hand-rolled   ok=5/5 steps=5 median=0.03s times=['0.03', '0.03', '0.03', '0.03', '0.03']
+custom LOC: http-server=11 mqtt-subscriber=19 mcp-server=18 ipin=0
+Home Assistant: NOT installed on this machine, not measured; documented route needs HA install+account+integration/device support check; old tablet without integration cannot enroll.
+IPIN device tablet enroll steps=5 time=0.02s
+IPIN device phone enroll steps=5 time=0.02s
+IPIN AI query both devices: queries=1 hits_tablet=True hits_phone=True
+manual HTTP device2: new server code reuse but new port+token+process, AI queries=2 endpoints (by construction, counted not timed)
+MCP device2: new per-device server+client config entry, AI tools=2 (by construction, counted not timed)
+MQTT device2: new topic convention entry, subscriber code change (by construction, counted not timed)

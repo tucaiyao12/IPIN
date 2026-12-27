@@ -1,0 +1,8 @@
+2026-12-26 federation-relay push/prep PARTIAL
+- workflow YAML env indent fixed, validates; matrix 16 shards
+- code pushed private ipin-private-ci main a3fcb2a74f70800fc11328d394849ffeecfc3181 (relay/midlayer/gateway/highlayer 8 files)
+- workflow push via GitHub App: 403 Resource not accessible by integration (no workflows permission) -> browser needed
+- secrets generated locally 0600 notes/federation-relay/ (shard-secret, high.seed/id, ai/owner seeds); relay token existing notes/relay-token.txt; values not in chat/log
+- relay moved Aliyun 18097->8092 (SG blocked 18097; 8092 reachable from owner computer True), systemd ipin-relay active
+- computer high side up: E:\yaoyao-work\ipin-fed\high_start.py via schtasks ipin-fed-high; proxies 16 (18100-18115), high 127.0.0.1:18097 approved_shards 16, pids 39504/26728
+- NOT done: workflow in repo, repo secrets IPIN_RELAY_TOKEN/IPIN_SHARD_SECRET/IPIN_HIGH_ID, dispatch 16 shards, runner AGENT UP, query/fetch/cap via relay WAN

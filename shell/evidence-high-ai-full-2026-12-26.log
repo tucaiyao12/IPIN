@@ -1,0 +1,42 @@
+IPIN high-layer AI full-function integrated test 2026-12-26 21:57 CST (PARTIAL)
+Topology: 1 high (Yao AI caller level2) + 32 mid shards x128 signed nodes x2 entries
+= 4096 nodes / 8192 entries (+32 level3 secret entries), loopback in-process
+servers, :memory: mid DBs, simulated light. Script:
+shell/scratch/highai/test_high_ai_full.py
+First run crashed: glibc pthread mutex assertion at 32-way parallel setup;
+setup gated to 4 concurrent -> stable. Stranger cap_call raises
+ConnectionError (connection closed) instead of structured deny reply;
+wrapped in test, counted as denied. Client-side wart, not a bypass.
+in-memory run
+setup_s 53.0 nodes 4096 entries 8192
+ok   32 shards join+approve 32/32
+ok   AI common query count=4096 queried=32 failed=[]
+common ms p50 1688.7 p95 1787.0
+ok   AI unique query coverage 32/32
+unique ms p50 26.8 p95 44.4
+ok   AI fetch original 32/32
+fetch ms p50 27.7 p95 30.2
+ok   AI L2 cap status light=off
+cap ms p50 27.4 p95 95.9
+ok   AI L2 light denied despite confirm
+ok   owner no-confirm denied
+ok   owner+confirm light on (sim)
+ok   replay call_id refused
+ok   stranger query zero (connection closed)
+ok   stranger cap denied (connection closed)
+ok   L2 cannot see L3 entries hits=0
+ok   owner revoke shard31 ok
+ok   revoked shard excluded count=3968
+RESULT 14/14 setup_s=53.0 nodes=4096 entries=8192
+Shared pool: NOT rerun in this integrated run. Gateway pool leg needs
+file-backed native HQ+gateway; this VM exec write sandbox denies writes
+(/tmp full, workspace write PermissionError) and the owner computer was
+busy with the 128-shard/100k runs. Same-day prior evidence:
+evidence-public-pool-2026-12-26.log 13/13 (default off, marked-only
+no-token read, unmarked 403, revoke immediate, pool off empty, read-only).
+Common-query p50 1.69s is slow: 32-shard full fan-out, pure-Python
+Ed25519 verify at high layer + VM load from parallel scale work.
+Unique-topic (Bloom) query/fetch/cap all ~27ms p50.
+Unverified: shared pool at integrated scale, WAN, real actuator,
+file-persisted mid DBs at this scale, >32 shards in this run
+(128/100k separate), ordinary-person validation.

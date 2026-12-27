@@ -1,0 +1,66 @@
+IPIN infrastructure batch evidence 2026-12-26 01:55-02:05 CST (PARTIAL, not PASS, not published, no GitHub push, no promotion)
+Scope: 1 Azure Japan resident node  2 Aliyun 443/DNS self-check  3 macOS compile/logic verification  4 paper data tables
+Product surface: English-only CLI. Yeshu services untouched (read-only checks only).
+
+[1] Azure Japan resident node (systemd)
+- Host: vm-jp-arm, aarch64, Standard_B2pts_v2 2c/944MB, uptime 8d at deploy. SSH azureuser + key via proxy forward; sudo ok.
+- Before: no /opt/ipin, no ipin systemd unit, no ipin process (only old /tmp/ipin-aarch64 probe from paper-data batch).
+- Binary: zig cc -target aarch64-linux-musl -Oz -ffunction-sections -Wl,--gc-sections -static, stripped.
+  147,696 bytes, sha256 c92c2b3f035afe008c11954e404522f6a7ee3a830544007d4b0488ef967e4ea1 (same hash after scp to Azure).
+  Source shell/linux/ipin.c sha256 c27f59552fa26036634d76efd95ead9ccf5e448065f8b40e963b788f45fa9961 at build time.
+- Install: /opt/ipin/ipin (755), share /opt/ipin/share/azure-jp.txt (unique marker azurejp20261226infra),
+  identity home /opt/ipin/home (700), init name azure-jp,
+  id ipin12bilwzfv7zccyu2gtrqrjyxs22zclqksesz4lihrdt6lskyb2kya.
+- Unit /etc/systemd/system/ipin-node.service: ExecStart ipin node hq.example.com:8093 /opt/ipin/share,
+  Restart=always RestartSec=5, Nice=10, MemoryMax=64M, NoNewPrivileges, ProtectSystem=strict.
+  systemctl enable --now: active + enabled, ActiveEnter 2026-12-25 17:57:30 UTC (01:57:30 CST), MainPID 70969.
+- Report: ok registered 17:57:30; "outbox: no type14 ack (old HQ?), falling back to REPORT" then
+  ok reported x2, flushed 2 entries (legacy REPORT), ok alive 17:57:33.
+  NOTE: Aliyun HQ binary (2026-12-25 22:14 build) predates type14 ack; new node falls back correctly. Compat data point.
+- Search from Azure: hits=1 nodes=13 entries=41, [azure-jp] azure-jp.txt marker line. Aliyun gateway /health nodes=13 entries=41 (azure-jp included).
+- Latency Azure->Aliyun HQ (2026-12-26 ~01:58 CST): ping n=20 avg 87.594ms min 87.462 max 87.750 mdev 0.059, 0% loss;
+  TCP connect n=10 median 86.24ms (81.91-89.93); search whole-process n=5: 182/199/184/187/182 ms, median 184ms, hits=1 every time.
+- Resources: RSS ~200KB (ps), systemd MemoryCurrent 282,624B at start -> 151,552B at +3min -> 143,360B after restart; %CPU 0.0.
+  /opt/ipin total 147,831B (binary dominates). Heartbeat exactly every 30s (17:58:03/33, 17:59:04/34, 18:00:04 UTC).
+- Kill test 18:00:38 UTC kill -9 MainPID 70969: systemd restart counter=1, new MainPID 71350 at 18:00:43 (RestartSec=5),
+  re-registered, ok reported x2 + ok alive 18:00:46, search hits=1 entries still 41 (dedup, no duplicate entries).
+- Survival so far: resident since 01:57 CST, alive_count=8 at 02:00 CST check incl. restart. Long-run (8h/24h) NOT yet verified; unit is enabled so it survives reboot in principle (reboot not tested, do not reboot: exit node for phone/PC).
+- Unverified: reboot autostart, 8h/24h survival, HQ role on Azure (chose node role; HQ would need ufw+NSG port opening, not done), behavior if Aliyun HQ down long-term (outbox exists, untested cross-border).
+
+[2] Aliyun public 443 / DNS self-check (no live change)
+- Aliyun: ipin-hq/ipin-gateway/nginx all active; gateway 127.0.0.1:8443/health ok nodes=13 entries=41.
+- DNS ipin.yaoyaoai.top: still no A record (system resolver empty; DoH unreachable from Aliyun egress).
+  Exact blocker unchanged: add A record ipin -> hq.example.com TTL 600 in Aliyun DNS console (browser task + possible SMS code; no DNS API credential on server/workspace). Not hard-changed.
+- New read-only self-check shell/deploy/check-public-443.sh (English only, 3,219B,
+  sha256 ec23429341386f44d7fb467ac97f71d4490110424cc3d4d60532f054aca075c0), installed to Aliyun /opt/ipin/check-public-443.sh (same hash).
+  Checks DNS, gateway health, 3 services, prepared nginx block + token gate, enabled state, nginx -t, cert presence. Changes nothing.
+  Run on Aliyun 01:58-01:59 CST: exit 2 (DNS blocker only); gateway OK; token gate present in prepared block
+  (1556B, $http_x_ipin_token/$http_authorization/$arg_token, 401 when absent); block not enabled (correct);
+  nginx -t ok; no ipin cert yet (expected, http-01 needs DNS first). sites-enabled still only yaoyaoai.
+  First run false-flagged token gate (grep case); fixed pattern, re-run clean. Recorded honestly.
+- Enable path already prepared: /opt/ipin/enable-public-443.sh (guard aborts exit 2 while DNS missing, verified in 443dns batch).
+  After DNS: run check (expect exit 0) -> enable script -> public https health + token 401/200 + existing sites regression.
+
+[3] macOS compile + logic verification (cloud runner labeled, NOT real Mac hardware)
+- No Mac hardware available; Mach-O cannot run on this Linux VM: "./ipin-x86_64-macos-s id" -> Exec format error (exit 126). Exact blocker for runtime.
+- Cross-compile fresh from current source (zig cc -O2 -s): aarch64-macos 158,632B sha256 9d8a8b85...,
+  x86_64-macos 135,670B sha256 1a12d45c...; file: Mach-O 64-bit arm64/x86_64 PIE; header magic 0xfeedfacf,
+  cputype 0x100000c/0x1000007, filetype 2 (execute). Only linked libs: /usr/lib/libSystem.B.dylib + /usr/lib/dyld (strings).
+  zig objcopy cannot strip Mach-O ("not an ELF file"); used cc -s instead. Binaries copied back to shell/macos/ (replacing stale 167,664/136,591).
+- Apple-specific code paths (compile-verified only): _DARWIN_C_SOURCE for struct ip_mreq; __APPLE__ caps os=macos,
+  battery/wifi/sensors unknown (st2:unknown), no /sys scan. mac target -Wall: 3 warnings (same class as Linux build).
+- Logic verification on Linux with identical sources (workflow steps simulated): gcc build ok;
+  init mac-runner -> ipin1 id; hq 18093 + node --once ok registered/reported/alive; search macsmoke20261226 hits=1;
+  classify study english exam -> class=study scores=0,3,0,0,0,0.
+- GitHub Actions workflow prepared locally shell/macos/github-actions-macos.yml (YAML parsed ok;
+  matrix macos-14 arm64 + macos-13 x86_64, native cc build + init/hq/node/search/classify smoke + artifact upload).
+  NOT pushed (task forbids pushing new code to public repo). Running it needs owner decision: private repo + copy to .github/workflows/.
+  Even then it is a GitHub cloud runner, must be labeled as such, not real-device verification.
+- Unverified: actual macOS runtime, Gatekeeper/quarantine first-run, codesign/notarization, launchd autostart, battery/wifi caps on Mac.
+
+[4] Paper data
+- notes/paper-data-2026-12-26.md extended: size table (snapshot 2026-12-26 02:00 CST, builds in flux across parallel batches),
+  speed table (gateway opt batch + cross-border Azure + PC), survival matrix, device matrix; every number dated+sourced, unmeasured marked unverified.
+
+Unverified summary: Azure 8h/24h + reboot; DNS A record (browser channel); macOS runtime/Gatekeeper; public 443 live; ordinary-user install.
+Not published, not pushed to GitHub, no promotion. PARTIAL.

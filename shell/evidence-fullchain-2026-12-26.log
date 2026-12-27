@@ -1,0 +1,128 @@
+IPIN three-layer full-chain check + optimization 2026-12-26 CST (PARTIAL, not released, not pushed)
+Bench: shell/bench-fullchain.py (isolated /tmp HQ+gateway+midlayer+public+mesh;
+50 simulated C nodes x ~32 reported entries = 1600, then 50 persistent
+connections; store 475KB -> 2200 entries / 101 nodes by gateway phase).
+VM is shared (1.5 CPU); absolute numbers are this-host only, before/after
+is same script, same shapes. Real-device checks were read-only.
+
+== Bottlenecks found (before) ==
+1. Native QUERY 21 req/s, p50 2034ms at 50 concurrent: class ranker
+   re-classified every entry (50 keyword scans) per query, under the
+   HQ global store lock. Verify + reply send + full store rewrite were
+   also inside that lock.
+2. Heartbeat 931 req/s: every beat rewrote the whole store.txt, which
+   also invalidated gateway/midlayer stat caches (first gateway search
+   after a store change = 85ms tfidf index rebuild vs 4-5ms steady).
+3. store_save 1MB serialize buffer: at >1MB serialized store,
+   serialize returns 0 and the old code truncated store.txt to empty
+   (silent data loss at ~1600 average entries; proven by construction,
+   regression check below with 1.27MB store).
+4. Gateway/public search unbounded hits: common word = 1518 hits
+   (~450KB JSON); HTTP tfidf search 101 req/s p50 96ms.
+5. Midlayer common-word query 60ms in-process (CLI 218ms): N+1 row/tag
+   fetch per candidate, whole term_df reload per query, doc-norm
+   aggregation over ~18k vector rows, vector_backend import probe
+   per query.
+6. Mesh relay single-threaded accept loop: one dead neighbour (no
+   connect timeout) stalled all relay/announce; listen backlog 16.
+7. HQ caps below 50-node reality: ONLINE 64, relay queue 32, punch
+   endpoints 64, listen backlog 16. seen dedup linear scan + fopen
+   per entry. Public entry(title) full scan (no title index);
+   /health opened public.db + 3 COUNTs per request.
+
+== Fixes ==
+- shell/linux/ipin.c (windows regenerated via gen_win.py):
+  cached class index (incremental on append, rebuild after
+  delete/sync); verify/send/relay outside STORE_LOCK (relay via
+  dup'ed fd); heartbeat save throttled to 30s
+  (IPIN_HQ_HEARTBEAT_SAVE_SEC; register/report/delete still save
+  immediately; last_seen lag <=30s vs 300s online window);
+  store buffer 8MB + atomic tmp/rename save + serialize-failure
+  keeps old file; seen hash set + kept-open append; ONLINE 256 /
+  RQUEUE 128 / PUNCHEP 256; backlog 256; TCP_NODELAY.
+- shell/gateway/ipin_gateway.py: search/public_search limit
+  (default 50, max 500; count=returned, total=all matches) across
+  HTTP/WS/MCP; public search SQL-side filter; public title index;
+  public status stat-keyed cache for /health.
+  (Trigram FTS for public search was tried and reverted: common
+  word 5.6ms vs scan 2.4ms and DB 1.6MB->3.6MB at 2200 entries.)
+- shell/midlayer/ipin_midlayer.py: top-k before row/tag fetch;
+  df cache across queries (PRAGMA data_version invalidation);
+  vec_norm2 precomputed at index time (+ migration backfill);
+  candidate caps (FTS BM25 top-300, vector cosine in SQL top-300;
+  count = candidates scored); vector_backend cached.
+- shell/mesh/ipin_mesh.c: thread per connection, backlog 128,
+  2s bounded connect, TCP_NODELAY, atomic counters, DATA/STATS locks.
+- Rebuilt shell/linux/ipin (120,976B) and shell/mesh/ipin-mesh
+  (104,968B). Windows/Android/macOS cross-compile checked with zig
+  (compile only, not run). Production HQ/gateway NOT redeployed.
+
+== Before -> after (same bench; after = second run) ==
+L1 50-node register+report wall      1.68s -> 1.46s (1218 -> 1403 entries/s, fails 0/50 both)
+L1 heartbeat 50conn x20              931 -> 6354 req/s, p50 46.0 -> 4.2ms
+L1 native QUERY 50conn x10           21 -> 1036 req/s, p50 2034 -> 41.8ms
+L1 REPORT 50conn x10                 716 -> 900 req/s, p95 177 -> 61ms
+L3 HTTP search tfidf 20x10           101 -> 305 req/s, p50 95.9 -> 21.3ms (hits 1518 -> 50, total 1618)
+L3 HTTP search rule (rare) 20x10     449 -> 574 req/s, p50 15.2 -> 13.0ms
+L3 HTTP health 20x10                 2203 -> 2944 req/s, p50 3.4 -> 3.2ms
+L3 HTTP write 20x5                   170 -> 172 req/s, p50 113 -> 113ms (python Ed25519 sign+verify, single NativeHQ lock; unchanged, CPU-bound)
+L3 MCP search tfidf serial x20       p50 15.7 -> 2.8ms
+L3 search after 50 heartbeats        85ms rebuild -> 4.2ms steady; store mtime unchanged by heartbeats (isolated check)
+L2 midlayer sync 2200 entries        697 -> 875ms CLI (noise; includes norm compute)
+L2 midlayer query CLI x10            p50 218 -> 98ms
+L2 midlayer query in-process         60.1 -> 16.5ms p50 (common word; count 1545 -> 600 candidates)
+L2 midlayer query rare in-process    0.25 -> 0.08ms p50
+DUAL public search common            p50 6.55 -> 2.39ms (hits 1538 -> 50, total 1538)
+DUAL public search rare              p50 6.06 -> 6.16ms (scan; bounded by 4096-entry core cap)
+DUAL public entry / devices / status p50 0.17 / 0.17 / 0.00ms (status cached)
+MESH test_mesh.py                    rc=0 both (~24s, announce-paced)
+MESH test_mesh_multihop.py           3 broadcast-discovery FAILs before AND after
+                                     (old binary reproduced; sandbox UDP broadcast
+                                     refused, documented PARTIAL; 4-hop relay ok)
+
+== Regression ==
+core test_core/test_proto/test_keys/test_classify/test_aead/test_attack: all rc=0
+  (attack 58/58)
+gateway test_gateway.py 50/50; test_gateway2.py 15/15 (no embed env;
+  with IPIN_EMBED_MODEL but no onnxruntime in system python: 15/16,
+  onnx check fails on missing module = environment, not regression);
+  test_public.py 26/26 (dual DB)
+midlayer test_midlayer.py 35/35; test_midlayer_frame.py 30/30
+bridges test_bridges.py rc=0; tool test_install.py rc=0
+HQ targeted check: 1.27MB store (3500 entries) + report -> 3501
+  entries, no truncation; tail entry queryable; relay online +
+  queued delivery ok; forged frame rejected, HQ alive.
+MCP official SDK client: not run this round (mcp package absent);
+  MCP stdio search exercised in bench x20.
+
+== Real devices (read-only, 2026-12-26 ~11:05-11:09 CST) ==
+Meizu 20 (24h survival running, not interrupted): pid 13966,
+  battery 92% not charging, alive cadence 30s (last 11:07:46 at check).
+  NOTE: log shows node restart 11:03:46 (start mode=formal; also
+  HQ-lost auto-restarts 10:45:54 and 10:59:06) and HQ total entries
+  42 -> 46, i.e. an upgrade/restart happened after the 10:35:23 24h
+  start recorded in evidence-survival-24h-start. Per that file's
+  counting rules the 24h clock resets on upgrade/manual restart;
+  parent to decide new start. This check did not restart anything.
+Samsung SM-G9900 (adb via PC): org.ipin.node pid 14498 alive,
+  battery 37%, last alive 11:05:32 at 11:08 check (gap 101s before
+  that: Doze stretching heartbeat, not dead at check time).
+MatePad Air (adb via PC): org.ipin.node pid 27606 alive, battery 84%,
+  alive cadence 30s, last 11:08:27.
+Server: https://ipin.yaoyaoai.top/health 200 in 1.38s from this VM
+  (proxy path, latency not representative); /public/search 401
+  (nginx token gate, by design). Production binaries not upgraded
+  with these fixes; HQ/gateway on Aliyun still run previous build.
+
+== PARTIAL / unverified ==
+- Fixes not deployed to Aliyun HQ/gateway or any real device;
+  Android/Windows/macOS binaries compile-checked only.
+- Gateway write throughput still capped ~170/s by pure-Python
+  Ed25519 + single connection lock (GIL); needs native crypto or
+  process pool, not done.
+- Midlayer count is candidates scored when matches exceed cap 300;
+  stored vec_norm2 is approximate between re-indexes (IDF drift).
+- Public rare-word search still scans (bounded, ~6ms at 2200).
+- 50-node sim is one host loopback; real-network NAT/relay latency,
+  mesh real radio, broadcast discovery on real LAN unverified.
+- Meizu 24h survival: clock status needs parent decision (above).

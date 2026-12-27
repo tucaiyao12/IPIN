@@ -1,0 +1,49 @@
+IPIN common-call scale 2026-12-26 PARTIAL
+Computer loopback: 1 high + 128 mid shards x 256 signed directory
+nodes = 32768 nodes; LIVE=8/shard = 1024 nodes with own TCP
+connection declaring status=2 (light.sim=3 shard0/node0 SIMULATED).
+AI level2 at high layer. Script test_common_call_128.py, computer
+E:\yaoyao-work\ipin-commoncall128\run128c.log (13/13) + run128.log
+(12/12) + run128b.log (AI_CONNS=256 failure round, see below).
+Same computer also held another agent's 256-shard hold network;
+avail start ~4.9-5.2GiB, min_avail 1393-1463MiB, guard not tripped.
+
+Setup 31.1-31.9s (native Ed25519 sign on Windows OpenSSL after fix).
+seq 32: p50 16.5-16.7ms p95 ~30ms, ~50/s.
+par128 (1 node/shard, 128 AI conns, 3 rounds): wall 0.11-0.14s,
+933-1172/s, p50 24-42ms, 128/128 ok+call_id matched each round.
+par1024 grouped (8/shard): wall 0.82s, 1244/s, p50 93ms p95 116ms,
+1024/1024. par1024 interleaved (round-robin shards, 2 rounds):
+wall 0.84-0.86s, 1188-1223/s, p50 80-85ms p95 108-112ms,
+1024/1024 ok+matched. Interleaving barely helps: ceiling ~1.2k
+calls/s on this computer is high-layer dispatch (32 workers +
+inline fallback) + per-shard cap lane serialization (1 in flight
+per shard) + sign/verify chain, not target ordering.
+single AI conn 32 concurrent: wall 0.03-0.04s, 32/32 matched
+(after call_id matching fix; before fix 0/32 matched).
+L2 light.sim denied, owner+confirm on (simulated), stranger denied.
+
+Mechanism problems found + fixed en route:
+1. Native Ed25519 ctypes had no argtypes: Windows OpenSSL path
+   raised ArgumentError int-too-long on EVERY sign (64-bit pointer
+   passed as C int). Fixed argtypes both libsodium+OpenSSL in
+   gateway/ipin_gateway.py + native-error fallback to pure Python.
+   Windows backend=openssl, sign 0.085ms, verify 0.105ms, bad sig
+   rejected. This was the unverified Windows DLL item from the
+   common-query optimization.
+2. Concurrent cap_calls on one connection got each other's
+   replies (FIFO waiter matching): 32/32 mismatched. Fixed
+   CAP_RESULT waiter matching by call_id in FedClient
+   (highlayer/ipin_federation.py) and MidClient
+   (midlayer/ipin_midlayer.py); unmatched keyed replies dropped.
+   After fix 32/32 matched. Query/fetch replies on one conn are
+   still FIFO (no request id in frozen frames) -- known boundary.
+3. High layer default max_conns=256: AI_CONNS=256 pool + owner +
+   probe exceeded it, excess connections closed, dead pool conns
+   kept failing calls (grouped round 844/1024). Configurable via
+   IPIN_FED_MAX_CONNS/--max-conns; default unchanged. Client pools
+   must evict dead connections.
+
+PARTIAL: loopback only, simulated light, directory nodes beyond
+1024 live not online, one computer (plus co-resident 256-shard
+hold), no WAN, no 448-shard common call (GitHub quota spent).

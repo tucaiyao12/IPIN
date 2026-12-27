@@ -1,0 +1,13 @@
+prod node list read-only lines 18 sha256 83aec8146b6f4deaa0d60df6f12e95793b21480a0e3de78bf39778f8a643746a
+isolated grandfather approved 18 of 18
+stranger search pending True
+grandfathered local node register outbox: 2 report entries, 2 pending in /tmp/ipin-grandfather-cz2pcis5/node/outbox
+caps: store,report;dev2:os=linux,arch=x86_64,bat=0,wifi=0,bt=?,gps=?,mic=?,cam=0,sens=?
+hq: ok registered
+hq: ok reported eid=6a5bffd4c1e5a36c21205ba73af3c9bc +1 dedup=0 total=1
+hq: ok reported eid=e1a69d2a06b673c6c563d958a5df8e63 +1 dedup=0 total=2
+outbox: flushed 2 entries, pending 0
+hq: ok caps act1:code.list=1,status=2,files.list=2,code.read=2,light.sim=3,code.run=3,code.write=3
+hq: ok alive st2 [st2:unknown]
+grandfathered local node search hits True
+grandfather rehearsal OK PARTIAL (production untouched, isolated only)

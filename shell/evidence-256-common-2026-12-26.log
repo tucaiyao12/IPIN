@@ -1,0 +1,30 @@
+IPIN computer 256-shard integrated common query + common call 2026-12-26 PARTIAL
+Topology: 1 high + 256 Python mid shards x 256 signed directory nodes
+= 65536 nodes / 65536 entries (1/node), LIVE=2/shard = 512 live nodes,
+128 AI connections, loopback on Tu computer. Env slimming disclosed:
+IPIN_MID_CACHE_KB=512 IPIN_MID_DISPATCH_WORKERS=4 IPIN_MID_MAX_CONNS=64.
+Memory guard: abort+cleanup if avail physical <1024MiB for 3 samples.
+Script: E:\yaoyao-work\ipin-commoncall128\shell\test_256_common.py
+Raw log: E:\yaoyao-work\ipin-commoncall128\run256.log
+
+Run 1 (avail start 6344MiB): 256/256 shards up 89.0s, join+approve
+256/256, unique learn 256/256, then MEMORY GUARD ABORT avail=782MiB
+during common-query warmup, exit=3, cleanup ok. 256 Python shards do
+not fit alongside other load at 6.3GiB free with 1GiB guard.
+
+Run 2 (avail start 7858MiB): RESULT 13/13, setup 85.2s,
+min_avail=1067MiB (guard not tripped), avail_after=8033MiB.
+common query (english exam, limit50, n=10): queried=256/256
+count=65536 exact failed=[] p50=250.4ms p95=282.1ms max=282.1ms.
+unique learn 256/256. seq call n=32 p50=16.5ms p95=30.0ms 53.4/s.
+common call par 256 (1/shard, 128 workers): round0 997/s p50=82.9ms;
+steady rounds 1215/s p50=36.1ms p95=57.7ms, 1181/s p50=35.0ms
+p95=52.3ms, ok+callid match 256/256 each.
+common call par all-live 512 (128 workers): 1288/s p50=61.2ms
+p95=87.3ms; 1255/s p50=65.4ms p95=98.9ms; ok+match 512/512 each.
+single AI conn 32 concurrent: wall 0.03s body+callid 32/32.
+L2 light.sim denied, owner+confirm on (SIMULATED), stranger denied.
+Real node ipin.exe pid21636 untouched/alive after. Scheduled task
+ipin256 deleted. PARTIAL: loopback, simulated light, directory nodes
+beyond 512 live not online, 1 entry/node, slimmed mid env, run1 guard
+trip shows 256 Python shards need ~7.8GiB free on this machine.

@@ -1,0 +1,60 @@
+IPIN gateway seed-rotation fix evidence 2026-12-26 ~17:52-18:05 CST
+(PARTIAL, not PASS; code only -- production NOT rotated/deployed,
+Meizu 24h untouched, nothing published/pushed)
+
+Blockers fixed (from evidence-taskc-rotation-actions-2026-12-26.log):
+1. gateway name hardcoded "gateway", no CLI option; approved
+   successor identity hit NAME_CONFLICT (old node record permanent,
+   no cleanup) -> prod gateway.seed rotation broke writes.
+2. revoke one-way: re-approve denied verdict=5 with new join_id
+   (mismatch) and same join_id (replay); rollback impossible.
+
+Changes:
+- core/ipin_store.{h,c}: ipin_store_remove_node() removes node
+  record only (name freed), entries kept under old id.
+- shell/linux/ipin.c (windows ipin_win.c regenerated, exe NOT
+  rebuilt): JOIN_DECISION reject/revoke removes node record +
+  online route in the same step, persists, replies node_removed=1
+  (persist failure = explicit STORE_PERSIST_FAILED, re-issuing
+  revoke with fresh id retries cleanup); REGISTER by an approved
+  successor cleans a stale record whose holder is no longer
+  approved (still-approved holder keeps NAME_CONFLICT, no hijack);
+  re-approve after a decided revoke/reject allowed with a FRESH
+  decision join_id (old approve replay still refused by composite
+  decided key; merely-pending mismatch still refused);
+  REPORT/HEARTBEAT(_STATUS) from an approved identity whose record
+  was removed -> err NOT_REGISTERED (pre-approved never-registered
+  legacy report path kept).
+- shell/gateway/ipin_gateway.py: --name / $IPIN_GW_NAME on serve
+  and mcp (default gateway, validated 1..63 utf-8 bytes, no
+  tab/newline), Gateway(name=...), NativeHQ re-registers+retries
+  once on NOT_REGISTERED/pending reply (frame not applied by HQ).
+- shell/gateway/README.md: rotation + rollback procedure.
+  Caveat documented: IPIN_JOIN_APPROVED_IDS env approval overrides
+  revoke; remove from env first.
+
+Isolated drill (real HQ loopback, tmp homes; shell/
+test_gateway_rotation.py): 25/25 ALL PASS
+A same-name: old writes; successor approved but same name refused
+  NAME_CONFLICT while old approved; revoke old node_removed=1,
+  name freed, old entries kept; successor writes as gateway;
+  revoked old cannot write.
+B rollback: revoke successor node_removed=1; replay original
+  approve refused; re-approve old with fresh decision id ok;
+  old gateway writes again, node record gateway=old id.
+C pending strictness: mismatched approve refused, matching ok;
+  revoke then fresh-id re-approve ok.
+D rename: gateway2 writes in parallel while old approved; both
+  nodes present; bad name (tab) refused at startup.
+
+Regressions (same build): core test_attack 82/82 (77+5 remove_node
+checks), core test_join 67/67, shell test_join_approval 38/38,
+test_overflow_fs 61/61, gateway test_gateway 52/52,
+test_gateway2 15/15, serve --help shows --name.
+Linux shell rebuilt locally (shell/linux/ipin) for the drill.
+
+Unverified / not done: production deployment + production seed
+rotation (explicitly not done), Windows exe rebuild/real-device,
+Android/mac builds, store-seed (HQ owner) rotation still has no
+built-in command (separate from gateway identity seed), ordinary-
+person verification, external audit. PARTIAL.

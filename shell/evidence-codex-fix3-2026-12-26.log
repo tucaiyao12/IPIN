@@ -1,0 +1,67 @@
+IPIN Codex-review round-3 six-fix batch 2026-12-26 (PARTIAL)
+Isolated only: NOT deployed to production, NOT pushed to GitHub.
+Conflict check: ACCEPTANCE.md / notes/acceptance-matrix-2026-12-26.md /
+core/test_property_fuzz.c hashes unchanged before/after this batch
+(23c9eff9..., 52637da4..., d7845840...); only related files touched.
+
+1. Core proof expiry inside verifier: ipin_cap_proof_verify() takes
+   `now`; expired (expiry<=now), far-future (>now+3600,
+   IPIN_CAP_PROOF_MAX_TTL) and now<=0 are refused in the function
+   itself, before signature work. Shell callers (linux ipin.c x3,
+   windows ipin_win.c regenerated via gen_win.py) pass time(0);
+   caller window checks kept as defence-in-depth.
+   Tests: proof expired/far-future/now<=0 denied in verifier.
+2. store_rate illegal config fail-closed: ipin_store_rate_init()
+   stores limit/window as-is; limit<=0 or window<=0 refuses
+   everything, no fallback to 600/60 defaults.
+   Tests: limit=0/-5, window=0/-60 all refuse.
+3. REPORT global rate limit (HQ shell): global frame cap
+   6000/min + global entry cap 20000/min (env
+   IPIN_RATE_GLOBAL_REPORT_PER_MIN /
+   IPIN_RATE_GLOBAL_REPORT_ENTRIES_PER_MIN), on top of per-sender
+   600 frames / 2000 entries. Test: second identity with fresh
+   per-sender budget denied by global entry cap, then 1-entry ok.
+4. Collect anonymous-write hardening: documented ANONYMOUS BY
+   DESIGN (ipin_collect.py + ipin_gateway.py docstrings); body cap
+   MAX_BODY=4096 now on BOTH standalone and gateway /collect
+   (gateway was generic 64KiB); global accepted cap 600/600s and
+   global attempt cap 6000/600s counting invalid/oversized posts
+   (checked before body read); illegal RateLimiter config
+   fail-closed; standalone socket timeout 10s; --global-rate CLI.
+   Tests: oversized/invalid refused, global cap, attempt cap,
+   5 illegal-config cases, anonymous-design doc present.
+5. Shared-pool deny log: denied (never-executed, non-pool-switch)
+   calls no longer write SQLite; bounded in-memory ring (200) +
+   counter, exposed as pool_deny_total/pool_deny_ring in status.
+   Executed rows (rate budget) and pool-switch rows (replay guard)
+   still persist; legacy deny rows still pruned by LOG_CAPS.
+   Test: 50+ denies -> 0 SQLite deny rows, ring/total bounded.
+6. Paper EN/ZH/TEX Batch D merged numbers: cap 81/81, join 67/67,
+   fs 58/58, attack 73/73, Linux 180,888 B, APK v0.2.9 188,929 B,
+   tool ipin-tool.pyz 1,508,570 B measured at this revision
+   (sha256 a38a3c2e9e3c30715d80eca5539085b4ac5bc435764459db30b54
+   016b12da035; Windows 238,592 B also re-measured). FS/store.enc
+   wording changed to isolated-tested only, NOT deployed to
+   production (abstract, design, hardening, unverified, conclusion;
+   TEX already had this wording). PDF regenerated from updated
+   EN HTML via WeasyPrint 70.0: 23 pages, 663,917 B, sha256
+   db06dff74514483f41af833acdc8891bf27eea284affb63178653ab430cbbcf1.
+   NOTE: Batch D numbers are the merged-batch baseline as tasked;
+   this round-3 batch's own new tests raise isolated counts to
+   cap 92/92 and attack 77/77 (see below), not yet in the paper.
+
+Isolated regression 2026-12-26 (binaries built to /tmp, repo
+artifacts not overwritten): core test_cap 92/92, test_attack 77/77,
+test_join 67/67, test_fs 58/58; join_approval 38/38 (incl. new
+global REPORT check, run against /tmp-built ipin); collect 40/40;
+public/dual-db 42/42; gateway 52/52; gateway capability
+FAILURES none. Linux shell compiles (gcc -O2 -Wall, pre-existing
+warnings only). Windows source regenerated, not compiled/run.
+Tool pyz NOT rebuilt (gateway/collect changes not yet bundled);
+measured current file only, as tasked.
+
+Unverified: production behaviour of all six fixes (not deployed),
+Windows/Android builds with new core signature, ordinary-person
+validation, external audit, multi-identity flood at scale,
+paper numbers after round-3 test additions.
+PARTIAL, not PASS. No production deploy, no GitHub push.

@@ -1,0 +1,10 @@
+ok   capabilities list {'status': 2, 'files.list': 2, 'light.sim': 3}
+ok   level1 capabilities denied 403
+ok   HTTP status L2 {'ok': True, 'target': 'capnode', 'node_id': 'ipin1qwcch6ilidfumbn75rebm26mp3enwpujajvyistjmpriqmb2fjda', 'capability': 'status', 'required_level': 2, 'level': 
+ok   HTTP files.list L2 {'ok': True, 'target': 'capnode', 'node_id': 'ipin1qwcch6ilidfumbn75rebm26mp3enwpujajvyistjmpriqmb2fjda', 'capability': 'files.list', 'required_level': 2, 'leve
+ok   HTTP light L3 non-owner denied 403
+ok   HTTP light owner ok {'ok': True, 'target': 'capnode', 'node_id': 'ipin1qwcch6ilidfumbn75rebm26mp3enwpujajvyistjmpriqmb2fjda', 'capability': 'light.sim', 'required_level': 3, 'level
+ok   public call denied 403
+ok   MCP tools listed ['ipin_devices', 'ipin_search', 'ipin_public_search', 'ipin_capabilities', 'ipin_call', 'ipin_write']
+ok   MCP light toggle owner {'ok': True, 'target': 'capnode', 'node_id': 'ipin1qwcch6ilidfumbn75rebm26mp3enwpujajvyistjmpriqmb2fjda', 'capability': 'light.sim', 'required_level': 3, 'level
+FAILURES none tmp /tmp/ipin-cap-gw-tou7amnk

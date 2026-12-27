@@ -1,0 +1,14 @@
+IPIN Grid first batch evidence 2026-12-27 (PARTIAL, isolated only)
+- shell/grid/test_grid.py: 54 ok / 0 fail
+- shell/tool/test_false_success.py: 6/6
+- shell/tool/test_spec_final.py: 42 ok / 0 fail
+- tool grid CLI isolated: setup/status/backup-now/change-password ok; menu 16 status ok
+- native linux gcc build ok; isolated init id ok; DPAPI-magic seed on Linux explicitly refused (no silent identity change)
+- windows zig cross-compile ok (/tmp/ipin-grid-win.exe 244736B, DPAPI magic present); NOT run on real Windows
+- not done: PAKE, HQ registry, production deploy, live seed migration, pyz repack, real-device verification
+
+[2026-12-27 audit-fix batch, PARTIAL]
+High: DPAPI magic-first truncated-seed refusal (native C + gateway, isolated init rc=1 seed untouched); trusted-device approve + ttl>delay; signed backup head + rollback refusal + sync destination verify; tool setup refuses envelope overwrite.
+Medium: Chinese names, scrypt OWASP N=131072 + kdf caps + password strength, traversal checks, atomic fsync writes, prune anchor, ForceWipe overlap/broad-path, native atomic seed write + guardian corrupt restore same identity, address collision, per-device lockout, dummy-KDF unknown user, malformed envelope GridError, backup-now manual/same-disk note, env-password warning.
+Auth scope (Tu correction): password = optional Grid reference authenticator, not protocol-mandatory; hosts choose Hello/PIN/pairing/hardware key, headless may use none.
+Tests: grid 71 ok/0 fail; false-success 6/6; spec-final 42 ok/0 fail; Linux native build ok; Windows zig cross-compile ok (/tmp/ipin-win-test.exe 245248B, NOT run on real Windows).

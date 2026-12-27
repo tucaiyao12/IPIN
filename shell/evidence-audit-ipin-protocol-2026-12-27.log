@@ -1,0 +1,34 @@
+IPIN protocol/core audit evidence 2026-12-27 PARTIAL
+Build: gcc -std=c99 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all
+test_aead: ALL CHECKS PASSED (incl S+L malleated rejected, small-order rejected)
+test_attack: 82/82 ok (needs shell/common/ipin_backup.c + ipin_classify.c)
+test_cap: 92/92 ok
+test_classify: ALL CHECKS PASSED (needs shell/common/ipin_classify.c)
+test_core: verify real 1 fake 0
+test_fs: 58/58 ok
+test_join: 67/67 ok
+test_keys: ALL CHECKS PASSED (needs shell/common/ipin_backup.c)
+test_malformed_fuzz: 14874 checks, 0 fails
+test_property_fuzz: rounds=100000 violations total=0
+test_proto: unpack ok, tampered rejected, type-tamper rejected
+Probe (isolated, ASAN detect_leaks=0):
+orig verify=1
+alias id verify_alias=0 (non-canonical y+p pubkey does not forge)
+zero_seed_ok=1
+cert_huge_window=1 verify_now0_nb0=1
+store_bad_id_idx=0 store_name_case_shadow_idx=1
+gate_started99=1 count=1
+join_garbage_approved=6 shared_garbage=6
+pack_type200=132
+legacy_cap_l3=0 decide2_no_proof=3
+Audit doc: notes/audit-ipin-protocol-2026-12-27.md
+
+Fix rerun 2026-12-27 (ASan/UBSan, isolated, PARTIAL):
+test_aead ALL PASSED; test_attack 82/82; test_cap 95/95;
+test_classify ALL PASSED; test_core ok; test_fs 58/58;
+test_join 67/67; test_keys ALL PASSED;
+test_malformed_fuzz 14886 checks 0 fails;
+test_property_fuzz 100000 rounds violations=0; test_proto ok;
+mini cap 11/11. P1/P2/P3/P4/P6/P11 fixed, P5/P8 fixed,
+P7/P9/P10 documented. Scale: no network-wide limit set by owner;
+frame/shard/cert caps are safety/implementation bounds only.

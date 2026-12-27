@@ -1,0 +1,99 @@
+IPIN device upgrade (layered approval) evidence 2026-12-26 PARTIAL, no PASS, not published, no GitHub push
+scope: Windows PC + MatePad Air (root) + Samsung SM-G9900 (NO shutdown/reboot/flash/clear-data)
+Meizu 20: NOT touched (24h survival segment ends 2026-12-27 11:03 CST; no install, no adb)
+hq: hq.example.com:8093 (production HQ itself NOT upgraded in this task; layered
+  enforcement on production HQ remains unverified - nodes carry new layered code,
+  existing identities grandfathered by design once HQ switches)
+builds 2026-12-26 ~14:51 CST:
+  windows ipin.exe 199168B sha256 e00d92c7fc0db78a9de2b135e719b9bc2f5c8b984dd353962a7bf4eb27e07022
+  android native ipin-android-s 194928B sha256 c3dcf922f644345757d4e11ea04408e4d6cf41b124c1db8f4786d6efec735452
+  apk v0.2.8 vc10 164353B sha256 16f80f102080e372d925adfc06faf5f7f6b1281c33baa91640fefaa332416205
+    apksigner verify OK; menu 12 cross-device / 13 switches / 14 collection
+    consent (default on, off stops record+upload, send-one-survival) / 15 forgot;
+    pending-approval state from native log -> status line + notification +
+    status/menu13, cleared on registered/reported
+
+[pre-check 14:52 CST]
+HQ baseline entries=52 nodes=18; winlayer20261226d1/tablayer20261226d1/
+  samlayer20261226d1 all hits=0.
+Identities backed up (seed sha256 orig==backup each):
+  windows TUCAIYAO-pc ipin1b5s235uhb2ytzk3dwjaoxycpk7x7wzgtlu5e6khlm3txvojb7zqa
+    seed e7a0f38c... E:\yaoyao-work\projects\IPIN\backup-layered-20261226\
+  tablet matepad-air (v0.2.6 vc8, pid27606, alive 30s, bat81)
+    seed a91ce0c0... root backup /data/local/tmp/ipin-home-backup-layered20261226
+  samsung samsung-sm-g9900-apk ipin1xs4hlxccpz7xvj72sg2sfyhearpdqqtdyvuiv5wo6qiw2s6bazaq
+    (v0.2.6 vc8, pid14498, Dozing, last alive 12:02:23 - Freecess frozen ~2h50)
+    seed 10231a60... app-data files/ipin-home-backup-layered20261226
+New exe/apk scp to E backup dir, sha256 match local (above).
+
+[windows upgraded 14:52:57-14:55:58 CST]
+Marker share\upgrade-layer.txt; loop bat+old node pid17400 stopped,
+deploy\ipin.exe replaced (e00d92c7...), seed unchanged e7a0f38c..., same id.
+First start via SSH Start-Process died when SSH session ended (pid20300,
+marker already reported eid=ae250473... +1 dedup=0 total 52->53, hits=1);
+relaunched via existing scheduled task IPIN-Node (ipin-run.bat) 14:55:24
+pid14852, still alive 15:05 check, registered/reported dedup, caps ack ok,
+alive 30s bat=100. Note first start log "cap declare: no ack (old HQ?)",
+after relaunch caps ack ok.
+
+[tablet MatePad Air upgraded 14:53:25 CST]
+adb 192.168.137.75:5555 install -r Success v0.2.8 vc10, seed a91ce0c0...
+unchanged. Start registered/reported dedup/alive bat=81. Marker
+share/upgrade-layer.txt via root (chown u0_a225 chmod600 restorecon),
+force-stop+autostart 14:53:37: reported eid=4769c45d... +1 dedup=0
+total 53->54, outbox flushed 0, alive 30s. Dozing heartbeat continues
+(15:02:38-15:04:39 every 30s after screen sleep). Final pid12716 after
+pending-UI attempt (prefs edit failed on quoting, prefs file unchanged,
+node restarted, seed unchanged, alive 15:05:46).
+
+[samsung SM-G9900 upgraded 14:54:01 CST, NO shutdown/reboot/flash/clear-data]
+adb 192.168.137.61:5555 install -r Success while Dozing, v0.2.8 vc10,
+seed 10231a60... unchanged, libipin.so 194928B sha256 c3dcf922... (new).
+Start 14:54:04 already initialized same id, registered/reported dedup/
+alive bat=21. Marker via on-device new native one-shot same identity
+(run-as cannot create share files, SELinux): reported eid=7a049321...
++1 dedup=0 total 54->55, tmp share removed. Awake heartbeat 30s
+(15:01:02/15:01:32/15:02:02 bat=20); screen slept 15:02:20, no alive
+by 15:05:06 check (expected ~5) - Freecess freeze REPRODUCED on new
+version, process pid30628 alive, Dozing. Lock-screen survival still
+NOT passing. Battery 20% discharging at check.
+
+[true report / true store / true query 14:54:43 + 15:05:06 CST]
+HQ search from windows node (new exe, TUCAIYAO-pc identity):
+  winlayer20261226d1 hits=1 [TUCAIYAO-pc] upgrade-layer.txt
+  tablayer20261226d1 hits=1 [matepad-air] upgrade-layer.txt
+  samlayer20261226d1 hits=1 [samsung-sm-g9900-apk] upgrade-layer.txt
+  nodes=18 entries=55 at 14:54, entries=56 at 15:05 (+1 from parallel
+  work, not this task), role=mid index=mid join=approved in search reply
+  (production HQ layered build was deployed by parallel work during this
+  task; this task did not deploy/restart production HQ).
+Each marker hits=0 before, +1 dedup=0 in that node's report, hits=1 after.
+
+[APK menu verification, both devices, uiautomator dump + real taps]
+Tablet (2000x1200 landscape): menu 12 cross-device / 13 switches /
+  14 collection consent / 15 forgot visible; tap 14 -> dialog
+  "collection consent, now on / 1 about (on, default consent) /
+  2 on / 3 off (stop recording, no upload) / 4 send one survival now";
+  tap 4 -> result line "survival report sent (HTTP 200), only
+  system/arch/survival sent" (collect endpoint, whitelist fields).
+Samsung (1080x2340): same menu 12-15 visible, same dialog14 (now on),
+  tap 4 -> same HTTP 200 result line. One real survival row per device
+  sent to https://ipin.yaoyaoai.top/collect (consent default on).
+Pending-approval prompt: code in NodeService (native log "pending join
+  approval" -> prefs flag + notification "Pending approval / dai-pi-zhun"
+  + MainActivity status line/status/menu13 text, cleared on
+  registered/reported); strings verified in classes.dex. NOT triggered
+  on a real device in this task (both devices approved/grandfathered;
+  prefs-simulation attempt failed on shell quoting, prefs unchanged).
+  Device-triggered pending UI = unverified.
+
+[status PARTIAL]
+All 3 nodes on layered-approval build, identities/seeds preserved,
+markers true-reported/stored/queried hits=1, APK menu14 + collect
+HTTP 200 on tablet+samsung. Unverified/limits: Samsung lock-screen
+heartbeat still Freecess-frozen (reproduced); pending-approval UI not
+device-triggered; ordinary-person approval/consent comprehension;
+tool pyz bundled APK payload not refreshed to v0.2.8 in this task;
+long survival / boot autostart (Samsung reboot banned). Meizu 20 not
+touched at all (no install/adb), 24h segment to 2026-12-27 11:03 CST
+uninterrupted by this task. Not published, no GitHub push.

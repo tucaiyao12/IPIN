@@ -1,0 +1,31 @@
+32 shards up setup_s=11.88
+high ready {'high': 'ipin1qe4xodvipulv6vvdkrtmgtd6ztfy3curwtxdpis56yhvxd6jwoka', 'role': 'high', 'federation': True, 'listening': '127.0.0.1:43081', 'bloom': True, 'approved_shards': 0}
+ok   32 shards join+approve joined=32/32
+ok   baseline 32/32 queried count=160 queried=32 count=160
+METRICS baseline_ms {"n": 20, "p50": 286.221, "p95": 447.605, "max": 476.763, "mean": 299.499}
+ok   kill8 first query partial 24 queried 8 named failed first_ms=166.2 queried=24 count=120 failed=[{'shard': 'shard0', 'error': '[Errno 111] Connection refused', 'circuit_open': False}, {'shard': 'shard1', 'error': '[Errno 111] Connection refused', 'circuit_open': False}, {'shard': 'shard2', 'error': '[Errno 111] Connection refused', 'circuit_open': False}, {'shard': 'shard3', 'error': '[Errno 111] Connection refused', 'circuit_open': False}, {'shard': 'shard4', 'error': '[Errno 111] Connection refused', 'circuit_open': False}, {'shard': 'shard5', 'error': '[Errno 111] Connection refused', 'circuit_open': False}, {'shard': 'shard6', 'error': '[Errno 111] Connection refused', 'circuit_open': False}, {'shard': 'shard7', 'error': '[Errno 111] Connection refused', 'circuit_open': False}]
+ok   kill8 30 queries partial-ok circuit_open fast fail failed=[{'shard': 'shard0', 'error': 'shard down (circuit open, last error: [Errno 111] Connection refused)', 'circuit_open': True}, {'shard': 'shard1', 'error': 'shard down (circuit open, last error: [Errno 111] Connection refused)', 'circuit_open': True}, {'shard': 'shard2', 'error': 'shard down (circuit open, last error: [Errno 111] Connection refused)', 'circuit_open': True}, {'shard': 'shard3', 'error': 'shard down (circuit open, last error: [Errno 111] Connection refused)', 'circuit_open': True}, {'shard': 'shard4', 'error': 'shard down (circuit open, last error: [Errno 111] Connection refused)', 'circuit_open': True}, {'shard': 'shard5', 'error': 'shard down (circuit open, last error: [Errno 111] Connection refused)', 'circuit_open': True}, {'shard': 'shard6', 'error': 'shard down (circuit open, last error: [Errno 111] Connection refused)', 'circuit_open': True}, {'shard': 'shard7', 'error': 'shard down (circuit open, last error: [Errno 111] Connection refused)', 'circuit_open': True}]
+METRICS kill8_first_ms 166.190
+METRICS kill8_query_ms {"n": 30, "p50": 190.31, "p95": 253.191, "max": 286.819, "mean": 196.588}
+ok   hang4 first query bounded by shard timeout (<4s, no 10s+retry drag) hang_first_ms=2014.3 queried=20 failed=12
+ok   hang4 breaker queries fast (p50<1000ms) partial-ok p50=158.8
+METRICS hang4_first_ms 2014.328
+METRICS hang4_query_ms {"n": 10, "p50": 158.849, "p95": 213.739, "max": 213.739, "mean": 164.365}
+ok   recovery after cooldown hung shards back (24 queried) rec_ms=150.5 queried=24 failed=[{'shard': 'shard0', 'error': '[Errno 111] Connection refused', 'circuit_open': False}, {'shard': 'shard1', 'error': '[Errno 111] Connection refused', 'circuit_open': False}, {'shard': 'shard2', 'error': '[Errno 111] Connection refused', 'circuit_open': False}, {'shard': 'shard3', 'error': '[Errno 111] Connection refused', 'circuit_open': False}, {'shard': 'shard4', 'error': '[Errno 111] Connection refused', 'circuit_open': False}, {'shard': 'shard5', 'error': '[Errno 111] Connection refused', 'circuit_open': False}, {'shard': 'shard6', 'error': '[Errno 111] Connection refused', 'circuit_open': False}, {'shard': 'shard7', 'error': '[Errno 111] Connection refused', 'circuit_open': False}]
+METRICS_ALL {"baseline_ms": {"max": 476.763, "mean": 299.499, "n": 20, "p50": 286.221, "p95": 447.605}, "hang4_first_ms": 2014.328, "hang4_query_ms": {"max": 213.739, "mean": 164.365, "n": 10, "p50": 158.849, "p95": 213.739}, "kill8_first_ms": 166.19, "kill8_query_ms": {"max": 286.819, "mean": 196.588, "n": 30, "p50": 190.31, "p95": 253.191}}
+federation dead-shard: 7/7 ok, fails=[]
+ok   setup report {'ok': True, 'eid': '42cf7994dbb1ae46', 'added': True, 'catalog_entries': 1}
+ok   1 concurrent same-client calls all answer {0: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1} 73ms
+ok   2 node query fast during slow fetch 10ms
+ok   2 slow fetch still completes 
+ok   4 handlers bounded under slowloris base=13 peak=27
+ok   4 legit query during slowloris 9ms
+ok   4 idle unauthenticated conn closed by deadline 
+ok   3 bloom rebuild fast (distinct snapshot) bloom=11ms query=19ms entries={'2': 3001, '3': 3001}
+ok   3 query not blocked behind bloom rebuild query=19ms
+ok   5 federation baseline query []
+ok   5 query fast+ok during slow federation fetch 31ms failed=[]
+ok   5 slow federation fetch completes (own deadline) None
+ok   5 query breaker not poisoned by fetch []
+ok   6 accept loop survives transient OSError None
+dead-rootcause: 14/14 ok, fails=[]

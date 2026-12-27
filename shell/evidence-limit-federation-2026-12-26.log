@@ -1,0 +1,45 @@
+IPIN federation multi-shard limit evidence 2026-12-26 PARTIAL isolated loopback, production untouched
+extends: shell/test_federation_e2e.py (3 shards, evidence-federation-2026-12-26.log) -> 8/16 shards sequential, teardown between scales
+script: shell/test_federation_limit.py (new; reuses highlayer/ipin_federation.py FederationServer/FedClient + midlayer ipin_midlayer.py serve role=mid subprocesses)
+setup per scale: 2 nodes/shard x10 entries (5 common + 5 shard-unique topic, min_level=2), join JOIN_REQUEST mid->high + approver JOIN_DECISION, warmup 5 + 50 common queries limit=50, fetch 1 eid/shard x3 rounds, kill 25% shards (2/8, 4/16), 20 post-kill queries
+percentile: nearest-index k=round(p/100*(n-1)) sorted, same as test_federation_e2e.pct; client_ms=caller wall, server_ms=high latency_ms
+note: /tmp tmpfs 98% full, TMPDIR under workspace shell/.fed-limit-tmp (removed after); single host 4 CPU shared with parallel tasks, absolute ms are contended-host numbers, not WAN/production
+run1 (same script, before this log): 16/16 ok; 8shards query client p50=173.74 p95=254.414 fetch p50=83.22 p95=100.629 postkill(6 live) p50=119.462 p95=184.88; 16shards query p50=226.693 p95=422.315 fetch p50=28.741 p95=63.143 postkill(12 live) p50=167.479 p95=192.066
+cmd: TMPDIR=shell/.fed-limit-tmp python3 shell/test_federation_limit.py
+ 09:23:38 up  1:51,  0 user,  load average: 3.25, 1.53, 1.14
+=== scale 8shards ===
+tmp /home/hatch/workspace/device-server/shell/.fed-limit-tmp/ipin-fedlimit-8shards-s3yn_yyh
+8shards shards up entries=160 setup_s=4.07
+high ready {'high': 'ipin1qe4xodvipulv6vvdkrtmgtd6ztfy3curwtxdpis56yhvxd6jwoka', 'role': 'high', 'federation': True, 'listening': '127.0.0.1:45693', 'approved_shards': 0}
+ok   8shards all shards join+approve joined=8/8
+ok   8shards common query aggregates all shards queried=8 count=80 hits=50 failed=[]
+ok   8shards unique topic per shard, hits only from owner shard coverage=8/8
+ok   8shards fetch original live via high->shard->node (all shards) fetched=24/24
+8shards killed shards [0, 1]
+ok   8shards killed 2/8 -> partial results + named failures hits=50 hit_shards=['shard2', 'shard3', 'shard4', 'shard5', 'shard6', 'shard7'] failed=[{'shard': 'shard0', 'error': '[Errno 111] Connection refused'}, {'shard': 'shard1', 'error': '[Errno 111] Connection refused'}] queried=6 count=60
+ok   8shards post-kill queries stay partial-ok 
+ok   8shards fetch surviving-shard original after kill {'ok': True, 'eid': 'af46309e54ee52a9', 'node_id': 'ipin1wqeizu5ysyxgjkfmg4lpxbx4pz5odubf6hvvmikvvntdmenszqua', 'node_name': 'node-s7-n1', 'title': 's7-n1-note9
+ok   8shards fetch killed-shard eid fails, no text {'ok': False, 'eid': '18d56c7659688fcd', 'denied': False, 'error': 'shard0: [Errno 111] Connection refused', 'shards_queried': 1}
+METRICS 8shards {"entries": 160, "fetch_client_ms": {"max": 72.068, "mean": 38.423, "n": 24, "p50": 28.656, "p95": 70.968, "p99": 72.068}, "killed": 2, "nodes": 16, "postkill_query_client_ms": {"max": 112.292, "mean": 88.479, "n": 20, "p50": 89.433, "p95": 109.183, "p99": 112.292}, "postkill_query_server_ms": {"max": 98.976, "mean": 73.572, "n": 20, "p50": 78.414, "p95": 97.252, "p99": 98.976}, "query_client_ms": {"max": 195.433, "mean": 107.298, "n": 50, "p50": 103.345, "p95": 158.109, "p99": 195.433}, "query_server_ms": {"max": 185.129, "mean": 89.913, "n": 50, "p50": 92.736, "p95": 115.034, "p99": 185.129}, "setup_s": 4.07, "shards": 8}
+8shards teardown done, tmp removed
+=== scale 16shards ===
+tmp /home/hatch/workspace/device-server/shell/.fed-limit-tmp/ipin-fedlimit-16shards-7vc47f2f
+16shards shards up entries=320 setup_s=10.97
+high ready {'high': 'ipin1qe4xodvipulv6vvdkrtmgtd6ztfy3curwtxdpis56yhvxd6jwoka', 'role': 'high', 'federation': True, 'listening': '127.0.0.1:45769', 'approved_shards': 0}
+ok   16shards all shards join+approve joined=16/16
+ok   16shards common query aggregates all shards queried=16 count=160 hits=50 failed=[]
+ok   16shards unique topic per shard, hits only from owner shard coverage=16/16
+ok   16shards fetch original live via high->shard->node (all shards) fetched=48/48
+16shards killed shards [0, 1, 2, 3]
+ok   16shards killed 4/16 -> partial results + named failures hits=50 hit_shards=['shard10', 'shard11', 'shard12', 'shard13', 'shard14', 'shard15', 'shard4', 'shard5', 'shard6', 'shard7', 'shard8', 'shard9'] failed=[{'shard': 'shard0', 'error': '[Errno 111] Connection refused'}, {'shard': 'shard1', 'error': '[Errno 111] Connection refused'}, {'shard': 'shard2', 'error': '[Errno 111] Connection refused'}, {'shard': 'shard3', 'error': '[Errno 111] Connection refused'}] queried=12 count=120
+ok   16shards post-kill queries stay partial-ok 
+ok   16shards fetch surviving-shard original after kill {'ok': True, 'eid': '787bd52b9efe16f9', 'node_id': 'ipin1c7fxt6zlieqpfmpmmxsbtdlobczi5aj75ma6jjaaqonylymaqdha', 'node_name': 'node-s15-n0', 'title': 's15-n0-not
+ok   16shards fetch killed-shard eid fails, no text {'ok': False, 'eid': '18d56c7659688fcd', 'denied': False, 'error': 'shard0: [Errno 111] Connection refused', 'shards_queried': 1}
+METRICS 16shards {"entries": 320, "fetch_client_ms": {"max": 96.349, "mean": 42.866, "n": 48, "p50": 27.16, "p95": 86.339, "p99": 96.349}, "killed": 4, "nodes": 32, "postkill_query_client_ms": {"max": 193.703, "mean": 151.902, "n": 20, "p50": 157.987, "p95": 189.398, "p99": 193.703}, "postkill_query_server_ms": {"max": 175.187, "mean": 133.001, "n": 20, "p50": 125.211, "p95": 171.0, "p99": 175.187}, "query_client_ms": {"max": 310.835, "mean": 198.272, "n": 50, "p50": 195.862, "p95": 296.61, "p99": 310.835}, "query_server_ms": {"max": 298.284, "mean": 181.757, "n": 50, "p50": 185.159, "p95": 276.555, "p99": 298.284}, "setup_s": 10.97, "shards": 16}
+16shards teardown done, tmp removed
+METRICS_ALL {"16shards": {"entries": 320, "fetch_client_ms": {"max": 96.349, "mean": 42.866, "n": 48, "p50": 27.16, "p95": 86.339, "p99": 96.349}, "killed": 4, "nodes": 32, "postkill_query_client_ms": {"max": 193.703, "mean": 151.902, "n": 20, "p50": 157.987, "p95": 189.398, "p99": 193.703}, "postkill_query_server_ms": {"max": 175.187, "mean": 133.001, "n": 20, "p50": 125.211, "p95": 171.0, "p99": 175.187}, "query_client_ms": {"max": 310.835, "mean": 198.272, "n": 50, "p50": 195.862, "p95": 296.61, "p99": 310.835}, "query_server_ms": {"max": 298.284, "mean": 181.757, "n": 50, "p50": 185.159, "p95": 276.555, "p99": 298.284}, "setup_s": 10.97, "shards": 16}, "8shards": {"entries": 160, "fetch_client_ms": {"max": 72.068, "mean": 38.423, "n": 24, "p50": 28.656, "p95": 70.968, "p99": 72.068}, "killed": 2, "nodes": 16, "postkill_query_client_ms": {"max": 112.292, "mean": 88.479, "n": 20, "p50": 89.433, "p95": 109.183, "p99": 112.292}, "postkill_query_server_ms": {"max": 98.976, "mean": 73.572, "n": 20, "p50": 78.414, "p95": 97.252, "p99": 98.976}, "query_client_ms": {"max": 195.433, "mean": 107.298, "n": 50, "p50": 103.345, "p95": 158.109, "p99": 195.433}, "query_server_ms": {"max": 185.129, "mean": 89.913, "n": 50, "p50": 92.736, "p95": 115.034, "p99": 185.129}, "setup_s": 4.07, "shards": 8}}
+federation limit: 16/16 ok, fails=[]
+exit=0
+interpretation (run2 above, client ms): query p50/p95 8shards=103.345/158.109 (n=50) -> 16shards=195.862/296.61 (n=50), ~1.9x for 2x shards on this contended single host (fan-out to every shard, no Bloom routing; per-shard serialized connection, <=32 workers); fetch p50/p95 8=28.656/70.968 (n=24) 16=27.16/86.339 (n=48), routed to one shard so ~flat vs shard count; post-kill query p50/p95 6-live=89.433/109.183, 12-live=157.987/189.398 (n=20), partial results with named shards_failed, count drops exactly by killed shards' common entries (80->60, 160->120), surviving fetch ok, killed-shard eid fetch fails no text.
+vs 3-shard baseline (evidence-federation-2026-12-26.log, 4 nodes/shard): query p50=29.089 p95=44.245, fetch p50=25.966 p95=26.269 -- direction consistent, absolute values not directly comparable (different nodes/shard, host load; run1 vs run2 query p50 differed 174 vs 103 at 8 shards under parallel-task load).
+PARTIAL limits: loopback single host only, no WAN/NAT shard reachability, no >16 shards, no concurrent callers, synthetic short texts, 20-50 samples; latency is contended-host upper-ish bound, not a production/WAN claim. Production untouched, no production code changed (new test script only).

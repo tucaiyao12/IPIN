@@ -1,0 +1,61 @@
+IPIN Grid R4 B片修复证据 2026-12-27 (PARTIAL, 未部署/未推GitHub/未动挂网与真机)
+范围: shell/midlayer/ipin_midlayer.py, shell/highlayer/ipin_federation.py,
+      新增 shell/midlayer/test_audit_r4_regressions.py,
+      旧测试适配新协议(decision目标字段/FedClient钉high):
+      midlayer/test_audit_regressions.py, midlayer/test_audit_r2_regressions.py,
+      test_federation_{cap,e2e,bloom,limit,dead_shard}.py,
+      test_multishard_runner.py, test_relay_federation.py,
+      test_common_call_128.py, test_dead_rootcause.py,
+      test_integrated_128.py, test_integrated_limit.py (仅加 expected_high_id)
+
+B-B1 join_state/hwm 单删/损坏/回滚/签名畸形(revoked=123等) fail-closed:
+     配置批准剔除、墓碑/债务保留、auto-approve 粘性禁用、join_state_error 暴露;
+     federation state 损坏清 config shards、墓碑覆盖 preapproved。
+B-B2 join_state.lock 文件锁 + seq/delta 合并 + refresh 采用磁盘墓碑/债务;
+     federation state 锁 + refresh 合并 + 保存失败快照回滚。
+B-B3 JOIN_DECISION 7字段末字段=目标 shard/high identity, 旧6字段整体拒绝;
+     MidClient/FedClient decision 默认用钉定目标, 无目标拒发。
+B-B4 takedown 债务持久化(join_state v3 + hwm), revoke 先落墓碑+债务再下架,
+     下架计数核验, 启动/query/fetch 前重试, query 排除 revoked 标签, fetch denied。
+B-B5 FedClient 默认钉 high(expected_high_id/$IPIN_EXPECTED_HIGH_ID):
+     query/fetch/cap/decision 未钉拒发, 未钉 reader 丢非 RESULT, join 回复标 unverified;
+     allow_unpinned_high 显式 legacy opt-in; CLI --high-id/--allow-unpinned-high。
+B-B6 tags/terms/strings/tag_edges 孤儿回收(_gc_dictionary), churn 有界。
+B7   \r 转义、未知转义拒绝、raw CR/NUL 拒绝、last_seen 严格 int64、
+     status 尾字段不截断(140字符可入 midlayer; gateway 128 上限 C片未改)。
+B8   busy_timeout + BEGIN IMMEDIATE 写事务, quota/绑定检查与插入跨实例原子。
+B9   共享连接 revoke 只关无其他 route 的连接。
+B10  join 单连接令牌桶(mid+fed), federation pending 全局/每sender/TTL 上限,
+     join_id 防抢/防 bait-switch, registry 上限。
+B11  approved sender 每轮重评, revoke 后回落未批准空闲超时(mid+fed)。
+B12  proof 注册表 FIFO 非阻塞拒绝、权限收紧 0600、锁 fd 不泄漏、until 严格校验。
+B13  unchanged 单/批补 eid binding; 未钉 join 回复 unverified 前缀;
+     federation preapproved sid/endpoint 非法启动报错, decided 有界。
+
+隔离测试(TMPDIR=scratch-r4b/tmp, loopback/temp/合成身份):
+  midlayer/test_audit_r4_regressions.py  RESULT 61/61 (新增对抗)
+  midlayer/test_audit_r3_regressions.py  RESULT 58/58
+  midlayer/test_audit_r2_regressions.py  RESULT 66/66 (连跑6次; 此前2次
+      proof-replay-after-restart 间歇 FAIL, 后续6/6稳定, 未定位根因, 记残余观察)
+  midlayer/test_audit_regressions.py     RESULT 38/38
+  midlayer/test_midlayer_frame.py        checks=30 failed=0
+  midlayer/test_fetch_stale_route.py     RESULT 10/10
+  midlayer/test_midlayer_enc.py          RESULT 36/36
+  midlayer/test_midlayer.py              RESULT 36/36
+  test_federation_cap.py                 RESULT 10/10
+  test_federation_e2e.py                 EXIT 0
+  test_federation_bloom.py               EXIT 0
+  test_federation_limit.py               EXIT 0
+  test_federation_dead_shard.py          EXIT 0
+  test_multishard_runner.py              RESULT 18/18
+  test_relay_federation.py               RESULT 7/7
+
+残余(PARTIAL):
+  - join_state+hwm 成对删除/回滚与新 shard 不可区分, 需外部锚, 未做。
+  - gateway status 128 上限拒 140 字符(gateway/ipin_gateway.py:2670,3305, C片)未改。
+  - thirdparty 旧6字段 decision 被新服务端拒绝(兼容性变化, 非B片未改)。
+  - 双实例 pending 队列不共享(仅状态文件合并); 系统适配延期未验证。
+  - 所有上限均为 env 可调 per-shard/per-instance 安全参数, 未设全网规模限制。
+  - 未部署、未真机、未挂网验证; 结论 PARTIAL 不写 PASS。
+  test_join_approval.py                  EXIT 0
+  test_integrated_limit.py               RESULT 7/7

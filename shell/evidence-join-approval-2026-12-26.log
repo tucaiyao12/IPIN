@@ -1,0 +1,31 @@
+IPIN layered join approval evidence 2026-12-26 PARTIAL
+core test_join: 63/63 ok
+local shell/test_join_approval.py: 25/25 ok
+  node->mid pending/approve/replay-denied/revoke, stranger L2 denied,
+  shared-pool status via gateway public/call no-token ok,
+  node->high direct index=none, mid->high pending/approve,
+  wrong-layer refused, reject denied
+midlayer test_midlayer_frame.py: 30 checks failed=0
+server isolated (Alibaba, /tmp/ipin-join-test, port 18491 role=high):
+  stranger search pending level=1; node join pending;
+  approve ok index=none; node report ok; search hits index=none;
+  stranger again pending; isolated port closed after kill;
+  production ipin-hq active, untouched; tmp cleaned
+not verified: production deployment, APK join UI, ordinary-person validation
+
+closeout 2026-12-26 PARTIAL:
+  strict CAP_CALL confirm field (args substring bypass denied),
+  gateway pool confirm only JSON true ("false"/1/list denied),
+  REGISTER/REPORT flood limits (defaults 30/min/sender,
+  300/min global, 600 REPORT frames/min/sender,
+  2000 REPORT entries/min/sender; denied frame no store change)
+  local shell/test_join_approval.py: 31/31 ok
+  core: test_join 63/63, test_cap 54/54, test_attack 58/58,
+    core/proto/keys/classify/aead rc=0
+  tool: test_install 29/29 (pending_approval asserted),
+    test_spec_final 39/39; ipin-tool.pyz 1304074B
+    sha256 390b6a4658e7a02d5b59cae340264465fc317090ff58814b1ab6ccb688004f0e
+    synced to E:\yaoyao-work\projects\IPIN\tool\ hash verified
+  grandfather rehearsal: evidence-join-grandfather-rehearsal-2026-12-26.log
+    prod node list read-only 18, isolated 18/18 approved,
+    stranger pending, production untouched/not deployed

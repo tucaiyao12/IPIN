@@ -1,0 +1,20 @@
+tmp /home/hatch/workspace/device-server/scratch/ipin-integrated-18owt4eu
+shards up 64 nodes 8192 entries 16384 setup_s 257.0
+high {"high": "ipin1qe4xodvipulv6vvdkrtmgtd6ztfy3curwtxdpis56yhvxd6jwoka", "role": "high", "federation": true, "listening": "127.0.0.1:50931", "bloom": true, "approved_shards": 0}
+ok   64 shards join+approve 64/64
+FAIL AI common query all shards queried=57 count=7296 failed=[]
+common query ms p50 635.4 p95 1195.7
+FAIL unique topic coverage 0/64
+unique query ms p50 443.5 p95 593.3 avg queried approx via bloom
+FAIL AI fetch original via high 0/0
+fetch ms p50 None p95 None
+Traceback (most recent call last):
+  File "/home/hatch/workspace/device-server/shell/test_integrated_limit.py", line 94, in <module>
+    sq=str_c.query("english exam",limit=10)
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/hatch/workspace/device-server/shell/highlayer/ipin_federation.py", line 869, in query
+    return self._call(M.MSG_LABEL_QUERY, obj, M.MSG_LABEL_RESULT)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/hatch/workspace/device-server/shell/highlayer/ipin_federation.py", line 825, in _call
+    raise ConnectionError("connection closed")
+ConnectionError: connection closed

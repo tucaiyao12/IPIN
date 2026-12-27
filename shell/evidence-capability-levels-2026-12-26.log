@@ -1,0 +1,44 @@
+ok   capabilities list {'code.list': 1, 'status': 2, 'files.list': 2, 'code.read': 2, 'light.sim': 3, 'code.run': 3, 'code.write': 3}
+ok   level1 lists capabilities only {'devices': [{'name': 'capnode', 'online': True, 'capabilities': [{'name': 'code.list', 'level': 1}, {'name': 'status', 'level': 2}, {'name': 'files.list', 'lev
+ok   level1 code.list {'ok': True, 'target': 'capnode', 'node_id': 'ipin1z7zcq2vp5uue7rxjc54zm6zvs6wpxfkcls5j4626xpqlo3igjuuq', 'capability': 'code.list', 'required_level': 1, 'level': 1, 'owner': False, 'call_id': 'cap-gw
+ok   level1 code.read denied 403
+ok   level2 code.read {'ok': True, 'target': 'capnode', 'node_id': 'ipin1z7zcq2vp5uue7rxjc54zm6zvs6wpxfkcls5j4626xpqlo3igjuuq', 'capability': 'code.read', 'required_level': 2, 'level': 2, 'owner': False, 'call_id': 'cap-gw
+ok   code.run non-owner denied 403
+ok   code.run owner sandbox {'ok': True, 'target': 'capnode', 'node_id': 'ipin1z7zcq2vp5uue7rxjc54zm6zvs6wpxfkcls5j4626xpqlo3igjuuq', 'capability': 'code.run', 'required_level': 3, 'level': 3, 'owner': True, 'call_id': 'cap-gw-2
+ok   code.write owner {'ok': True, 'target': 'capnode', 'node_id': 'ipin1z7zcq2vp5uue7rxjc54zm6zvs6wpxfkcls5j4626xpqlo3igjuuq', 'capability': 'code.write', 'required_level': 3, 'leve
+ok   HTTP status L2 {'ok': True, 'target': 'capnode', 'node_id': 'ipin1z7zcq2vp5uue7rxjc54zm6zvs6wpxfkcls5j4626xpqlo3igjuuq', 'capability': 'status', 'required_level': 2, 'level': 
+ok   HTTP files.list L2 {'ok': True, 'target': 'capnode', 'node_id': 'ipin1z7zcq2vp5uue7rxjc54zm6zvs6wpxfkcls5j4626xpqlo3igjuuq', 'capability': 'files.list', 'required_level': 2, 'leve
+ok   HTTP light L3 non-owner denied 403
+ok   HTTP light owner ok {'ok': True, 'target': 'capnode', 'node_id': 'ipin1z7zcq2vp5uue7rxjc54zm6zvs6wpxfkcls5j4626xpqlo3igjuuq', 'capability': 'light.sim', 'required_level': 3, 'level
+ok   pool off public denied 403
+ok   pool enable non-owner denied 403
+ok   pool enable owner {'enabled': True, 'entries': 0, 'devices': 0, 'marked_titles': 0, 'caps_shared': False, 'level': 2, 'token_required': Fa
+ok   pool never code.run 403
+ok   pool never code.write 403
+ok   pool never data.delete 403
+ok   pool never perm.set 403
+ok   pool add L3 light item {'ok': True, 'action': 'add_cap', 'target': 'capnode', 'capability': 'light.sim', 'level': 3}
+ok   pool add code.list {'ok': True, 'action': 'add_cap', 'target': 'capnode', 'capability': 'code.list', 'level': 1}
+ok   pool add code.read {'ok': True, 'action': 'add_cap', 'target': 'capnode', 'capability': 'code.read', 'level': 2}
+ok   pool add status {'ok': True, 'action': 'add_cap', 'target': 'capnode', 'capability': 'status', 'level': 2}
+ok   public capabilities list {'capabilities': [{'target': 'capnode', 'capability': 'code.list', 'level': 1}, {'target': 'capnode', 'capability': 'code.read', 'level': 2}, {'target': 'capnode', 'capability': 'light.sim', 'level': 
+ok   public code.read no token {'ok': True, 'target': 'capnode', 'capability': 'code.read', 'required_level': 2, 'public': True, 'level': 2, 'call_id': 'cap-gw-3dd264c8ed4e8abc', 'result': "def greet():\n    return 'hi'\nprint(gree
+ok   public status no token {'ok': True, 'target': 'capnode', 'capability': 'status', 'required_level': 2, 'public': True, 'level': 2, 'call_id': 'cap-gw-83b311c19c13cac4', 'result': 'name
+ok   public L3 bad param refused 403
+ok   public L3 light on {'ok': True, 'target': 'capnode', 'capability': 'light.sim', 'required_level': 3, 'public': True, 'level': 2, 'call_id': 'cap-gw-fbffbe5486916155', 'result': 'l
+ok   public L3 light off {'ok': True, 'target': 'capnode', 'capability': 'light.sim', 'required_level': 3, 'public': True, 'level': 2, 'call_id': 'cap-gw-ef323bcac404aaf4', 'result': 'l
+ok   public L3 rate limit 403
+ok   public never code.run 403
+ok   public never code.write 403
+ok   public never data.delete 403
+ok   pool revoke L3 {'ok': True, 'action': 'remove_cap', 'removed': 1, 'target': 'capnode', 'capability': 'light.sim'}
+ok   public L3 revoked denied 403
+ok   pool revoke owner {'ok': True, 'action': 'remove_cap', 'removed': 1, 'target': 'capnode', 'capability': 'code.read'}
+ok   public revoked immediately denied 403
+ok   MCP tools listed ['ipin_devices', 'ipin_search', 'ipin_public_search', 'ipin_capabilities', 'ipin_call', 'ipin_public_capabilities', 'ipin_public_call', 'ipin_write']
+ok   MCP light toggle owner {'ok': True, 'target': 'capnode', 'node_id': 'ipin1z7zcq2vp5uue7rxjc54zm6zvs6wpxfkcls5j4626xpqlo3igjuuq', 'capability': 'light.sim', 'required_level': 3, 'level
+FAILURES none tmp /tmp/ipin-cap-gw-fns54w64
+core test_cap: 35/35 ok; core six suites rc=0 attack 58/58; gateway 50/50; dualdb 26/26
+owner raise IPIN_CAP_LEVELS=status=3,light.sim=1,code.read=3 -> status:3 code.read:3 light.sim:3 (floor holds)
+aliyun isolated /tmp/ipin-cap-levels test_capability.py: all ok (static binary, production untouched)
+computer new exe transfer blocked by ssh relay stdin limit (<8KB chunks fail); PC new-build unverified

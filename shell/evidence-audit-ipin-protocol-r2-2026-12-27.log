@@ -1,0 +1,36 @@
+IPIN protocol/core audit R2 evidence 2026-12-27 PARTIAL
+Build: gcc -std=c99 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Icore -Ishell/common
+test_aead: ALL CHECKS PASSED
+test_attack: 82/82 ok
+test_cap: 95/95 ok
+test_classify: ALL CHECKS PASSED
+test_core: verify real 1 fake 0
+test_fs: 58/58 ok
+test_join: 67/67 ok
+test_keys: ALL CHECKS PASSED
+test_malformed_fuzz: 14886 checks, 0 fails
+test_property_fuzz: rounds=100000 allows=13571 violations total=0
+test_proto: unpack ok, tampered rejected, type-tamper rejected
+Probe1 (ASAN detect_leaks=0):
+P1 legacy_l3_allow=0/216 decide2_noproof=3
+P2 pack0=0 pack34=0 pack200=0 pack-1=0 pack33=132 pack_over=0 pack_exact=1048707
+Q1 enc2_over_pack=1048781 enc2_over_unpack=0 enc_inner200=189 enc2_inner200=205 enc_inner0=0 enc6_over_pack=1048765
+P2 unpack_signed_unknown34=1 (forward compat)
+P4 issue_ok=1 issue_huge=0 issue_nb0=0 issue_exact366=1 issue_366plus1=0
+P4 verify=1 verify_now0=0 verify_at_na=0 verify_before=0 purpose99=0
+Q3 cert_smallorder_subject_issue=1
+P5 zero_seed=0 out cleared
+P8 gate99=0 gate-1=0 rate99=0
+Probe2 sequential:
+P3 badid=-1 tutu=0 Tutu_shadow=-1 append_bad=-1 append_ok=0
+Q2 trailspace=1 fullwidth=2 empty_other=1 ctrl_name=2 (coexist)
+P3 roundtrip=1 deserialize_shadow=0 deserialize_badid=0 (whole-load reject)
+Q4 rate_neg_first=1 window=-100 neg_second=1 now0=1 count=1; rate_longmin ok no UBSan
+join_garbage_decide=3 (DENY_UNAUTHORIZED)
+Probe_mini two scenarios (no callback / callback deny-all):
+stranger L2 denied, same call_id owner L2 ok (no poisoning),
+stranger L3 denied, owner L3 no-proof denied, exec_count=1 per scenario
+Q5 set_owner_long_trunc_len=57 set_owner_garbage=not-an-id stored
+Q6 private-ci-staging/core/ipin_cap.c legacy still allowlisted?1:0; 12 files differ from core/
+Audit doc: notes/audit-ipin-protocol-r2-2026-12-27.md
+Scale: no network-wide limit set by owner; frame/shard/cert caps are safety/implementation bounds only.

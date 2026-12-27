@@ -1,0 +1,56 @@
+IPIN protocol/core audit R3 evidence 2026-12-27 PARTIAL
+Build: gcc -std=c99 -O1 -g -Wall -Wextra -fsanitize=address,undefined -fno-sanitize-recover=all -Icore -Ishell/common -Ishell/mini
+ASAN_OPTIONS=detect_leaks=0
+test_aead: ALL CHECKS PASSED (incl R2Q1 enc2 inner34/over-cap, enc6 over-cap, enc2 exact-cap)
+test_attack: 90/90 ok
+test_cap: 95/95 ok
+test_classify: ALL CHECKS PASSED
+test_core: verify real 1 fake 0
+test_fs: 58/58 ok
+test_join: 67/67 ok
+test_keys: ALL CHECKS PASSED (incl R2Q3 small-order/zero cert subject rejected)
+test_malformed_fuzz: 14886 checks, 0 fails
+test_property_fuzz: rounds=100000 allows=13571 violations I1=0 I2=0 I3=0 I4=0 I5=0 total=0
+test_proto: unpack ok, tampered rejected, type-tamper rejected
+
+R3 probe (new, isolated fixed seeds):
+Q1 inner matrix: -1/0/6/25/32/33/34/200 -> enc6=0 enc25=0 enc33=0; inner 1/5 -> 190/206/214
+Q1 enc6 exact_payload=1048519 frame=1048707 unpack=1 inner=5 plen=1048519; over_payload=1048520 pack=0
+Q1 enc25 exact_payload=1048503 frame=1048707 unpack=1 inner=5 plen=1048503; over_payload=1048504 pack=0
+Q1 enc33 exact_payload=1048495 frame=1048707 unpack=1 inner=5 plen=1048495; over_payload=1048496 pack=0
+Q1 plain exact=1048707 over=0 type34=0 type200=0
+Q2 normal register=0 nnodes=1; empty/lead-space/trail-space/lead-tab/trail-tab/internal-tab/internal-lf/internal-cr/DEL register=-1 nnodes=0; internal-space register=0
+Q2 shadow ascii=0/-1 fullwidth_coexist=1 nnodes=2 (Unicode folding documented not done)
+R-store CR fields serialize=172 deserialize=0 nodes=0 entries=0
+R-store LONG_MIN serialize=90 tail=-9223372036854775807 deserialize=0
+R-store parse 9223372036854775807/9223372036854775806/-9223372036854775807 -> deserialize=0; 1000000000000000000 -> 1
+Q3 cert zero=0 identity=0 y0=0 noncanon=0 valid=1; tampered-to-identity verify=0
+Q4 rate neg=0 zero=0 longmin=0 started=0 count=0 window=0; first=1 second=1 third=0 back=0 after=1; corrupt-started=0
+Q4 rate corrupt-window/count allow=1 window=2000 count=1 (negative window treated elapsed/reset)
+Q5 owner valid=1 garbage=0 long=0 preserved=1 clear=1 empty=1 null_m=0
+Q5/P11 mini no-callback stranger L2 exec=0 owner same-cid exec=1; deny-callback same
+R-fs identity-session-pub pack_announce=187 unpack=1 pack_enc33=0
+R-fs noncanon-session-pub pack_announce=187 unpack=1 pack_enc33=0
+R1/P1 legacy L3 allow=0/216 decide2-noproof=3
+R-join garbage approved/shared L2=6/6 L3=6 (DENY_LEVEL)
+
+R3 corrupt-state probes (separate processes, expected fail-closed but crashed):
+mini-replay-corrupt rc=1 UBSan ipin_mini.c:208 index 999 out of bounds for char [8][65]
+mini-ncaps-negative rc=1 UBSan ipin_mini.c:45 index -1 out of bounds for ipin_mini_cap [8]
+mini-ncaps-over rc=1 UBSan ipin_mini.c:166 index 8 out of bounds for ipin_mini_cap [8]
+classify-corrupt rc=1 ASan heap-buffer-overflow READ in strlen at core/ipin_index.h:17 via shell/common/ipin_classify.c:26,60
+
+Q6 staging compare:
+core non-test files=33; staging core files=32; all 32 present files byte-identical; DESIGN.md absent (README scope: non-test sources + FREEZE.md)
+shell/mini ipin_mini.c/.h byte-identical
+shell/common backup.c/classify.c/replay_state.h byte-identical; backup.h/classify.h differ only by added explanatory comments in working tree
+FREEZE type table 1-33 matches ipin_proto.h enum names/numbers (grep/manual parse)
+
+Doc stale spots:
+core/ipin_proto.h:296 inner_type 1..255 (code now allocated 1..33 excluding envelope/session)
+core/ipin_proto.h:397 FS shell/HQ wiring NOT done yet (FREEZE/spec say shell wiring implemented/deployed, production rotation untested)
+shell/mini/ipin_mini.h:30 64KiB frame cap (core frame payload cap now 1MiB; mini buffer remains configurable)
+FREEZE 1.2 REGISTER payload name/addr/caps vs ipin_proto.h:28 optional ts/nonce tail; FREEZE 1.7 CAP_CALL 5 fields vs cap proof optional 6th line in ipin_cap.h:90 (tail-field rule needs explicit FREEZE registration)
+
+Scale: owner set no network-wide limit; frame/shard/cert/replay caps are safety/implementation bounds only.
+Audit doc: notes/audit-ipin-protocol-r3-2026-12-27.md

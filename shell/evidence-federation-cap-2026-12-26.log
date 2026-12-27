@@ -1,0 +1,13 @@
+ok cap declared 2
+ok cap declared 2
+ok   unknown route before query target shard unknown; query first so the high layer learns node->shard
+ok   query hits 2
+ok   L2 status via federation light=off
+ok   L2 light denied despite confirm denied level-3 capability needs level-3 caller and owner_confirm=1
+ok   light unchanged 
+ok   owner no-confirm denied denied level-3 capability needs level-3 caller and owner_confirm=1
+ok   owner light ok light=on
+ok   stranger denied denied level 1 may not call capabilities
+ok   replay call_id refused replay call_id refused
+ok   undeclared cap denied capability not declared by target
+RESULT 10/10 FAILURES none

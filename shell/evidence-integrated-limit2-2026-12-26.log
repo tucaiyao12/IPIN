@@ -1,0 +1,14 @@
+tmp /home/hatch/workspace/device-server/scratch/ipin-integrated-fe937obc
+shards up 64 nodes 8192 entries 16384 setup_s 182.3
+high {"high": "ipin1qe4xodvipulv6vvdkrtmgtd6ztfy3curwtxdpis56yhvxd6jwoka", "role": "high", "federation": true, "listening": "127.0.0.1:51951", "bloom": true, "approved_shards": 0}
+ok   64 shards join+approve 64/64
+FAIL AI common query all shards queried=60 count=7680 failed=[]
+common query ms p50 663.6 p95 871.3
+FAIL unique topic coverage 60/64
+unique query ms p50 27.0 p95 444.1 avg queried approx via bloom
+FAIL AI fetch original via high 37/60
+fetch ms p50 27.7 p95 33.8
+ok   stranger zero hits {'hits': [], 'error': 'connection closed'}
+ok   level2 cannot see level3 entries hits=0
+FAIL kill16 partial named failed=13 count=6016 ms=477
+RESULT 3/7 setup_s=182.3 nodes=8192 entries=16384

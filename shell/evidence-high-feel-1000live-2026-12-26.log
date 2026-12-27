@@ -1,0 +1,25 @@
+IPIN high-layer AI feel test, 1000 live + 256 middle shards, 2026-12-26 23:33 CST, PARTIAL
+Topology: Tu computer loopback, high 127.0.0.1:1099, AI identity cc-ai level2,
+256 middle shards, 1000 live nodes (512 existing + 488 added, own identity+conn,
+answers CAP_CALL). Directory 65,536 nodes are NOT live, not counted as live.
+Probe: shell/scratch-alllive/probe_high_feel.py (computer copy
+E:\yaoyao-work\ipin-commoncall128\probe_high_feel.py), read/call only,
+network left holding (status checked_at 23:33:45, added_dead_now=0,
+avail_phys ~4965MiB).
+
+common_query "english exam" limit50 n=10: count=65536 (directory hits),
+  shards_queried=256/256 failed=[], p50=299.8ms p95=332.5ms
+unique_query per shard n=256: shards_ok=256/256 count=256 each,
+  avg_shards_queried=4.12 (Bloom prune), p50=17.6ms p95=22.4ms wall=4.78s seq
+call_seq32 status sequential: ok=32/32 p50=3.4ms p95=4.2ms
+call_all1000 parallel 64 conns r0: ok=1000/1000 wall=0.71s rate=1405/s
+  p50=43.7ms p95=54.7ms bad=[]
+call_all1000 parallel 64 conns r1: ok=1000/1000 wall=0.69s rate=1457/s
+  p50=42.2ms p95=52.0ms bad=[]
+fetch_added488 originals: ok=488/488 wall=0.42s p50=52.3ms p95=64.2ms
+  source=live-node (existing 512 cap-only, no fetch handler, not fetched)
+
+Feel: unique query/fetch/call are tens of ms, single call ~3ms;
+common query asking all 256 shards ~0.3s is the slow path.
+PARTIAL: loopback one computer, simulated status, no WAN, no real actuator,
+long-duration holding stability not yet measured. Not PASS.

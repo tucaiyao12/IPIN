@@ -1,0 +1,54 @@
+IPIN fetch stale-route / dead-conn structured error fix
+2026-12-26 PARTIAL (loopback regression only; not deployed,
+256-shard holding network untouched, private-ci staging and
+production not synced in this task)
+
+Root cause (from evidence-256-allnodes-2026-12-26.log):
+label_report registers route sender->conn for every identity
+reported on a shared connection, but connection cleanup only
+deleted the route for the LAST sender on that conn. The other
+routes stayed pointing at the closed conn; fetch sent into
+the dead socket, the handler raised and sent no reply, and
+the high layer waited the full 6s shard_fetch_timeout ->
+"no reply type 21" instead of fast structured node-offline.
+Live nodes without fetch_handler also silently swallowed
+FETCH_REQUEST -> mid 5s "node fetch timeout".
+
+Fix (shell/midlayer/ipin_midlayer.py):
+- _handle tracks ALL senders seen on the conn; cleanup drops
+  every route still pointing at that conn (a node re-registered
+  on a newer conn keeps its live route).
+- Pending fetch/cap entries carry the conn they were sent on;
+  cleanup wakes only those, so an old conn closing never
+  kills a fetch re-routed over a newer conn.
+- Fetch send failure (dead socket, no clean close noticed):
+  stale route dropped, immediate structured reply
+  ok=false error_code=node_offline. Same guard for cap call
+  ("target node offline", route dropped).
+- Structured error_code added: node_offline,
+  fetch_in_flight, node_fetch_timeout, node_disconnected,
+  node_fetch_error; error strings unchanged for compatibility.
+- MidClient without fetch_handler replies explicit
+  error_code=fetch_not_supported signed as the owning node
+  (fetch_identity for multi-node hosts); without cap_handler
+  replies explicit CAP_RESULT error; fetch-busy reply now
+  also signed as owning node (mid dropped it before).
+- Federation (shell/highlayer/ipin_federation.py) propagates
+  error_code through fetch failure replies (single distinct
+  code kept, else fetch_failed) instead of burying it in the
+  joined error string.
+
+Regression shell/midlayer/test_fetch_stale_route.py 10/10:
+3 identities on one shared conn -> close drops all 3 routes;
+fetch each vanished node 0.001-0.002s error_code=node_offline;
+live no-fetch-handler node 0.002s fetch_not_supported;
+injected dead-socket route fetch 0.001s node_offline + route
+dropped; dead-route cap call 0.001s offline + route dropped.
+
+Not verified: existing midlayer/federation suites could not
+run in this exec sandbox (seed-file writes PermissionError,
+/tmp 98% full) -- syntax compile ok for both edited files;
+rerun test_midlayer_frame/test_federation_e2e/
+test_federation_cap in a writable environment before release.
+Production/256-hold/computer copies still run pre-fix code
+until redeployed; no GitHub push in this task.

@@ -1,0 +1,85 @@
+IPIN A核心组证据 2026-12-25 (本机Linux实测, 非真机)
+
+== 1/2/5/6 核心测试 core/test_keys (42项) ==
+identity id: ipin14qbqtggp2wwroi6bnh4vnkqlt24gdg2zsk6wclbk6quoxr47rxya
+ok   time cert issue
+ok   time cert valid in window
+ok   time cert issuer is identity
+ok   time cert expired rejected
+ok   time cert not-yet-valid rejected
+ok   time cert wrong purpose rejected
+ok   forged expiry extension rejected
+ok   forged subject pub rejected
+ok   attacker cert with stolen issuer id rejected
+ok   time-key signed msg verifies via cert
+ok   time-key msg after expiry rejected
+ok   session cert issue
+ok   session first use accepted
+ok   session replay rejected
+ok   expired session rejected
+ok   session-key signed msg verifies via cert
+ok   backup export
+--- backup sample ---
+IPIN-BACKUP-1
+name=tutu-pc
+id=ipin14qbqtggp2wwroi6bnh4vnkqlt24gdg2zsk6wclbk6quoxr47rxya
+seed=01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3da
+check=1879743a
+---------------------
+ok   backup import
+ok   recovered same id
+ok   recovered same seed
+ok   recovered name
+ok   corrupted seed backup rejected
+ok   corrupted check backup rejected
+ok   duplicate report same index
+ok   duplicate report count stays 1
+ok   changed content adds entry
+ok   same content other node adds entry
+ok   serialize
+ok   roundtrip count stable
+ok   dedup still works after reload
+ok   legacy duplicated lines deduped on load
+ok   encrypted pack
+ok   outer frame is v1 type6
+ok   ciphertext hides plaintext substrings
+ok   recipient decrypts
+ok   decrypted inner type
+ok   decrypted payload restored
+ok   decrypted sender is me
+ok   non-recipient cannot decrypt
+ok   tampered ciphertext rejected (outer sig)
+ok   tampered ct with valid outer sig rejected (MAC)
+ok   tampered tag rejected (MAC)
+ok   old v1 plain frame still unpacks
+RESULT: ALL CHECKS PASSED
+
+== 回归 test_core/test_proto ==
+id: ipin14qbqtggp2wwroi6bnh4vnkqlt24gdg2zsk6wclbk6quoxr47rxya
+same seed same id: yes
+verify real: 1
+verify fake msg: 0
+frame len: 164
+unpack ok: 1 type=1 sender_match=1 payload_match=1
+tampered rejected: 1
+type-tamper rejected: 1
+
+== 2 shell备份恢复E2E ==
+init id=ipin1qfrnarrobphteuriba2p5u2h24xbbje2ffqihgxcuskyq3s2dzmq; backup->restore到新IPIN_HOME后 id相同 (见会话输出)
+
+== 5 shell上报去重E2E (hq+node两次) ==
+report ipin1qfrnarrobphteuriba2p5u2h24xbbje2ffqihgxcuskyq3s2dzmq entries+2 (dedup) total=2
+report ipin1qfrnarrobphteuriba2p5u2h24xbbje2ffqihgxcuskyq3s2dzmq entries+0 (dedup) total=2
+query 'dedup' hits=1
+search hits=1 entries=2
+
+== 4 体积 -Oz+gc-sections+strip (含本组新功能+并行组shell新增) ==
+Linux动态 ipin: 104200 -> 92208
+Linux musl静态 ipin-static-s: 134792 -> 132520
+安卓arm64 musl静态 ipin-android-s: 133384 -> 132248
+注: -Os安卓曾测138288(新功能增量超过-Os节省), 改-Oz+去unwind+build-id=none后131560; 其后并行组shell新增代码重编为132248(上行数字为落盘时实测)
+shell/linux/ipin:             ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, stripped
+shell/android/ipin-android-s: ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), statically linked, stripped
+
+== 未验证 ==
+安卓真机运行未验证; Windows exe未重编未验证; 加密帧shell未接入(仅核心API+测试); 证书链/吊销/助记词/session guard持久化未实现; 自组AEAD未经审计

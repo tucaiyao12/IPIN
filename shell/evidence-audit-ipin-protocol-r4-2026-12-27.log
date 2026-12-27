@@ -1,0 +1,33 @@
+IPIN protocol/core audit R4 evidence 2026-12-27 PARTIAL
+Build: gcc -std=c99 -O1 -g -Wall -Wextra -fsanitize=address,undefined -fno-sanitize-recover=all -Icore -Ishell/common -Ishell/mini
+ASAN_OPTIONS=detect_leaks=0
+test_aead: ALL CHECKS PASSED
+test_attack: 90/90 ok
+test_cap: 95/95 ok
+test_classify: ALL CHECKS PASSED
+test_core: verify real 1 fake 0
+test_fs: 58/58 ok
+test_join: 67/67 ok
+test_keys: ALL CHECKS PASSED
+test_malformed_fuzz: 14886 checks, 0 fails
+test_property_fuzz: rounds=100000 allows=13571 violations total=0
+test_proto: unpack ok, tampered rejected, type-tamper rejected
+
+R4 probe (new, isolated fixed seeds):
+R31 replay999 add=0; ncaps-1 add=0; ncaps999 add=0; unterm-name add=0; unterm-replay add=0; level9 add=0; unterm-l3 set=0 add=0
+R32 classify corrupt build counts0=1 n=1 search=0 ranker=0; neg-nentries n=0; huge-nentries n=4096; extra kwNULL/neg-nextra no crash
+R33 fs_init=1 pack=187; pack zero=0 identity=0 noncanon=0 ownerpub=0
+R34 CR fields ser=181 deser=1 addr/title/text roundtrip exact (incl literal backslash-r + CRLF)
+R34 last_seen LONG_MIN/LONG_MAX/LONG_MIN+1/LONG_MAX-1 exact roundtrip; rawCR snapshot deser=0
+R35 proto.h:296-297 inner 1..33 excl envelope/session; mini.h:30 core 1MiB; FREEZE:24,64-65 REGISTER ts/nonce_hex; FREEZE:130-135 CAP_CALL proof 6th line
+Staging: core non-test files cmp no diff; shell/mini ipin_mini.c and shell/common ipin_classify.c byte-identical; not pushed
+
+New finding R4-1 low: mini add_cap desc tab=1 CR=1 accepted, colon=0 LF=0 (ipin_mini.c:67-68); CAP_DECLARE line format name:level:desc at :342-351; receiver shell parse not in core scope, impact suspected only.
+
+Scale: owner set no network-wide limit; frame/shard/cert/replay caps are safety/implementation bounds only.
+Audit doc: notes/audit-ipin-protocol-r4-2026-12-27.md
+
+R4-1 fix 2026-12-27: desc_ok rejects colon/LF/CR/tab in add_cap and mini_state_ok; FREEZE 1.7 + ipin_proto.h desc charset documented.
+Probe ASan/UBSan: plain=1 empty=1 colon=0 LF=0 CR=0 tab=0 trailCR=0 leadtab=0 CRLF=0 corrupt-desc add=0 PROBE OK
+Suite ASan/UBSan: aead PASS attack 90/90 cap 95/95 classify PASS core ok fs 58/58 join 67/67 keys PASS malformed 14886/0 property 100000 viol0 proto ok mini-cap 11/11
+Staging: ipin_mini.c/FREEZE.md/ipin_proto.h cmp identical, not pushed. PARTIAL.

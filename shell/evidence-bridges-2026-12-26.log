@@ -1,0 +1,129 @@
+IPIN bridges + OTA evidence 2026-12-26 (local VM, loopback, native HQ)
+command: python3 shell/bridges/test_bridges.py
+2026-12-25T18:00:21Z
+tmp=/tmp/ipin-bridges-test-m8x6ub_q
+name: hq-test
+id: ipin16obwq33v4wbtz2ya7rybfzvpdse6kn74euds57pig5ffikact7rq
+name: searcher
+id: ipin1wqf3d6tyo6527bnrjvlpwpa6m733lpceq6237qnnh5vgqjd7kzja
+OK   hq up 
+OK   bridge id == native id (same seed) ipin1bp3imz6y546jxtaxtqsqgmywh63s7inpmum4ytw6lcnbihrnw2oq
+OK   coap bridge up 
+coap-send seq=1 code=2.04 rtt_ms=12.6 payload=ok ok reported eid=d6f98776679d58a4a18f6d18b49a5300 +1 dedup=0 total=1
+coap-send seq=2 code=2.04 rtt_ms=7.5 payload=ok ok reported eid=e468217d2738b58da75a4eb833e73bef +1 dedup=0 total=2
+coap-send seq=3 code=2.04 rtt_ms=7.2 payload=ok ok reported eid=6cb26bd73df202fb497d5c7d54d9accb +1 dedup=0 total=3
+coap-send sent=3 rtt_ms min=7.2 max=12.6
+OK   coap-send x3 ok wall_ms=111
+coap-send seq=9 code=4.01 rtt_ms=0.4 payload=error bad or missing token
+coap-send sent=1 rtt_ms min=0.4 max=0.4
+OK   coap wrong token -> 4.01 
+OK   coap duplicate CON acked twice 
+hits=3 nodes=1 entries=4
+[coap-bridge] coap:temp01: coapword temp=21.5 seq=1 ts=1798221621 via=coap (score 1)
+[coap-bridge] coap:temp01: coapword temp=21.5 seq=2 ts=1798221621 via=coap (score 1)
+[coap-bridge] coap:temp01: coapword temp=21.5 seq=3 ts=1798221621 via=coap (score 1)
+OK   hq search coapword hits=3 
+OK   hq search rejected word hits=0 hits=0 nodes=1 entries=4
+OK   hq search dup word hits=1 (dedup) hits=1 nodes=1 entries=4
+[coap-bridge] coap:temp01: coapdupword temp=22 seq=50 ts=1798221621 via=coap (score 1)
+OK   mqtt broker up 
+mqtt-pub seq=1 topic=ipin/report/hum01 qos=1 ack_ms=0.2
+mqtt-pub seq=2 topic=ipin/report/hum01 qos=1 ack_ms=0.2
+mqtt-pub seq=3 topic=ipin/report/hum01 qos=1 ack_ms=0.1
+OK   mqtt-pub qos1 x3 ok wall_ms=92
+mqtt-pub seq=9 topic=ipin/report/hum01 qos=1 ack_ms=0.1
+hits=3 nodes=1 entries=7
+[mqtt-bridge] mqtt:hum01: mqttword hum=48 seq=1 ts=1798221624 via=mqtt (score 1)
+[mqtt-bridge] mqtt:hum01: mqttword hum=48 seq=2 ts=1798221624 via=mqtt (score 1)
+[mqtt-bridge] mqtt:hum01: mqttword hum=48 seq=3 ts=1798221624 via=mqtt (score 1)
+OK   hq search mqttword hits=3 
+OK   hq search mqtt rejected hits=0 hits=0 nodes=1 entries=7
+OK   mqtt retained bridge status {"bridge": "mqtt-bridge", "id": "ipin1bp3imz6y546jxtaxtqsqgmywh63s7inpmum4ytw6lcnbihrnw2oq", "ts": 1798221622}
+coap burst 20 in 0.23s = 88.1 msg/s (incl. process start)
+OK   coap burst 20 ok 
+mqtt burst 50 published in 0.08s = 604.9 msg/s; hits=50 nodes=1 entries=77
+OK   mqtt burst 50 forwarded 
+ble adv bytes=26 uuid=4950494e-0001-4000-8000-000000000000 caps=3 roundtrip=True
+ble round=1 nack missing=6
+ble mtu=23 frame_bytes=196 fragments=14 sent=15 dropped=6 duplicated=1 rounds=2 reassembled=True signature=True
+ble forwarded to HQ: ok reported eid=b8564c399194f218d36807dbf5271f96 +1 dedup=0 total=78
+OK   ble-sim mtu=23 loss=0.2 
+ble adv bytes=26 uuid=4950494e-0001-4000-8000-000000000000 caps=3 roundtrip=True
+ble mtu=247 frame_bytes=196 fragments=1 sent=1 dropped=0 duplicated=0 rounds=1 reassembled=True signature=True
+ble forwarded to HQ: ok reported eid=a3cbe7fa066fe3ad71995818929eda99 +1 dedup=0 total=79
+OK   ble-sim mtu=247 loss=0 
+hits=2 nodes=1 entries=79
+[ble-bridge] ble:sim-sensor: ble-sim reading seq=21627656 ts=1798221627 via=ble (score 1)
+[ble-bridge] ble:sim-sensor: ble-sim reading seq=21628368 ts=1798221628 via=ble (score 1)
+OK   hq search ble-sim hits=2 
+bluetoothctl: not installed
+hcitool: not installed
+hciconfig: not installed
+AF_BLUETOOTH HCI socket: [Errno 97] Address family not supported by protocol
+BLOCKED /sys/class/bluetooth missing (no adapter)
+BLOCKED bluetoothctl not installed
+BLOCKED hcitool not installed
+BLOCKED hciconfig not installed
+BLOCKED HCI socket unavailable: [Errno 97] Address family not supported by protocol
+ble real-radio scan/advertise: NOT VERIFIED on this machine
+OK   ble-scan honest result (blocked here or present) 
+publisher ipin1iflfd5pyfin7eo6xmj3hxgssmqkdncs73s3q4akuwmqelojsbnva
+patch /tmp/ipin-bridges-test-m8x6ub_q/android.patch bytes=51133 old=152624 new=142208 publisher=ipin1iflfd5pyfin7eo6xmj3hxgssmqkdncs73s3q4akuwmqelojsbnva
+ops copy=270 (65761 bytes) literal=243 (76447 bytes)
+traffic patch=51133 full=142208 saving=64.0% | vs zlib(full)=97848 saving=47.7%
+OK   ota make-patch android 
+applied android-old -> android-new bytes 152624->142208 sha256=6ee5d4c1c41797ce backup=/tmp/ipin-bridges-test-m8x6ub_q/android.bin.bak
+OK   ota apply android hash == new 
+rolled back /tmp/ipin-bridges-test-m8x6ub_q/android.bin bytes=152624 sha256=387411e8c2b4496d
+OK   ota rollback android hash == old 
+patch /tmp/ipin-bridges-test-m8x6ub_q/windows.patch bytes=21093 old=153600 new=150528 publisher=ipin1iflfd5pyfin7eo6xmj3hxgssmqkdncs73s3q4akuwmqelojsbnva
+ops copy=389 (117943 bytes) literal=375 (32585 bytes)
+traffic patch=21093 full=150528 saving=86.0% | vs zlib(full)=88657 saving=76.2%
+OK   ota make-patch windows 
+applied windows-old -> windows-new bytes 153600->150528 sha256=0a3b6225fff0034b backup=/tmp/ipin-bridges-test-m8x6ub_q/windows.bin.bak
+OK   ota apply windows hash == new 
+rolled back /tmp/ipin-bridges-test-m8x6ub_q/windows.bin bytes=153600 sha256=0aca359243c6516f
+OK   ota rollback windows hash == old 
+patch /tmp/ipin-bridges-test-m8x6ub_q/linux-static.patch bytes=423820 old=112768 new=1030488 publisher=ipin1iflfd5pyfin7eo6xmj3hxgssmqkdncs73s3q4akuwmqelojsbnva
+ops copy=383 (103163 bytes) literal=374 (927325 bytes)
+traffic patch=423820 full=1030488 saving=58.9% | vs zlib(full)=477405 saving=11.2%
+OK   ota make-patch linux-static 
+applied linux-static-old -> linux-static-new bytes 112768->1030488 sha256=980ac128de976c3c backup=/tmp/ipin-bridges-test-m8x6ub_q/linux-static.bin.bak
+OK   ota apply linux-static hash == new 
+rolled back /tmp/ipin-bridges-test-m8x6ub_q/linux-static.bin bytes=112768 sha256=74de38c2d53581dd
+OK   ota rollback linux-static hash == old 
+OK   ota rebuilt linux binary runs ipin init <name> | hq [port] [--backup ip:port] | node <hq:port|auto> <dir> [--o
+OK   ota corrupt patch rejected, target untouched error patch body hash mismatch (corrupt patch)
+OK   ota wrong publisher rejected error publisher mismatch: patch=ipin1iflfd5pyfin7eo6xmj3hxgssmqkdncs73s3q4akuwmqelojsbnva expected=ipin1aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+OK   ota unsigned apply refused by default error refusing to apply without --publisher-id (or explicit --allow-unsigned)
+OK   ota wrong base rejected error wrong base: target sha256=980ac128de976c3c9e3c4dcc09eee1f4011d839f5d967344d206edcaf64db522 patch expects 74de38c2d53581dd8ba9d44cb3f94c994e3899b90d4a7ed4c53b10fa63f3b431; target untouched
+--- coap.log (tail) ---
+forwarded coap coap:temp01 -> ok reported eid=8cee40690a47719bff0cfb368634c51b +1 dedup=0 total=23
+forwarded coap coap:temp01 -> ok reported eid=79b22ecf4fc7f5c116b05d0766ce9503 +1 dedup=0 total=24
+forwarded coap coap:temp01 -> ok reported eid=fa91e6be6b160ea7cd5b183b83a15bba +1 dedup=0 total=25
+forwarded coap coap:temp01 -> ok reported eid=3f07520748046b9cfbe863d63c186085 +1 dedup=0 total=26
+forwarded coap coap:temp01 -> ok reported eid=da7afdd58ea620e5446c12d95de2a1f1 +1 dedup=0 total=27
+stats {"received": 25, "forwarded": 24, "rejected": 1, "duplicates": 1, "hq_errors": 0}
+--- mqtt-bridge.log (tail) ---
+forwarded mqtt mqtt:hum01 -> ok reported eid=7b822912f433a90bf91ad415fbe290f4 +1 dedup=0 total=73
+forwarded mqtt mqtt:hum01 -> ok reported eid=2bb7d464ffb0c8c7aec83cb1a94f0f6c +1 dedup=0 total=74
+forwarded mqtt mqtt:hum01 -> ok reported eid=ab1446fcbd8c6961c50da7bb91bc9af2 +1 dedup=0 total=75
+forwarded mqtt mqtt:hum01 -> ok reported eid=aca8175a84acc20754d4b124a585fe92 +1 dedup=0 total=76
+forwarded mqtt mqtt:hum01 -> ok reported eid=46441a99274b68bd88cf2bd1812cf279 +1 dedup=0 total=77
+stats {"received": 54, "forwarded": 53, "rejected": 1, "duplicates": 0, "hq_errors": 0}
+--- mqtt-broker.log (tail) ---
+mqtt publish id=ipin-pub-hum01 topic=ipin/report/hum01 qos=1 bytes=55 targets=1
+mqtt publish id=ipin-pub-hum01 topic=ipin/report/hum01 qos=1 bytes=55 targets=1
+mqtt publish id=ipin-pub-hum01 topic=ipin/report/hum01 qos=1 bytes=55 targets=1
+mqtt publish id=ipin-pub-hum01 topic=ipin/report/hum01 qos=1 bytes=55 targets=1
+mqtt publish id=ipin-pub-hum01 topic=ipin/report/hum01 qos=1 bytes=55 targets=1
+stats {"connects": 5, "publishes": 55, "delivered": 55}
+--- hq.log (tail) ---
+query 'mqttburst' class=other hits=50
+register ble-bridge ipin1bp3imz6y546jxtaxtqsqgmywh63s7inpmum4ytw6lcnbihrnw2oq
+report ipin1bp3imz6y546jxtaxtqsqgmywh63s7inpmum4ytw6lcnbihrnw2oq entries+1 dedup=0 total=78
+register ble-bridge ipin1bp3imz6y546jxtaxtqsqgmywh63s7inpmum4ytw6lcnbihrnw2oq
+report ipin1bp3imz6y546jxtaxtqsqgmywh63s7inpmum4ytw6lcnbihrnw2oq entries+1 dedup=0 total=79
+query 'ble-sim' class=other hits=2
+FAILURES=0 []
+exit=0

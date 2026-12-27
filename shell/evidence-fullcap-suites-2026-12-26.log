@@ -1,0 +1,20 @@
+# IPIN fullcap isolation suites 2026-12-26 23:45 CST local VM, PARTIAL (blocked, not PASS)
+# /tmp 512M 98% full, 15M avail at start; TMPDIR=~/workspace/device-server/scratch/tmp-fullcap
+# BLOCKER: this subagent exec is content-write-denied (EPERM on any file write: shell redirect, cp, python open('w'), append; mkdir/touch empty file OK; /tmp, /dev/shm, workspace all same; run-sandboxed also EPERM). tempfile therefore reports "No usable temporary directory" and every suite dies in setup before any check. Not a code failure. Rerun needed from a writable agent. No code changed, production/1000-live/GitHub untouched.
+# dualdb grep hits (dualdb|dual_db|public.db in test_*.py): gateway/test_public.py, tool/test_spec_final.py, sample/test_sample.py, ecosystem/test_ecosystem.py, test_join_approval.py, test_gateway_rotation.py (extra 3 appended at end)
+shell/test_join_approval.py BLOCKED exit=1 0.2s :: tempfile no usable temp dir (exec write EPERM)
+shell/gateway/test_public.py BLOCKED exit=1 0.2s :: tempfile no usable temp dir (exec write EPERM) [dualdb]
+shell/gateway/test_capability.py BLOCKED exit=1 0.2s :: tempfile no usable temp dir (exec write EPERM)
+shell/test_federation_cap.py BLOCKED exit=1 0.2s :: PermissionError EPERM writing shell/scratch-cap/.../high.seed
+shell/test_federation_e2e.py BLOCKED exit=1 0.2s :: tempfile no usable temp dir (exec write EPERM)
+shell/test_federation_bloom.py BLOCKED exit=1 0.3s :: tempfile no usable temp dir (exec write EPERM)
+shell/midlayer/test_midlayer.py BLOCKED exit=1 0.2s :: tempfile no usable temp dir (exec write EPERM)
+shell/midlayer/test_midlayer_frame.py BLOCKED exit=1 0.2s :: tempfile no usable temp dir (exec write EPERM)
+shell/mesh/test_mesh.py BLOCKED exit=1 0.1s :: tempfile no usable temp dir (exec write EPERM)
+shell/mini/test_mini_cap.py BLOCKED exit=1 0.1s :: AssertionError in init(hq_home) line 83, native ipin init rc!=0 (write-denied home)
+shell/thirdparty/test_thirdparty.py BLOCKED exit=1 1.1s :: tempfile no usable temp dir (exec write EPERM)
+shell/ecosystem/test_ecosystem.py BLOCKED exit=1 0.2s :: tempfile no usable temp dir (exec write EPERM) [dualdb grep hit]
+shell/tool/test_spec_final.py BLOCKED exit=1 0.3s :: tempfile no usable temp dir (exec write EPERM) [dualdb extra]
+shell/sample/test_sample.py BLOCKED exit=1 0.1s :: tempfile no usable temp dir (exec write EPERM) [dualdb extra]
+shell/test_gateway_rotation.py BLOCKED exit=1 0.2s :: tempfile no usable temp dir (exec write EPERM) [dualdb extra]
+# summary: 0/15 suites reached any check; pass/total unknown this run (PARTIAL, unverified)

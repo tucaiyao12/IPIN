@@ -1,0 +1,81 @@
+=== cap-pc status
+cap-cbjjmawysbhq-2adfa0249ae18018
+ok
+name=cap-pc id=ipin1ttszbb4ckanjuuglbe2hzffftwr6egnde4btqc53deiaozvpt7qa caps=store,report;dev2:os=windows,arch=x86_64,bat=1,wifi=1,bt=1,gps=?,mic=?,cam=1,sens=? status=st2:bat=100,chg=1,wifi=1 light.sim=off
+rc=0
+=== cap-pc files.list
+cap-cbjjmawysbhq-8736605e27c3b3b9
+ok
+pc-alpha.txt
+rc=0
+=== cap-pc light no-confirm
+cap-cbjjmawysbhq-8a9a3c6392e66c43
+error
+permission denied level 3 required owner confirm
+rc=1
+=== cap-pc light on confirm
+cap-cbjjmawysbhq-9af72c011dca3420
+ok
+light.sim=on (simulated)
+rc=0
+=== cap-pc light off confirm
+cap-cbjjmawysbhq-d0ce6b8f0341af62
+ok
+light.sim=off (simulated)
+rc=0
+=== cap-tablet status
+cap-cbjjmawysbhq-01f67bb6bc247a39
+ok
+name=cap-tablet id=ipin17qewucf46mdhdtx6ujdmqegpxvtbyupgaoi2ytkrlsdqrpfavf4a caps=store,report;dev2:os=android,arch=aarch64,bat=1,wifi=1,bt=?,gps=?,mic=1,cam=1,sens=? status=st2:bat=83,chg=0,wifi=0,bt=0 light.sim=off
+rc=0
+=== cap-tablet files.list
+cap-cbjjmawysbhq-341b01ddc3eaec8e
+ok
+tablet-alpha.txt
+rc=0
+=== cap-tablet light no-confirm
+cap-cbjjmawysbhq-952a0ca0524f21d0
+error
+permission denied level 3 required owner confirm
+rc=1
+=== cap-tablet light on confirm
+cap-cbjjmawysbhq-9c3973ab9e492287
+ok
+light.sim=on (simulated)
+rc=0
+=== cap-tablet light off confirm
+cap-cbjjmawysbhq-751aba0c95c3c9fa
+ok
+light.sim=off (simulated)
+rc=0
+---hq log tail
+heartbeat ipin1ttszbb4ckanjuuglbe2hzffftwr6egnde4btqc53deiaozvpt7qa st2:bat=100,chg=1,wifi=1
+register cap-tablet ipin17qewucf46mdhdtx6ujdmqegpxvtbyupgaoi2ytkrlsdqrpfavf4a
+report ipin17qewucf46mdhdtx6ujdmqegpxvtbyupgaoi2ytkrlsdqrpfavf4a entries+1 dedup=0 total=3
+report ipin17qewucf46mdhdtx6ujdmqegpxvtbyupgaoi2ytkrlsdqrpfavf4a entries+1 dedup=0 total=4
+cap declare cap-tablet act1:status=2,files.list=2,light.sim=3
+heartbeat ipin17qewucf46mdhdtx6ujdmqegpxvtbyupgaoi2ytkrlsdqrpfavf4a st2:bat=83,chg=0,wifi=0,bt=0
+register cap-tablet ipin17qewucf46mdhdtx6ujdmqegpxvtbyupgaoi2ytkrlsdqrpfavf4a
+cap declare cap-tablet act1:status=2,files.list=2,light.sim=3
+heartbeat ipin17qewucf46mdhdtx6ujdmqegpxvtbyupgaoi2ytkrlsdqrpfavf4a st2:bat=83,chg=0,wifi=0,bt=0
+heartbeat ipin1ttszbb4ckanjuuglbe2hzffftwr6egnde4btqc53deiaozvpt7qa st2:bat=100,chg=1,wifi=1
+heartbeat ipin17qewucf46mdhdtx6ujdmqegpxvtbyupgaoi2ytkrlsdqrpfavf4a st2:bat=83,chg=0,wifi=0,bt=0
+heartbeat ipin17qewucf46mdhdtx6ujdmqegpxvtbyupgaoi2ytkrlsdqrpfavf4a st2:bat=83,chg=0,wifi=0,bt=0
+cap call cap-cbjjmawysbhq-2adfa0249ae18018 ipin1cbjjmawysbhq57betpq6na7tqd3pkxffmirrmufxlystuqcf2h3a -> cap-pc status req=2
+cap result cap-cbjjmawysbhq-2adfa0249ae18018 from ipin1ttszbb4ckanjuuglbe2hzffftwr6egnde4btqc53deiaozvpt7qa routed
+cap call cap-cbjjmawysbhq-8736605e27c3b3b9 ipin1cbjjmawysbhq57betpq6na7tqd3pkxffmirrmufxlystuqcf2h3a -> cap-pc files.list req=2
+cap result cap-cbjjmawysbhq-8736605e27c3b3b9 from ipin1ttszbb4ckanjuuglbe2hzffftwr6egnde4btqc53deiaozvpt7qa routed
+cap call DENY ipin1cbjjmawysbhq57betpq6na7tqd3pkxffmirrmufxlystuqcf2h3a -> cap-pc light.sim req=3 caller=3 confirm=0
+cap call cap-cbjjmawysbhq-9af72c011dca3420 ipin1cbjjmawysbhq57betpq6na7tqd3pkxffmirrmufxlystuqcf2h3a -> cap-pc light.sim req=3
+cap result cap-cbjjmawysbhq-9af72c011dca3420 from ipin1ttszbb4ckanjuuglbe2hzffftwr6egnde4btqc53deiaozvpt7qa routed
+cap call cap-cbjjmawysbhq-d0ce6b8f0341af62 ipin1cbjjmawysbhq57betpq6na7tqd3pkxffmirrmufxlystuqcf2h3a -> cap-pc light.sim req=3
+cap result cap-cbjjmawysbhq-d0ce6b8f0341af62 from ipin1ttszbb4ckanjuuglbe2hzffftwr6egnde4btqc53deiaozvpt7qa routed
+cap call cap-cbjjmawysbhq-01f67bb6bc247a39 ipin1cbjjmawysbhq57betpq6na7tqd3pkxffmirrmufxlystuqcf2h3a -> cap-tablet status req=2
+cap result cap-cbjjmawysbhq-01f67bb6bc247a39 from ipin17qewucf46mdhdtx6ujdmqegpxvtbyupgaoi2ytkrlsdqrpfavf4a routed
+cap call cap-cbjjmawysbhq-341b01ddc3eaec8e ipin1cbjjmawysbhq57betpq6na7tqd3pkxffmirrmufxlystuqcf2h3a -> cap-tablet files.list req=2
+cap result cap-cbjjmawysbhq-341b01ddc3eaec8e from ipin17qewucf46mdhdtx6ujdmqegpxvtbyupgaoi2ytkrlsdqrpfavf4a routed
+cap call DENY ipin1cbjjmawysbhq57betpq6na7tqd3pkxffmirrmufxlystuqcf2h3a -> cap-tablet light.sim req=3 caller=3 confirm=0
+cap call cap-cbjjmawysbhq-9c3973ab9e492287 ipin1cbjjmawysbhq57betpq6na7tqd3pkxffmirrmufxlystuqcf2h3a -> cap-tablet light.sim req=3
+cap result cap-cbjjmawysbhq-9c3973ab9e492287 from ipin17qewucf46mdhdtx6ujdmqegpxvtbyupgaoi2ytkrlsdqrpfavf4a routed
+cap call cap-cbjjmawysbhq-751aba0c95c3c9fa ipin1cbjjmawysbhq57betpq6na7tqd3pkxffmirrmufxlystuqcf2h3a -> cap-tablet light.sim req=3
+cap result cap-cbjjmawysbhq-751aba0c95c3c9fa from ipin17qewucf46mdhdtx6ujdmqegpxvtbyupgaoi2ytkrlsdqrpfavf4a routed

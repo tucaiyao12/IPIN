@@ -1,0 +1,118 @@
+IPIN English-only product surface - evidence 2026-12-26
+Scope: shell/gateway/README.md, shell/gateway/*.py, publish/README.md, publish/STANDARD.md, publish/*.py, shell/linux/ipin.c, core product strings. Excluded (other agents): shell/deploy shell/tool shell/apk. Internal docs/evidence untouched.
+
+== py_compile ==
+PY_COMPILE_OK
+
+== core test_classify (build to /tmp) ==
+core/ipin_store.c: In function 'putc_':
+core/ipin_store.c:99:3: warning: this 'if' clause does not guard... [-Wmisleading-indentation]
+   99 |   if(o+1>=cap) return 0; out[o++]=c; return o;
+      |   ^~
+core/ipin_store.c:99:26: note: ...this statement, but the latter is misleadingly indented as if it were guarded by the 'if'
+   99 |   if(o+1>=cap) return 0; out[o++]=c; return o;
+      |                          ^~~
+ok   zh study
+ok   en study
+ok   zh health
+ok   en health
+ok   zh money
+ok   en money
+ok   zh device
+ok   en device
+ok   zh file
+ok   en file
+ok   no keyword = other
+ok   null/empty = other
+ok   title weighs x3
+ok   case-insensitive en
+ok   names
+ok   extra rule classifies
+ok   without extra = other
+counts other=1 study=2 health=1 money=1 device=1 file=1
+ok   index counts
+ok   search by class only
+ok   search class+keyword
+ok   keyword outside class excluded
+plain keyword '英语' hits=2 first=0 score=3
+ok   plain keyword baseline
+class ranker '英语' hits=2: [0]=8 [6]=6
+ok   ranker boosts same class
+ok   plain '学习' misses class sibling
+class ranker+index '学习' hits=2: [0]=6 [6]=5
+ok   ranker expands to same class via index
+ok   ranker ctx class+boost
+ok   other query no boost
+RESULT: ALL CHECKS PASSED
+test_classify exit=0
+
+== linux ipin build to /tmp + classify smoke ==
+gcc exit=0 (warnings in /tmp only, pre-existing ipin_store.c misleading-indentation)
+class=study scores=0,3,0,0,0,0
+ipin init <name> | hq [port] [--backup ip:port] | node <hq:port|auto> <dir> [--once] | search <hq:port|auto> <word> | classify <text...> | discover | listen <hq|auto> [sec] | send <hq|auto> <target> <text> | enc-send <hq|auto> <recipient_id> <text> [--tamper] | enc-listen <hq|auto> [sec] | punch <hq:port> <peer> [sec] | id | backup | restore <file> [--force]
+
+== publish/hq.py web UI smoke (port 18765) ==
+<h1>Device Server - Headquarters</h1> / placeholder="Search all devices..." / button Search / 0 nodes - 0 files under unified management
+
+== gateway test_gateway.py ==
+RESULT 50/50 checks ok
+PARTIAL - this run is legacy store-file mode (no --hq); native-frame writes/concurrency/ranker/MCP-SDK covered by test_gateway2.py + test_mcp_client.py. UNVERIFIED: public 443/real CA cert, browser WS client, token revocation/rotation, IPv6, owner powers beyond level3+flag
+checks OK lines: 50
+
+== Han-character count per in-scope file (after) ==
+0 han  shell/gateway/README.md
+0 han  shell/gateway/ipin_gateway.py
+2 han  shell/gateway/ipin_ranker.py
+0 han  shell/gateway/test_gateway.py
+378 han  shell/gateway/test_gateway2.py
+10 han  shell/gateway/test_mcp_client.py
+0 han  publish/README.md
+0 han  publish/STANDARD.md
+18 han  publish/hq.py
+0 han  publish/node.py
+0 han  shell/linux/ipin.c
+0 han  core/add_scalar.c
+0 han  core/ed25519.c
+0 han  core/ed25519.h
+0 han  core/fe.c
+0 han  core/fe.h
+0 han  core/fixedint.h
+0 han  core/ge.c
+0 han  core/ge.h
+50 han  core/ipin_classify.c
+0 han  core/ipin_classify.h
+0 han  core/ipin_core.c
+0 han  core/ipin_core.h
+0 han  core/ipin_index.c
+0 han  core/ipin_index.h
+0 han  core/ipin_keys.c
+0 han  core/ipin_keys.h
+0 han  core/ipin_proto.c
+0 han  core/ipin_proto.h
+0 han  core/ipin_store.c
+0 han  core/ipin_store.h
+0 han  core/key_exchange.c
+0 han  core/keypair.c
+0 han  core/precomp_data.h
+0 han  core/sc.c
+0 han  core/sc.h
+0 han  core/seed.c
+0 han  core/sha512.c
+0 han  core/sha512.h
+0 han  core/sign.c
+200 han  core/test_classify.c
+0 han  core/test_core.c
+0 han  core/test_keys.c
+0 han  core/test_proto.c
+0 han  core/verify.c
+
+PRODUCT-FACE HAN = 0
+Remaining Han is data/test corpus only, annotated in-file:
+- core/ipin_classify.c 50 = Chinese classification keywords (data matched against user content, not UI); NAMES_ZH removed, ipin_class_name_zh is now a deprecated alias returning the English name so older shells (e.g. windows) still build and print English.
+- publish/hq.py 18 = 16 Chinese classification keywords + 2 CJK regex-range chars (data).
+- shell/gateway/ipin_ranker.py 2 = CJK regex-range chars (tokenization data).
+- test_gateway2.py 378 / test_mcp_client.py 10 / core/test_classify.c 200 = Chinese test corpus (sample user content), annotated at top of each file.
+Changed: shell/gateway/README.md (full EN), publish/README.md (zh lines removed), publish/STANDARD.md (full EN), publish/hq.py (web UI EN + data note), core/ipin_classify.c/.h (zh names/comments removed), shell/linux/ipin.c (classify prints English name only), test annotations + test_classify name expectation.
+Already English, unchanged: shell/gateway/ipin_gateway.py, test_gateway.py, publish/node.py, rest of core/*.[ch], shell/linux/ipin.c strings.
+Not touched: shell/deploy, shell/tool, shell/apk (other agents); internal DESIGN/FREEZE/ACCEPTANCE/research/evidence logs.
+Not released, not pushed to GitHub. PARTIAL: windows shell still calls ipin_class_name_zh (now returns English, so output is English but duplicated 'study study' until that shell drops the second %s); gateway test_gateway2/test_mcp_client not re-run (only annotation comments changed; py_compile ok).

@@ -1,0 +1,50 @@
+IPIN Codex-review six-fix batch 2026-12-26 (PARTIAL)
+1. Unapproved confirm=2 no longer bypasses HQ join gate for level-2 caps.
+   Shared-pool gateway signer must be join-approved; pool checks still re-run.
+   True cases in shell/test_join_approval.py: unapproved status/files.list/
+   code.read with confirm=2 denied pending; approved gateway pool read ok.
+2. Shared level-3 caps require explicit owner enablement:
+   public_caps.l3_enabled default 0; add_cap refuses level-3 unless
+   enable_level3 JSON true; public_call denies unless row l3_enabled=1 and
+   uses max(row level, cap floor). Default public surface remains read-only
+   data/caps; enabled shared level-3 is the documented exception. Data
+   level-3, code execution, data modification/deletion, permission changes
+   never enter pool.
+3. Collection X-Real-IP trusted only from loopback or IPIN_TRUSTED_PROXIES
+   IP/CIDR peers and only if header parses as IP; direct spoof ignored.
+   Applied to standalone collect and gateway /collect.
+4. Core CAP booleans strict ==1: owner_signed/owner_confirmed/replay_fresh
+   and shared/allowlisted/l3_enabled; 2/-1 fail closed.
+5. Core store-mutation rate gate (ipin_store_rate*, fixed window,
+   cost-weighted, fail-closed) wired in HQ shell per sender, default
+   600/min (IPIN_RATE_MUTATION_PER_MIN), covering heartbeat/delete/sync/
+   relay/cap declare-call-switch/join/session-key. Register/report keep
+   specific limits. Boundary: per-sender only; many-identity global flood
+   and signature CPU before gate remain.
+6. Tool install --no-report records no success telemetry
+   ({"recorded": false, "reason": "no-report"}).
+
+Isolated regression 2026-12-26: core test_cap 61/61, test_attack 64/64,
+test_join 63/63; join approval 35/35; gateway capability FAILURES none;
+collect 26/26; gateway 50/50; dual-db/public 26/26; tool spec-final
+39/39; ecosystem 15/15; sample demo 29/29 + sample 25/25.
+Linux ipin 171672B; HQ static 236224B sha256
+3eb9d251bdf03683a657a79cec58c0d036ab8413fa9981ce32600b8a9f75bf37.
+Tool ipin-tool.pyz rebuilt 1463810B sha256
+3dff39272a681cfbf07a245aa2a9f9124fc86ab0258075b0457e01565243c595,
+--help smoke ok. E-drive copy NOT synced in this batch.
+Windows source regenerated from Linux; new Windows binary not built/run.
+
+Production deploy 2026-12-26 15:56 CST, backup
+/opt/ipin/backup-20261226-155619-pre-codex-fix (rollback available,
+not triggered). HQ/gateway/collect replaced; hashes match staging:
+ipin 3eb9d251..., gateway 8ad29102..., collect 8a1399a4....
+Services ipin-hq/ipin-gateway/ipin-collect/nginx active; health nodes=19
+entries=60 store.enc encrypted write_path=native-frame; shared pool OFF,
+public.db absent; collect health ok, collect_reports=2 unchanged.
+Production stranger confirm=2 status/files.list both denied
+"pending join approval". Public 443 health 200, devices no-token 401.
+Yeshu apex 200/14434B, web 200/2654B unaffected. Meizu untouched.
+Unverified: ordinary-person validation, external audit, Windows/Android
+new binary/device behavior, E-drive tool sync, multi-identity flood scale.
+PARTIAL, not PASS. No code published, no outreach sent.

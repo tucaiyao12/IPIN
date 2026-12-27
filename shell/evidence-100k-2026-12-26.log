@@ -1,0 +1,39 @@
+WITHDRAWN CLAIM (2026-12-26 evening, owner decision): node counts below are directory nodes (registered/reported identities), NOT simultaneously live nodes. Do not cite as live-node scale. Largest live-node test: 1,024. This log is kept only as a historical record.
+IPIN integrated directory-scale run 2026-12-26 PARTIAL
+Topology: 1 high (computer) + 128 computer mid shards x256 nodes
++ 20 GitHub runners x16 shards x256 nodes via Alibaba relay
+= 448 shards / 114688 nodes. Computer entries 65536 (2/node),
+GitHub entries 327680 (4/node).
+
+Computer 128 alone retest: RESULT 10/10, 32768 nodes/65536
+entries, setup 129.9s, common p50 527ms queried128 count32768,
+unique p50 29.7ms 128/128, fetch 128/128 p50 33ms, stranger 0,
+L2 cannot see L3, cap status/denied/owner-on (simulated),
+kill32 partial named count24576. Peak RSS 4642MiB.
+Root fix en route: one connection per shard identity-swap
+(32768 short connections exhausted Windows ephemeral ports).
+
+100k round A (GitHub run 51958932276, minutes=20):
+common query queried=448/448 count=196608 exact failed=[],
+p50 9815ms p95 20256ms n=5; unique computer 128/128 + GH
+shard1000/1160/1319 count512 each, p50 472ms. GH fetch failed
+0/3 (fetch result signed by node0, mid requires owning node);
+owner cap client connection closed. Checks 7/8 before abort.
+Root fixes: select->poll (fd>1024), one conn/shard on runner
+(thread limit), batch report, fetch_identity, FedClient
+timeout 15->60s, preapproved-shards-file (cmdline length).
+
+100k round B (minutes=5, quota-limited): RESULT 11/13.
+GH online, unique 128/128+3/3 p50 295ms, fetch computer
+128/128 + GH 3/3 via federation-high p50 37.7ms, stranger 0,
+L2 cannot see L3, computer cap 3/3, GH cap status ok /
+L2 light denied / owner+confirm on (simulated, 528/256/275ms).
+Common FAIL this round queried339 count140800 and kill32 FAIL
+failed209: runners' 5-min hold expired during 20s common
+queries (round A proved common 448/448 count196608).
+Peak RSS 4755MiB, min avail phys 2515MiB, guard not tripped.
+Simulated light only; no real actuator. PARTIAL not PASS:
+no single round passed all 13; common latency ~10-20s at
+448 shards is the bottleneck (Python verify + relay fan-out).
+GitHub quota: two failed 1-min rounds + one 20-min round +
+one 5-min round consumed most of remaining ~590 min.

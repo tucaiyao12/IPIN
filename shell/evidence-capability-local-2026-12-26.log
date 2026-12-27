@@ -1,0 +1,83 @@
+T=/tmp/ipin-cap.eM1xGT
+caller=ipin177wvmw7xruot7f5mxeami4z6urf5gmmesq44horcl7viuexhw7ka
+--- status L2
+cap-d3n55nfqaxgi-1088fb3a7d9ac2ff
+ok
+name=capnode id=ipin1nx2r3yviv5ii45b53e6p47cekge2hjwhqz2s3j6fg3isfstm24yq caps=store,report;dev2:os=linux,arch=x86_64,bat=0,wifi=0,bt=?,gps=?,mic=?,cam=0,sens=? status=st2:unknown light.sim=off
+rc=0
+--- files L2
+cap-d3n55nfqaxgi-d0d452745e83a0e5
+ok
+beta.txt,alpha.txt
+rc=0
+--- files path traversal
+cap-d3n55nfqaxgi-d3b8b4bf2dcf44b1
+error
+files.list takes no path argument
+rc=1
+--- light no confirm allowlisted
+cap-77wvmw7xruot-63e6a00c03ef883c
+error
+permission denied level 3 required owner confirm
+rc=1
+--- light confirm stranger
+cap-d3n55nfqaxgi-084c4abb6fd99a68
+error
+permission denied level 3 required owner confirm
+rc=1
+--- light confirm allowlisted
+cap-77wvmw7xruot-1f65b7ba009f8cf3
+ok
+light.sim=on (simulated)
+rc=0
+--- light toggle
+cap-77wvmw7xruot-3fc9d1d0d5689d59
+ok
+light.sim=off (simulated)
+rc=0
+--- unknown
+cap-77wvmw7xruot-b697c921520f933c
+error
+unknown target or capability
+rc=1
+--- store caps
+N	capnode	ipin1nx2r3yviv5ii45b53e6p47cekge2hjwhqz2s3j6fg3isfstm24yq	127.0.0.1:18471	store,report;dev2:os=linux,arch=x86_64,bat=0,wifi=0,bt=?,gps=?,mic=?,cam=0,sens=?;act1:status=2,files.list=2,light.sim=3	1798260118
+--- node log
+outbox: 3 report entries, 3 pending in /tmp/ipin-cap.eM1xGT/node/outbox
+caps: store,report;dev2:os=linux,arch=x86_64,bat=0,wifi=0,bt=?,gps=?,mic=?,cam=0,sens=?
+hq: ok registered
+hq: ok reported eid=2a0b808bc5f00e792b42e1cc267e809a +1 dedup=0 total=1
+hq: ok reported eid=1c0bd5a5ae8bcab3df3ca3b798508883 +1 dedup=0 total=2
+hq: ok reported eid=31e30c9b5db4c48c310db579f8d6b8b1 +1 dedup=0 total=3
+outbox: flushed 3 entries, pending 0
+hq: ok caps act1:status=2,files.list=2,light.sim=3
+hq: ok alive st2 [st2:unknown]
+cap call cap-d3n55nfqaxgi-1088fb3a7d9ac2ff status from ipin1d3n55nfqaxgisip6aq56wx467yit6en5jyj2lczhoo32qcl73lmq -> ok
+cap call cap-d3n55nfqaxgi-d0d452745e83a0e5 files.list from ipin1d3n55nfqaxgisip6aq56wx467yit6en5jyj2lczhoo32qcl73lmq -> ok
+cap call cap-77wvmw7xruot-1f65b7ba009f8cf3 light.sim from ipin177wvmw7xruot7f5mxeami4z6urf5gmmesq44horcl7viuexhw7ka -> ok
+cap call cap-77wvmw7xruot-3fc9d1d0d5689d59 light.sim from ipin177wvmw7xruot7f5mxeami4z6urf5gmmesq44horcl7viuexhw7ka -> ok
+--- hq log
+name: hq
+id: ipin1epd75dyj2jkyde2imifo77qlcojpn6vis65x6l4izkbu6aswyqzq
+ipin hq ipin1epd75dyj2jkyde2imifo77qlcojpn6vis65x6l4izkbu6aswyqzq listening 18471 nodes=0 entries=0 backup=-
+discovery udp listening 4712
+discovery udp listening 18472
+punch rendezvous udp listening 18473
+register capnode ipin1nx2r3yviv5ii45b53e6p47cekge2hjwhqz2s3j6fg3isfstm24yq
+report ipin1nx2r3yviv5ii45b53e6p47cekge2hjwhqz2s3j6fg3isfstm24yq entries+1 dedup=0 total=1
+report ipin1nx2r3yviv5ii45b53e6p47cekge2hjwhqz2s3j6fg3isfstm24yq entries+1 dedup=0 total=2
+report ipin1nx2r3yviv5ii45b53e6p47cekge2hjwhqz2s3j6fg3isfstm24yq entries+1 dedup=0 total=3
+cap declare capnode act1:status=2,files.list=2,light.sim=3
+heartbeat ipin1nx2r3yviv5ii45b53e6p47cekge2hjwhqz2s3j6fg3isfstm24yq st2:unknown
+cap call cap-d3n55nfqaxgi-1088fb3a7d9ac2ff ipin1d3n55nfqaxgisip6aq56wx467yit6en5jyj2lczhoo32qcl73lmq -> capnode status req=2
+cap result cap-d3n55nfqaxgi-1088fb3a7d9ac2ff from ipin1nx2r3yviv5ii45b53e6p47cekge2hjwhqz2s3j6fg3isfstm24yq routed
+cap call cap-d3n55nfqaxgi-d0d452745e83a0e5 ipin1d3n55nfqaxgisip6aq56wx467yit6en5jyj2lczhoo32qcl73lmq -> capnode files.list req=2
+cap result cap-d3n55nfqaxgi-d0d452745e83a0e5 from ipin1nx2r3yviv5ii45b53e6p47cekge2hjwhqz2s3j6fg3isfstm24yq routed
+cap call cap-d3n55nfqaxgi-d3b8b4bf2dcf44b1 ipin1d3n55nfqaxgisip6aq56wx467yit6en5jyj2lczhoo32qcl73lmq -> capnode files.list req=2
+cap result cap-d3n55nfqaxgi-d3b8b4bf2dcf44b1 from ipin1nx2r3yviv5ii45b53e6p47cekge2hjwhqz2s3j6fg3isfstm24yq routed
+cap call DENY ipin177wvmw7xruot7f5mxeami4z6urf5gmmesq44horcl7viuexhw7ka -> capnode light.sim req=3 caller=3 confirm=0
+cap call DENY ipin1d3n55nfqaxgisip6aq56wx467yit6en5jyj2lczhoo32qcl73lmq -> capnode light.sim req=3 caller=2 confirm=1
+cap call cap-77wvmw7xruot-1f65b7ba009f8cf3 ipin177wvmw7xruot7f5mxeami4z6urf5gmmesq44horcl7viuexhw7ka -> capnode light.sim req=3
+cap result cap-77wvmw7xruot-1f65b7ba009f8cf3 from ipin1nx2r3yviv5ii45b53e6p47cekge2hjwhqz2s3j6fg3isfstm24yq routed
+cap call cap-77wvmw7xruot-3fc9d1d0d5689d59 ipin177wvmw7xruot7f5mxeami4z6urf5gmmesq44horcl7viuexhw7ka -> capnode light.sim req=3
+cap result cap-77wvmw7xruot-3fc9d1d0d5689d59 from ipin1nx2r3yviv5ii45b53e6p47cekge2hjwhqz2s3j6fg3isfstm24yq routed

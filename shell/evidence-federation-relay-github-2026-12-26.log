@@ -1,0 +1,14 @@
+IPIN computer+GitHub federation-relay PARTIAL 2026-12-26
+secrets set via device-code OAuth API: IPIN_RELAY_TOKEN/IPIN_SHARD_SECRET/IPIN_HIGH_ID (201 each, names listed)
+run1 51941308837 completed success but high query failed all shards (old runner, agent pool 4, topic legacy)
+root causes found/fixed: mid max_conns 256 filled by 256 node clients -> high refused; added --max-conns (runner nodes+64, CLI default 1024), runner agent pool 4->16, unique topic sharduniqaaaa..
+pushed private repo: runner_shard d22cbc5d3d79, midlayer 5f17a5aa6099, runner 52d7f907e165
+run2 51943174308 cancelled (stale agent pool), relay restarted to clear pools
+run3 51943688533 16 jobs in_progress, relay hq.example.com:8092, computer high 127.0.0.1:18097
+UNIQUE sharduniqaaah count=563 shards_queried=1/16 failed shard0,shard10 latency 545-554ms (Bloom pruned rest)
+FETCH live-node ok text exact s7-n0-note15.txt latency 5-6ms via federation-high
+COMMON english exam study count=5152 shards_queried=14/16 failed shard0,shard10 latency 988-1629ms
+STRANGER denied level1 count0 shards_queried0
+CAP status ai ok light=off; ai light.sim confirm denied; owner no-confirm denied; owner confirm ok light=on (simulated)
+replay call_id refused on re-run
+PARTIAL: counts below full 4096 nodes/65536 entries expected (reporting/score cap not distinguished), shard0+shard10 failed, run3 still in 20min hold at report time
