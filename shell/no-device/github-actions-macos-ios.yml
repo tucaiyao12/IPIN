@@ -1,0 +1,63 @@
+# IPIN macOS + iOS Simulator smoke on GitHub-hosted Mac runner.
+# STATUS: prepared locally 2026-12-26, NOT pushed. Copy to
+# .github/workflows/macos-ios.yml ONLY in a PRIVATE repo approved by owner.
+# Never push project code to the public concept repo for this.
+# Cost guard: private Free plan included compute; macOS standard runner
+# draws it down per minute. Keep timeout low, manual dispatch only.
+name: ipin-macos-ios
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  macos-ios-smoke:
+    runs-on: macos-14
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Environment
+        run: |
+          uname -a
+          sw_vers
+          cc --version
+          xcodebuild -version
+          xcrun simctl list runtimes available
+      - name: Build macOS ipin (arm64 runner)
+        run: |
+          CORE="core/ipin_core.c core/ipin_proto.c core/ipin_store.c core/ipin_index.c core/ipin_cap.c core/ipin_keys.c shell/common/ipin_classify.c shell/common/ipin_backup.c core/fe.c core/ge.c core/sc.c core/sha512.c core/verify.c core/sign.c core/keypair.c core/add_scalar.c core/key_exchange.c"
+          cc -O2 -Wall -pthread -o ipin shell/linux/ipin.c $CORE
+          strip ipin
+          file ipin; ls -l ipin; otool -L ipin
+      - name: macOS smoke init hq node search
+        run: |
+          mkdir -p "$RUNNER_TEMP/share"
+          echo "IPIN macOS runner smoke marker macsmoke20261226" > "$RUNNER_TEMP/share/note.txt"
+          IPIN_HOME="$RUNNER_TEMP/home" ./ipin init mac-runner
+          IPIN_HOME="$RUNNER_TEMP/home" ./ipin id
+          IPIN_HOME="$RUNNER_TEMP/hqhome" ./ipin hq 18093 > "$RUNNER_TEMP/hq.log" 2>&1 &
+          HQ_PID=$!
+          sleep 1
+          IPIN_HOME="$RUNNER_TEMP/home" ./ipin node 127.0.0.1:18093 "$RUNNER_TEMP/share" --once
+          IPIN_HOME="$RUNNER_TEMP/home" ./ipin search 127.0.0.1:18093 macsmoke20261226
+          kill $HQ_PID || true
+          cat "$RUNNER_TEMP/hq.log"
+      - name: Build iOS Simulator mini harness (no signing, simulator only)
+        run: |
+          SDK=$(xcrun --sdk iphonesimulator --show-sdk-path)
+          MINI="shell/mini/ipin_mini.c core/ipin_core.c core/ipin_proto.c core/fe.c core/ge.c core/sc.c core/sha512.c core/verify.c core/sign.c core/keypair.c core/add_scalar.c core/key_exchange.c"
+          cc -target arm64-apple-ios15.0-simulator -isysroot "$SDK" -O2 -Wall \
+             -DHOST_MAIN -o ipin-mini-ios-sim shell/no-device/mini_harness.c $MINI
+          file ipin-mini-ios-sim; ls -l ipin-mini-ios-sim
+      - name: Run iOS Simulator harness
+        run: |
+          UDID=$(xcrun simctl list devices available | grep -E 'iPhone' | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          echo "simulator UDID=$UDID"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl spawn "$UDID" "$PWD/ipin-mini-ios-sim"
+      - name: Upload macOS binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: ipin-macos-arm64
+          path: ipin
+          retention-days: 7

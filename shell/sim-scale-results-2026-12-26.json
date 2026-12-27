@@ -1,0 +1,1716 @@
+{
+ "assumptions": {
+  "bloom_bits_per_distinct_tag": 10,
+  "directory_record_format": "node_id u32 + entry_id u32 + content_hash 32B + perm u8 + tag_count u8 + reserved u16 + 4*tag_id u32 = 60 B/entry (compact lower bound)",
+  "entries_per_node_primary": 16,
+  "entries_per_node_sensitivity": [
+   4,
+   64
+  ],
+  "heartbeat_misses_to_detect": 3,
+  "heartbeat_s": 5.0,
+  "high_select_ms": "0.02 + 0.005 * n_shards (linear Bloom scan, single server queue)",
+  "kind": "self-developed discrete-event simulation (stdlib Python); NOT ns-3, NOT real devices",
+  "loss_model": "independent per one-way packet, p in {0,1,5,10}%; lost segment waits RTO*2^attempt, resent; max 4 attempts (1+3 retries), then query fails",
+  "max_attempts": 4,
+  "mid_ingest_entries_per_s": 1000.0,
+  "mid_lookup_ms": "0.05 + 0.002 * hits_returned (hits capped at 10, single server queue per shard)",
+  "new_shard_start_s": 2.0,
+  "node_proc_median_ms": 2.0,
+  "node_uplink_mbps": 5.0,
+  "one_way_delay": "median RTT/2 * exp(sigma * N(0,1))",
+  "original_bytes": 2048,
+  "queries_per_config": 20000,
+  "query_arrival": "Poisson, 0.01 qps/node originating",
+  "relay_hops_dist": [
+   [
+    1,
+    0.7
+   ],
+   [
+    2,
+    0.3
+   ]
+  ],
+  "relay_prob": 0.2,
+  "rereport_jitter_s": 30.0,
+  "rto_ms": 250.0,
+  "rtt_lognormal_sigma": {
+   "high_mid": 0.4,
+   "high_node": 0.5,
+   "querier_high": 0.4,
+   "relay_hop": 0.5
+  },
+  "rtt_median_ms": {
+   "high_mid": 25.0,
+   "high_node": 40.0,
+   "querier_high": 30.0,
+   "relay_hop": 35.0
+  },
+  "scales_nodes": [
+   1000,
+   3000,
+   10000,
+   30000
+  ],
+  "seed": 20261226,
+  "shard_entry_cap": 4096,
+  "shard_node_cap": 256,
+  "tag_distribution": "tag_id = int(vocab * u**2.5), u~U(0,1) (Zipf-like skew)",
+  "tag_vocab": 20000,
+  "tags_per_entry": 4,
+  "warmup_fraction_discarded": 0.05
+ },
+ "checks": [
+  {
+   "check": "30k shards == 118",
+   "ok": true
+  },
+  {
+   "check": "serialized == entries*60 at all scales",
+   "ok": true
+  },
+  {
+   "check": "loss=0 success == 1.0 at all scales",
+   "ok": true
+  },
+  {
+   "check": "success non-increasing in loss (30k)",
+   "ok": true
+  },
+  {
+   "check": "p99 latency increases with loss (30k, 0% vs 10%)",
+   "ok": true
+  }
+ ],
+ "date": "2026-12-26",
+ "directory": {
+  "1000": {
+   "build_checksum": 916820616,
+   "csr_inverted_index_total_bytes": 686152,
+   "csr_per_shard_mean_bytes": 171538.0,
+   "directory_plus_csr_per_shard_mean_bytes": 411538.0,
+   "directory_plus_csr_total_bytes": 1646152,
+   "distinct_tags_per_shard_max": 9195,
+   "distinct_tags_per_shard_mean": 8961.5,
+   "entries_per_full_shard": 4096,
+   "entries_per_node": 16,
+   "first_shard_zlib_bytes": 197696,
+   "first_shard_zlib_ratio": 0.8044,
+   "high_layer_shard_summaries_total_bytes": 45064,
+   "high_layer_summary_per_shard_mean_bytes": 11266.0,
+   "nodes": 1000,
+   "postings_total": 64000,
+   "serialized_per_shard_max_bytes": 245760,
+   "serialized_per_shard_mean_bytes": 240000.0,
+   "serialized_record_bytes": 60,
+   "serialized_total_bytes": 960000,
+   "shards_by_node_cap": 4,
+   "shards_if_entry_cap_enforced": 4,
+   "total_entries": 16000
+  },
+  "10000": {
+   "build_checksum": 3752346079,
+   "csr_inverted_index_total_bytes": 6819988,
+   "csr_per_shard_mean_bytes": 170499.7,
+   "directory_plus_csr_per_shard_mean_bytes": 410499.7,
+   "directory_plus_csr_total_bytes": 16419988,
+   "distinct_tags_per_shard_max": 9227,
+   "distinct_tags_per_shard_mean": 8875.0,
+   "entries_per_full_shard": 4096,
+   "entries_per_node": 16,
+   "first_shard_zlib_bytes": 197780,
+   "first_shard_zlib_ratio": 0.8048,
+   "high_layer_shard_summaries_total_bytes": 446324,
+   "high_layer_summary_per_shard_mean_bytes": 11158.1,
+   "nodes": 10000,
+   "postings_total": 640000,
+   "serialized_per_shard_max_bytes": 245760,
+   "serialized_per_shard_mean_bytes": 240000.0,
+   "serialized_record_bytes": 60,
+   "serialized_total_bytes": 9600000,
+   "shards_by_node_cap": 40,
+   "shards_if_entry_cap_enforced": 40,
+   "total_entries": 160000
+  },
+  "3000": {
+   "build_checksum": 2345847900,
+   "csr_inverted_index_total_bytes": 2054472,
+   "csr_per_shard_mean_bytes": 171206.0,
+   "directory_plus_csr_per_shard_mean_bytes": 411206.0,
+   "directory_plus_csr_total_bytes": 4934472,
+   "distinct_tags_per_shard_max": 9215,
+   "distinct_tags_per_shard_mean": 8933.8,
+   "entries_per_full_shard": 4096,
+   "entries_per_node": 16,
+   "first_shard_zlib_bytes": 197779,
+   "first_shard_zlib_ratio": 0.8048,
+   "high_layer_shard_summaries_total_bytes": 134780,
+   "high_layer_summary_per_shard_mean_bytes": 11231.7,
+   "nodes": 3000,
+   "postings_total": 192000,
+   "serialized_per_shard_max_bytes": 245760,
+   "serialized_per_shard_mean_bytes": 240000.0,
+   "serialized_record_bytes": 60,
+   "serialized_total_bytes": 2880000,
+   "shards_by_node_cap": 12,
+   "shards_if_entry_cap_enforced": 12,
+   "total_entries": 48000
+  },
+  "30000": {
+   "build_checksum": 2657407,
+   "csr_inverted_index_total_bytes": 20473848,
+   "csr_per_shard_mean_bytes": 173507.2,
+   "directory_plus_csr_per_shard_mean_bytes": 417575.0,
+   "directory_plus_csr_total_bytes": 49273848,
+   "distinct_tags_per_shard_max": 9189,
+   "distinct_tags_per_shard_mean": 9035.2,
+   "entries_per_full_shard": 4096,
+   "entries_per_node": 16,
+   "first_shard_zlib_bytes": 197840,
+   "first_shard_zlib_ratio": 0.805,
+   "high_layer_shard_summaries_total_bytes": 1340285,
+   "high_layer_summary_per_shard_mean_bytes": 11358.3,
+   "naive_python_one_shard": {
+    "deep_getsizeof_bytes": 2295876,
+    "distinct_tags": 9118,
+    "entries": 4096,
+    "note": "dict[int, list[tuple[int,int]]] inverted index only, one shard; excludes entry records themselves",
+    "postings": 16384
+   },
+   "nodes": 30000,
+   "postings_total": 1920000,
+   "serialized_per_shard_max_bytes": 245760,
+   "serialized_per_shard_mean_bytes": 244067.8,
+   "serialized_record_bytes": 60,
+   "serialized_total_bytes": 28800000,
+   "shards_by_node_cap": 118,
+   "shards_if_entry_cap_enforced": 118,
+   "total_entries": 480000
+  }
+ },
+ "directory_sensitivity": {
+  "epn4_1000": {
+   "build_checksum": 3768896569,
+   "csr_inverted_index_total_bytes": 214048,
+   "csr_per_shard_mean_bytes": 53512.0,
+   "directory_plus_csr_per_shard_mean_bytes": 113512.0,
+   "directory_plus_csr_total_bytes": 454048,
+   "distinct_tags_per_shard_max": 3223,
+   "distinct_tags_per_shard_mean": 3126.0,
+   "entries_per_full_shard": 1024,
+   "entries_per_node": 4,
+   "first_shard_zlib_bytes": 49437,
+   "first_shard_zlib_ratio": 0.8046,
+   "high_layer_shard_summaries_total_bytes": 15887,
+   "high_layer_summary_per_shard_mean_bytes": 3971.8,
+   "nodes": 1000,
+   "postings_total": 16000,
+   "serialized_per_shard_max_bytes": 61440,
+   "serialized_per_shard_mean_bytes": 60000.0,
+   "serialized_record_bytes": 60,
+   "serialized_total_bytes": 240000,
+   "shards_by_node_cap": 4,
+   "shards_if_entry_cap_enforced": 4,
+   "total_entries": 4000
+  },
+  "epn4_10000": {
+   "build_checksum": 1466403052,
+   "csr_inverted_index_total_bytes": 2132920,
+   "csr_per_shard_mean_bytes": 53323.0,
+   "directory_plus_csr_per_shard_mean_bytes": 113323.0,
+   "directory_plus_csr_total_bytes": 4532920,
+   "distinct_tags_per_shard_max": 3230,
+   "distinct_tags_per_shard_mean": 3110.2,
+   "entries_per_full_shard": 1024,
+   "entries_per_node": 4,
+   "first_shard_zlib_bytes": 49431,
+   "first_shard_zlib_ratio": 0.8045,
+   "high_layer_shard_summaries_total_bytes": 158089,
+   "high_layer_summary_per_shard_mean_bytes": 3952.2,
+   "nodes": 10000,
+   "postings_total": 160000,
+   "serialized_per_shard_max_bytes": 61440,
+   "serialized_per_shard_mean_bytes": 60000.0,
+   "serialized_record_bytes": 60,
+   "serialized_total_bytes": 2400000,
+   "shards_by_node_cap": 40,
+   "shards_if_entry_cap_enforced": 40,
+   "total_entries": 40000
+  },
+  "epn4_3000": {
+   "build_checksum": 2341665887,
+   "csr_inverted_index_total_bytes": 642780,
+   "csr_per_shard_mean_bytes": 53565.0,
+   "directory_plus_csr_per_shard_mean_bytes": 113565.0,
+   "directory_plus_csr_total_bytes": 1362780,
+   "distinct_tags_per_shard_max": 3225,
+   "distinct_tags_per_shard_mean": 3130.4,
+   "entries_per_full_shard": 1024,
+   "entries_per_node": 4,
+   "first_shard_zlib_bytes": 49423,
+   "first_shard_zlib_ratio": 0.8044,
+   "high_layer_shard_summaries_total_bytes": 47729,
+   "high_layer_summary_per_shard_mean_bytes": 3977.4,
+   "nodes": 3000,
+   "postings_total": 48000,
+   "serialized_per_shard_max_bytes": 61440,
+   "serialized_per_shard_mean_bytes": 60000.0,
+   "serialized_record_bytes": 60,
+   "serialized_total_bytes": 720000,
+   "shards_by_node_cap": 12,
+   "shards_if_entry_cap_enforced": 12,
+   "total_entries": 12000
+  },
+  "epn4_30000": {
+   "build_checksum": 1753129072,
+   "csr_inverted_index_total_bytes": 6403284,
+   "csr_per_shard_mean_bytes": 54265.1,
+   "directory_plus_csr_per_shard_mean_bytes": 115282.1,
+   "directory_plus_csr_total_bytes": 13603284,
+   "distinct_tags_per_shard_max": 3244,
+   "distinct_tags_per_shard_mean": 3166.2,
+   "entries_per_full_shard": 1024,
+   "entries_per_node": 4,
+   "first_shard_zlib_bytes": 49418,
+   "first_shard_zlib_ratio": 0.8043,
+   "high_layer_shard_summaries_total_bytes": 474603,
+   "high_layer_summary_per_shard_mean_bytes": 4022.1,
+   "nodes": 30000,
+   "postings_total": 480000,
+   "serialized_per_shard_max_bytes": 61440,
+   "serialized_per_shard_mean_bytes": 61016.9,
+   "serialized_record_bytes": 60,
+   "serialized_total_bytes": 7200000,
+   "shards_by_node_cap": 118,
+   "shards_if_entry_cap_enforced": 118,
+   "total_entries": 120000
+  },
+  "epn64_1000": {
+   "build_checksum": 542573039,
+   "csr_inverted_index_total_bytes": 1851484,
+   "csr_per_shard_mean_bytes": 462871.0,
+   "directory_plus_csr_per_shard_mean_bytes": 1422871.0,
+   "directory_plus_csr_total_bytes": 5691484,
+   "distinct_tags_per_shard_max": 17378,
+   "distinct_tags_per_shard_mean": 17239.2,
+   "entries_per_full_shard": 16384,
+   "entries_per_node": 64,
+   "first_shard_zlib_bytes": 794202,
+   "first_shard_zlib_ratio": 0.8079,
+   "high_layer_shard_summaries_total_bytes": 86454,
+   "high_layer_summary_per_shard_mean_bytes": 21613.5,
+   "nodes": 1000,
+   "postings_total": 256000,
+   "serialized_per_shard_max_bytes": 983040,
+   "serialized_per_shard_mean_bytes": 960000.0,
+   "serialized_record_bytes": 60,
+   "serialized_total_bytes": 3840000,
+   "shards_by_node_cap": 4,
+   "shards_if_entry_cap_enforced": 16,
+   "total_entries": 64000
+  },
+  "epn64_10000": {
+   "build_checksum": 2804329456,
+   "csr_inverted_index_total_bytes": 18409852,
+   "csr_per_shard_mean_bytes": 460246.3,
+   "directory_plus_csr_per_shard_mean_bytes": 1420246.3,
+   "directory_plus_csr_total_bytes": 56809852,
+   "distinct_tags_per_shard_max": 17454,
+   "distinct_tags_per_shard_mean": 17020.5,
+   "entries_per_full_shard": 16384,
+   "entries_per_node": 64,
+   "first_shard_zlib_bytes": 794085,
+   "first_shard_zlib_ratio": 0.8078,
+   "high_layer_shard_summaries_total_bytes": 853602,
+   "high_layer_summary_per_shard_mean_bytes": 21340.0,
+   "nodes": 10000,
+   "postings_total": 2560000,
+   "serialized_per_shard_max_bytes": 983040,
+   "serialized_per_shard_mean_bytes": 960000.0,
+   "serialized_record_bytes": 60,
+   "serialized_total_bytes": 38400000,
+   "shards_by_node_cap": 40,
+   "shards_if_entry_cap_enforced": 157,
+   "total_entries": 640000
+  },
+  "epn64_3000": {
+   "build_checksum": 4081161019,
+   "csr_inverted_index_total_bytes": 5556576,
+   "csr_per_shard_mean_bytes": 463048.0,
+   "directory_plus_csr_per_shard_mean_bytes": 1423048.0,
+   "directory_plus_csr_total_bytes": 17076576,
+   "distinct_tags_per_shard_max": 17431,
+   "distinct_tags_per_shard_mean": 17254.0,
+   "entries_per_full_shard": 16384,
+   "entries_per_node": 64,
+   "first_shard_zlib_bytes": 794153,
+   "first_shard_zlib_ratio": 0.8079,
+   "high_layer_shard_summaries_total_bytes": 259582,
+   "high_layer_summary_per_shard_mean_bytes": 21631.8,
+   "nodes": 3000,
+   "postings_total": 768000,
+   "serialized_per_shard_max_bytes": 983040,
+   "serialized_per_shard_mean_bytes": 960000.0,
+   "serialized_record_bytes": 60,
+   "serialized_total_bytes": 11520000,
+   "shards_by_node_cap": 12,
+   "shards_if_entry_cap_enforced": 47,
+   "total_entries": 192000
+  },
+  "epn64_30000": {
+   "build_checksum": 1683573270,
+   "csr_inverted_index_total_bytes": 55204512,
+   "csr_per_shard_mean_bytes": 467834.8,
+   "directory_plus_csr_per_shard_mean_bytes": 1444106.0,
+   "directory_plus_csr_total_bytes": 170404512,
+   "distinct_tags_per_shard_max": 17500,
+   "distinct_tags_per_shard_mean": 17291.3,
+   "entries_per_full_shard": 16384,
+   "entries_per_node": 64,
+   "first_shard_zlib_bytes": 793978,
+   "first_shard_zlib_ratio": 0.8077,
+   "high_layer_shard_summaries_total_bytes": 2558065,
+   "high_layer_summary_per_shard_mean_bytes": 21678.5,
+   "nodes": 30000,
+   "postings_total": 7680000,
+   "serialized_per_shard_max_bytes": 983040,
+   "serialized_per_shard_mean_bytes": 976271.2,
+   "serialized_record_bytes": 60,
+   "serialized_total_bytes": 115200000,
+   "shards_by_node_cap": 118,
+   "shards_if_entry_cap_enforced": 469,
+   "total_entries": 1920000
+  }
+ },
+ "experiment": "IPIN zero-cost experiment A expanded scale simulation",
+ "fanout": {
+  "1000": {
+   "bloom_fp_rate_approx": 0.00819,
+   "candidate_shards": {
+    "max": 2.0,
+    "mean": 1.027,
+    "n": 5000,
+    "p50": 1.0,
+    "p90": 1.0,
+    "p95": 1.0,
+    "p99": 2.0
+   },
+   "expected_candidates_analytic": 1.025,
+   "latency_ms_bloom_routed_loss0": {
+    "max": 276.716,
+    "mean": 109.327,
+    "n": 5000,
+    "p50": 105.028,
+    "p90": 148.631,
+    "p95": 163.12,
+    "p99": 199.707
+   },
+   "latency_ms_full_broadcast_loss0": {
+    "max": 309.42,
+    "mean": 121.556,
+    "n": 5000,
+    "p50": 117.058,
+    "p90": 161.554,
+    "p95": 176.624,
+    "p99": 209.808
+   },
+   "messages_per_query_bloom_routed": {
+    "max": 8.0,
+    "mean": 6.054,
+    "n": 5000,
+    "p50": 6.0,
+    "p90": 6.0,
+    "p95": 6.0,
+    "p99": 8.0
+   },
+   "messages_per_query_full_broadcast": 12,
+   "samples": 5000
+  },
+  "10000": {
+   "bloom_fp_rate_approx": 0.00819,
+   "candidate_shards": {
+    "max": 5.0,
+    "mean": 1.319,
+    "n": 5000,
+    "p50": 1.0,
+    "p90": 2.0,
+    "p95": 2.0,
+    "p99": 3.0
+   },
+   "expected_candidates_analytic": 1.319,
+   "latency_ms_bloom_routed_loss0": {
+    "max": 313.464,
+    "mean": 112.144,
+    "n": 5000,
+    "p50": 107.564,
+    "p90": 151.743,
+    "p95": 166.94,
+    "p99": 202.756
+   },
+   "latency_ms_full_broadcast_loss0": {
+    "max": 349.654,
+    "mean": 143.919,
+    "n": 5000,
+    "p50": 139.29,
+    "p90": 183.271,
+    "p95": 197.905,
+    "p99": 232.752
+   },
+   "messages_per_query_bloom_routed": {
+    "max": 14.0,
+    "mean": 6.639,
+    "n": 5000,
+    "p50": 6.0,
+    "p90": 8.0,
+    "p95": 8.0,
+    "p99": 10.0
+   },
+   "messages_per_query_full_broadcast": 84,
+   "samples": 5000
+  },
+  "3000": {
+   "bloom_fp_rate_approx": 0.00819,
+   "candidate_shards": {
+    "max": 3.0,
+    "mean": 1.082,
+    "n": 5000,
+    "p50": 1.0,
+    "p90": 1.0,
+    "p95": 2.0,
+    "p99": 2.0
+   },
+   "expected_candidates_analytic": 1.09,
+   "latency_ms_bloom_routed_loss0": {
+    "max": 338.828,
+    "mean": 111.039,
+    "n": 5000,
+    "p50": 106.995,
+    "p90": 150.7,
+    "p95": 165.169,
+    "p99": 195.308
+   },
+   "latency_ms_full_broadcast_loss0": {
+    "max": 368.261,
+    "mean": 132.276,
+    "n": 5000,
+    "p50": 128.342,
+    "p90": 171.043,
+    "p95": 187.434,
+    "p99": 218.94
+   },
+   "messages_per_query_bloom_routed": {
+    "max": 10.0,
+    "mean": 6.164,
+    "n": 5000,
+    "p50": 6.0,
+    "p90": 6.0,
+    "p95": 8.0,
+    "p99": 8.0
+   },
+   "messages_per_query_full_broadcast": 28,
+   "samples": 5000
+  },
+  "30000": {
+   "bloom_fp_rate_approx": 0.00819,
+   "candidate_shards": {
+    "max": 7.0,
+    "mean": 1.972,
+    "n": 5000,
+    "p50": 2.0,
+    "p90": 3.0,
+    "p95": 4.0,
+    "p99": 5.0
+   },
+   "expected_candidates_analytic": 1.958,
+   "latency_ms_bloom_routed_loss0": {
+    "max": 308.299,
+    "mean": 115.51,
+    "n": 5000,
+    "p50": 111.063,
+    "p90": 154.043,
+    "p95": 171.601,
+    "p99": 209.712
+   },
+   "latency_ms_full_broadcast_loss0": {
+    "max": 334.026,
+    "mean": 154.016,
+    "n": 5000,
+    "p50": 149.496,
+    "p90": 193.423,
+    "p95": 210.873,
+    "p99": 248.867
+   },
+   "messages_per_query_bloom_routed": {
+    "max": 18.0,
+    "mean": 7.944,
+    "n": 5000,
+    "p50": 8.0,
+    "p90": 10.0,
+    "p95": 12.0,
+    "p99": 14.0
+   },
+   "messages_per_query_full_broadcast": 240,
+   "samples": 5000
+  }
+ },
+ "faults": {
+  "nodes_offline_10pct": {
+   "failed_fetch_latency_ms_if_mid_unaware": 3750.0,
+   "failed_fetch_latency_note": "if mid knows node is offline via heartbeat (stale > detection window), fetch fails fast after lookup instead of exhausting retries; between those bounds in practice",
+   "offline_fraction": 0.1,
+   "relay_path_note": "relay-needed queries (20%) whose 1 relay is offline (10%) reroute once: +1 relay RTT; both relays offline prob 1% of relay-needed queries",
+   "relay_reroute_fraction_of_all_queries": 0.02,
+   "replicated_r2_fetch_success": 0.99,
+   "replicated_r3_fetch_success": 0.999,
+   "single_copy_fetch_success": 0.9,
+   "stale_directory_fraction": 0.1
+  },
+  "overflow_1000": {
+   "entry_cap_variance_poisson": [
+    {
+     "expected_excess_entries_per_shard": 25.53,
+     "mean_entries_per_node": 16,
+     "p_shard_over_entry_cap": 0.5,
+     "shard_mean_entries": 4096,
+     "shard_sd_entries": 64.0
+    },
+    {
+     "expected_excess_entries_per_shard": 0.0,
+     "mean_entries_per_node": 12,
+     "p_shard_over_entry_cap": 0.0,
+     "shard_mean_entries": 3072,
+     "shard_sd_entries": 55.4
+    },
+    {
+     "expected_excess_entries_per_shard": 0.0,
+     "mean_entries_per_node": 8,
+     "p_shard_over_entry_cap": 0.0,
+     "shard_mean_entries": 2048,
+     "shard_sd_entries": 45.3
+    }
+   ],
+   "hash_assignment_max_load": {
+    "max": 287.0,
+    "mean": 265.06,
+    "n": 100,
+    "p50": 264.0,
+    "p90": 277.0,
+    "p95": 280.0,
+    "p99": 285.0
+   },
+   "hash_assignment_overflow_nodes_rejected_or_moved": {
+    "max": 37.0,
+    "mean": 10.78,
+    "n": 100,
+    "p50": 8.0,
+    "p90": 24.0,
+    "p95": 29.0,
+    "p99": 34.0
+   },
+   "hash_assignment_shards_over_256": {
+    "max": 3.0,
+    "mean": 1.28,
+    "n": 100,
+    "p50": 1.0,
+    "p90": 2.0,
+    "p95": 2.0,
+    "p99": 3.0
+   },
+   "hash_assignment_trials": 100,
+   "join_when_shard_full": {
+    "behaviour": "257th node cannot join that shard (256 cap); must be redirected to a shard with space or a new shard",
+    "migrate_half_shard_128_nodes_rereport": "same jitter/ingest model as rebuild, half the nodes",
+    "new_shard_automated_provision_s": 2.0,
+    "new_shard_manual_approval": "unbounded (human approval gate); excluded from automated number"
+   },
+   "least_loaded_assignment_max_load": 250,
+   "mean_nodes_per_shard": 250.0,
+   "nodes": 1000,
+   "shards": 4,
+   "single_node_64_entries_into_full_shard": {
+    "note": "excess entries stay index=none / unindexed until space frees or node moves shard; not silently stored over cap",
+    "slots_if_shard_at_cap_minus_16": 16,
+    "unindexed_entries": 48,
+    "unindexed_fraction_of_that_node": 0.75
+   }
+  },
+  "overflow_10000": {
+   "entry_cap_variance_poisson": [
+    {
+     "expected_excess_entries_per_shard": 25.53,
+     "mean_entries_per_node": 16,
+     "p_shard_over_entry_cap": 0.5,
+     "shard_mean_entries": 4096,
+     "shard_sd_entries": 64.0
+    },
+    {
+     "expected_excess_entries_per_shard": 0.0,
+     "mean_entries_per_node": 12,
+     "p_shard_over_entry_cap": 0.0,
+     "shard_mean_entries": 3072,
+     "shard_sd_entries": 55.4
+    },
+    {
+     "expected_excess_entries_per_shard": 0.0,
+     "mean_entries_per_node": 8,
+     "p_shard_over_entry_cap": 0.0,
+     "shard_mean_entries": 2048,
+     "shard_sd_entries": 45.3
+    }
+   ],
+   "hash_assignment_max_load": {
+    "max": 310.0,
+    "mean": 285.52,
+    "n": 100,
+    "p50": 284.0,
+    "p90": 296.0,
+    "p95": 300.0,
+    "p99": 307.0
+   },
+   "hash_assignment_overflow_nodes_rejected_or_moved": {
+    "max": 216.0,
+    "mean": 149.39,
+    "n": 100,
+    "p50": 149.0,
+    "p90": 184.0,
+    "p95": 191.0,
+    "p99": 215.0
+   },
+   "hash_assignment_shards_over_256": {
+    "max": 18.0,
+    "mean": 13.04,
+    "n": 100,
+    "p50": 13.0,
+    "p90": 15.0,
+    "p95": 16.0,
+    "p99": 17.0
+   },
+   "hash_assignment_trials": 100,
+   "join_when_shard_full": {
+    "behaviour": "257th node cannot join that shard (256 cap); must be redirected to a shard with space or a new shard",
+    "migrate_half_shard_128_nodes_rereport": "same jitter/ingest model as rebuild, half the nodes",
+    "new_shard_automated_provision_s": 2.0,
+    "new_shard_manual_approval": "unbounded (human approval gate); excluded from automated number"
+   },
+   "least_loaded_assignment_max_load": 250,
+   "mean_nodes_per_shard": 250.0,
+   "nodes": 10000,
+   "shards": 40,
+   "single_node_64_entries_into_full_shard": {
+    "note": "excess entries stay index=none / unindexed until space frees or node moves shard; not silently stored over cap",
+    "slots_if_shard_at_cap_minus_16": 16,
+    "unindexed_entries": 48,
+    "unindexed_fraction_of_that_node": 0.75
+   }
+  },
+  "overflow_3000": {
+   "entry_cap_variance_poisson": [
+    {
+     "expected_excess_entries_per_shard": 25.53,
+     "mean_entries_per_node": 16,
+     "p_shard_over_entry_cap": 0.5,
+     "shard_mean_entries": 4096,
+     "shard_sd_entries": 64.0
+    },
+    {
+     "expected_excess_entries_per_shard": 0.0,
+     "mean_entries_per_node": 12,
+     "p_shard_over_entry_cap": 0.0,
+     "shard_mean_entries": 3072,
+     "shard_sd_entries": 55.4
+    },
+    {
+     "expected_excess_entries_per_shard": 0.0,
+     "mean_entries_per_node": 8,
+     "p_shard_over_entry_cap": 0.0,
+     "shard_mean_entries": 2048,
+     "shard_sd_entries": 45.3
+    }
+   ],
+   "hash_assignment_max_load": {
+    "max": 304.0,
+    "mean": 276.17,
+    "n": 100,
+    "p50": 275.0,
+    "p90": 287.0,
+    "p95": 290.0,
+    "p99": 304.0
+   },
+   "hash_assignment_overflow_nodes_rejected_or_moved": {
+    "max": 84.0,
+    "mean": 42.56,
+    "n": 100,
+    "p50": 42.0,
+    "p90": 63.0,
+    "p95": 67.0,
+    "p99": 78.0
+   },
+   "hash_assignment_shards_over_256": {
+    "max": 6.0,
+    "mean": 4.11,
+    "n": 100,
+    "p50": 4.0,
+    "p90": 5.0,
+    "p95": 6.0,
+    "p99": 6.0
+   },
+   "hash_assignment_trials": 100,
+   "join_when_shard_full": {
+    "behaviour": "257th node cannot join that shard (256 cap); must be redirected to a shard with space or a new shard",
+    "migrate_half_shard_128_nodes_rereport": "same jitter/ingest model as rebuild, half the nodes",
+    "new_shard_automated_provision_s": 2.0,
+    "new_shard_manual_approval": "unbounded (human approval gate); excluded from automated number"
+   },
+   "least_loaded_assignment_max_load": 250,
+   "mean_nodes_per_shard": 250.0,
+   "nodes": 3000,
+   "shards": 12,
+   "single_node_64_entries_into_full_shard": {
+    "note": "excess entries stay index=none / unindexed until space frees or node moves shard; not silently stored over cap",
+    "slots_if_shard_at_cap_minus_16": 16,
+    "unindexed_entries": 48,
+    "unindexed_fraction_of_that_node": 0.75
+   }
+  },
+  "overflow_30000": {
+   "entry_cap_variance_poisson": [
+    {
+     "expected_excess_entries_per_shard": 25.53,
+     "mean_entries_per_node": 16,
+     "p_shard_over_entry_cap": 0.5,
+     "shard_mean_entries": 4096,
+     "shard_sd_entries": 64.0
+    },
+    {
+     "expected_excess_entries_per_shard": 0.0,
+     "mean_entries_per_node": 12,
+     "p_shard_over_entry_cap": 0.0,
+     "shard_mean_entries": 3072,
+     "shard_sd_entries": 55.4
+    },
+    {
+     "expected_excess_entries_per_shard": 0.0,
+     "mean_entries_per_node": 8,
+     "p_shard_over_entry_cap": 0.0,
+     "shard_mean_entries": 2048,
+     "shard_sd_entries": 45.3
+    }
+   ],
+   "hash_assignment_max_load": {
+    "max": 315.0,
+    "mean": 295.73,
+    "n": 100,
+    "p50": 295.0,
+    "p90": 304.0,
+    "p95": 305.0,
+    "p99": 313.0
+   },
+   "hash_assignment_overflow_nodes_rejected_or_moved": {
+    "max": 744.0,
+    "mean": 645.54,
+    "n": 100,
+    "p50": 644.0,
+    "p90": 708.0,
+    "p95": 723.0,
+    "p99": 739.0
+   },
+   "hash_assignment_shards_over_256": {
+    "max": 59.0,
+    "mean": 52.24,
+    "n": 100,
+    "p50": 52.0,
+    "p90": 56.0,
+    "p95": 57.0,
+    "p99": 59.0
+   },
+   "hash_assignment_trials": 100,
+   "join_when_shard_full": {
+    "behaviour": "257th node cannot join that shard (256 cap); must be redirected to a shard with space or a new shard",
+    "migrate_half_shard_128_nodes_rereport": "same jitter/ingest model as rebuild, half the nodes",
+    "new_shard_automated_provision_s": 2.0,
+    "new_shard_manual_approval": "unbounded (human approval gate); excluded from automated number"
+   },
+   "least_loaded_assignment_max_load": 255,
+   "mean_nodes_per_shard": 254.24,
+   "nodes": 30000,
+   "shards": 118,
+   "single_node_64_entries_into_full_shard": {
+    "note": "excess entries stay index=none / unindexed until space frees or node moves shard; not silently stored over cap",
+    "slots_if_shard_at_cap_minus_16": 16,
+    "unindexed_entries": 48,
+    "unindexed_fraction_of_that_node": 0.75
+   }
+  },
+  "shard_down_1000": {
+   "detection_time_s": 15.0,
+   "fraction_of_queries_targeting_down_shard": 0.25,
+   "note": "replica = full directory+CSR copy on a neighbour shard (+100% directory storage for that shard); failover adds ~1 extra high-mid RTT to affected queries",
+   "queries_affected_no_replica_until_rebuilt_p50": 112.3,
+   "queries_affected_with_1_replica_until_failover": 37.5,
+   "rebuild_95pct_nodes_time_s": {
+    "max": 29.401,
+    "mean": 28.388,
+    "n": 2000,
+    "p50": 28.419,
+    "p90": 28.896,
+    "p95": 29.018,
+    "p99": 29.177
+   },
+   "rebuild_directory_time_s": {
+    "max": 30.044,
+    "mean": 29.901,
+    "n": 2000,
+    "p50": 29.938,
+    "p90": 30.005,
+    "p95": 30.011,
+    "p99": 30.016
+   },
+   "replica_extra_storage_per_shard_bytes": 411538.0,
+   "shards": 4,
+   "success_rate_no_replica_during_outage": 0.75,
+   "success_rate_with_1_replica_after_failover": 1.0
+  },
+  "shard_down_10000": {
+   "detection_time_s": 15.0,
+   "fraction_of_queries_targeting_down_shard": 0.025,
+   "note": "replica = full directory+CSR copy on a neighbour shard (+100% directory storage for that shard); failover adds ~1 extra high-mid RTT to affected queries",
+   "queries_affected_no_replica_until_rebuilt_p50": 112.3,
+   "queries_affected_with_1_replica_until_failover": 37.5,
+   "rebuild_95pct_nodes_time_s": {
+    "max": 29.382,
+    "mean": 28.383,
+    "n": 2000,
+    "p50": 28.418,
+    "p90": 28.877,
+    "p95": 28.999,
+    "p99": 29.192
+   },
+   "rebuild_directory_time_s": {
+    "max": 30.03,
+    "mean": 29.896,
+    "n": 2000,
+    "p50": 29.933,
+    "p90": 30.006,
+    "p95": 30.012,
+    "p99": 30.016
+   },
+   "replica_extra_storage_per_shard_bytes": 410499.7,
+   "shards": 40,
+   "success_rate_no_replica_during_outage": 0.975,
+   "success_rate_with_1_replica_after_failover": 1.0
+  },
+  "shard_down_3000": {
+   "detection_time_s": 15.0,
+   "fraction_of_queries_targeting_down_shard": 0.08333,
+   "note": "replica = full directory+CSR copy on a neighbour shard (+100% directory storage for that shard); failover adds ~1 extra high-mid RTT to affected queries",
+   "queries_affected_no_replica_until_rebuilt_p50": 112.3,
+   "queries_affected_with_1_replica_until_failover": 37.5,
+   "rebuild_95pct_nodes_time_s": {
+    "max": 29.507,
+    "mean": 28.383,
+    "n": 2000,
+    "p50": 28.41,
+    "p90": 28.914,
+    "p95": 29.02,
+    "p99": 29.215
+   },
+   "rebuild_directory_time_s": {
+    "max": 30.032,
+    "mean": 29.899,
+    "n": 2000,
+    "p50": 29.932,
+    "p90": 30.005,
+    "p95": 30.011,
+    "p99": 30.016
+   },
+   "replica_extra_storage_per_shard_bytes": 411206.0,
+   "shards": 12,
+   "success_rate_no_replica_during_outage": 0.91667,
+   "success_rate_with_1_replica_after_failover": 1.0
+  },
+  "shard_down_30000": {
+   "detection_time_s": 15.0,
+   "fraction_of_queries_targeting_down_shard": 0.00847,
+   "note": "replica = full directory+CSR copy on a neighbour shard (+100% directory storage for that shard); failover adds ~1 extra high-mid RTT to affected queries",
+   "queries_affected_no_replica_until_rebuilt_p50": 114.2,
+   "queries_affected_with_1_replica_until_failover": 38.1,
+   "rebuild_95pct_nodes_time_s": {
+    "max": 29.57,
+    "mean": 28.393,
+    "n": 2000,
+    "p50": 28.439,
+    "p90": 28.897,
+    "p95": 29.003,
+    "p99": 29.217
+   },
+   "rebuild_directory_time_s": {
+    "max": 30.039,
+    "mean": 29.901,
+    "n": 2000,
+    "p50": 29.938,
+    "p90": 30.006,
+    "p95": 30.012,
+    "p99": 30.017
+   },
+   "replica_extra_storage_per_shard_bytes": 417575.0,
+   "shards": 118,
+   "success_rate_no_replica_during_outage": 0.99153,
+   "success_rate_with_1_replica_after_failover": 1.0
+  }
+ },
+ "latency": {
+  "1000": {
+   "arrival_qps": 10.0,
+   "by_loss": {
+    "0.0": {
+     "analytic_success_6segment_no_retry": 1.0,
+     "analytic_success_6segment_with_retries": 1.0,
+     "failed_query_latency_ms": {
+      "n": 0
+     },
+     "failures": 0,
+     "failures_by_stage": {},
+     "high_queue_wait_ms": {
+      "max": 0.039,
+      "mean": 0.0,
+      "n": 19000,
+      "p50": 0.0,
+      "p90": 0.0,
+      "p95": 0.0,
+      "p99": 0.0
+     },
+     "latency_ms": {
+      "max": 305.895,
+      "mean": 105.999,
+      "n": 19000,
+      "p50": 100.045,
+      "p90": 145.946,
+      "p95": 163.848,
+      "p99": 200.414
+     },
+     "loss_p": 0.0,
+     "mean_retries_per_query_all": 0.0,
+     "mid_queue_wait_ms": {
+      "max": 0.036,
+      "mean": 0.0,
+      "n": 19000,
+      "p50": 0.0,
+      "p90": 0.0,
+      "p95": 0.0,
+      "p99": 0.0
+     },
+     "queries_counted": 19000,
+     "success_rate": 1.0
+    },
+    "0.01": {
+     "analytic_success_6segment_no_retry": 0.94148,
+     "analytic_success_6segment_with_retries": 1.0,
+     "failed_query_latency_ms": {
+      "n": 0
+     },
+     "failures": 0,
+     "failures_by_stage": {},
+     "high_queue_wait_ms": {
+      "max": 0.039,
+      "mean": 0.0,
+      "n": 19000,
+      "p50": 0.0,
+      "p90": 0.0,
+      "p95": 0.0,
+      "p99": 0.0
+     },
+     "latency_ms": {
+      "max": 877.252,
+      "mean": 119.657,
+      "n": 19000,
+      "p50": 101.613,
+      "p90": 163.453,
+      "p95": 321.091,
+      "p99": 388.368
+     },
+     "loss_p": 0.01,
+     "mean_retries_per_query_all": 0.063,
+     "mid_queue_wait_ms": {
+      "max": 0.036,
+      "mean": 0.0,
+      "n": 19000,
+      "p50": 0.0,
+      "p90": 0.0,
+      "p95": 0.0,
+      "p99": 0.0
+     },
+     "queries_counted": 19000,
+     "success_rate": 1.0
+    },
+    "0.05": {
+     "analytic_success_6segment_no_retry": 0.735092,
+     "analytic_success_6segment_with_retries": 0.999963,
+     "failed_query_latency_ms": {
+      "n": 0
+     },
+     "failures": 0,
+     "failures_by_stage": {},
+     "high_queue_wait_ms": {
+      "max": 0.039,
+      "mean": 0.0,
+      "n": 19000,
+      "p50": 0.0,
+      "p90": 0.0,
+      "p95": 0.0,
+      "p99": 0.0
+     },
+     "latency_ms": {
+      "max": 2393.921,
+      "mean": 181.933,
+      "n": 19000,
+      "p50": 109.599,
+      "p90": 369.954,
+      "p95": 418.957,
+      "p99": 849.332
+     },
+     "loss_p": 0.05,
+     "mean_retries_per_query_all": 0.3373,
+     "mid_queue_wait_ms": {
+      "max": 0.041,
+      "mean": 0.0,
+      "n": 19000,
+      "p50": 0.0,
+      "p90": 0.0,
+      "p95": 0.0,
+      "p99": 0.0
+     },
+     "queries_counted": 19000,
+     "success_rate": 1.0
+    },
+    "0.1": {
+     "analytic_success_6segment_no_retry": 0.531441,
+     "analytic_success_6segment_with_retries": 0.9994,
+     "failed_query_latency_ms": {
+      "max": 4077.817,
+      "mean": 3840.344,
+      "n": 11,
+      "p50": 3808.593,
+      "p90": 4021.817,
+      "p95": 4077.817,
+      "p99": 4077.817
+     },
+     "failures": 11,
+     "failures_by_stage": {
+      "high->mid": 1,
+      "high->node(fetch)": 3,
+      "high->querier": 3,
+      "node->high(fetch)": 3,
+      "querier->high": 1
+     },
+     "high_queue_wait_ms": {
+      "max": 0.039,
+      "mean": 0.0,
+      "n": 18999,
+      "p50": 0.0,
+      "p90": 0.0,
+      "p95": 0.0,
+      "p99": 0.0
+     },
+     "latency_ms": {
+      "max": 2947.541,
+      "mean": 273.922,
+      "n": 18989,
+      "p50": 135.462,
+      "p90": 600.411,
+      "p95": 839.696,
+      "p99": 1153.489
+     },
+     "loss_p": 0.1,
+     "mean_retries_per_query_all": 0.716,
+     "mid_queue_wait_ms": {
+      "max": 0.036,
+      "mean": 0.0,
+      "n": 18996,
+      "p50": 0.0,
+      "p90": 0.0,
+      "p95": 0.0,
+      "p99": 0.0
+     },
+     "queries_counted": 19000,
+     "success_rate": 0.999421
+    }
+   },
+   "high_scan_cost_for_rho1_ms_per_shard": 24.995,
+   "high_service_ms": 0.04,
+   "high_utilisation": 0.0004,
+   "shards": 4
+  },
+  "10000": {
+   "arrival_qps": 100.0,
+   "by_loss": {
+    "0.0": {
+     "analytic_success_6segment_no_retry": 1.0,
+     "analytic_success_6segment_with_retries": 1.0,
+     "failed_query_latency_ms": {
+      "n": 0
+     },
+     "failures": 0,
+     "failures_by_stage": {},
+     "high_queue_wait_ms": {
+      "max": 0.338,
+      "mean": 0.002,
+      "n": 19000,
+      "p50": 0.0,
+      "p90": 0.0,
+      "p95": 0.0,
+      "p99": 0.122
+     },
+     "latency_ms": {
+      "max": 279.187,
+      "mean": 106.212,
+      "n": 19000,
+      "p50": 100.166,
+      "p90": 146.484,
+      "p95": 163.625,
+      "p99": 201.947
+     },
+     "loss_p": 0.0,
+     "mean_retries_per_query_all": 0.0,
+     "mid_queue_wait_ms": {
+      "max": 0.06,
+      "mean": 0.0,
+      "n": 19000,
+      "p50": 0.0,
+      "p90": 0.0,
+      "p95": 0.0,
+      "p99": 0.0
+     },
+     "queries_counted": 19000,
+     "success_rate": 1.0
+    },
+    "0.01": {
+     "analytic_success_6segment_no_retry": 0.94148,
+     "analytic_success_6segment_with_retries": 1.0,
+     "failed_query_latency_ms": {
+      "n": 0
+     },
+     "failures": 0,
+     "failures_by_stage": {},
+     "high_queue_wait_ms": {
+      "max": 0.338,
+      "mean": 0.002,
+      "n": 19000,
+      "p50": 0.0,
+      "p90": 0.0,
+      "p95": 0.0,
+      "p99": 0.122
+     },
+     "latency_ms": {
+      "max": 1916.527,
+      "mean": 120.133,
+      "n": 19000,
+      "p50": 101.838,
+      "p90": 163.317,
+      "p95": 323.881,
+      "p99": 394.17
+     },
+     "loss_p": 0.01,
+     "mean_retries_per_query_all": 0.0646,
+     "mid_queue_wait_ms": {
+      "max": 0.06,
+      "mean": 0.0,
+      "n": 19000,
+      "p50": 0.0,
+      "p90": 0.0,
+      "p95": 0.0,
+      "p99": 0.0
+     },
+     "queries_counted": 19000,
+     "success_rate": 1.0
+    },
+    "0.05": {
+     "analytic_success_6segment_no_retry": 0.735092,
+     "analytic_success_6segment_with_retries": 0.999963,
+     "failed_query_latency_ms": {
+      "n": 0
+     },
+     "failures": 0,
+     "failures_by_stage": {},
+     "high_queue_wait_ms": {
+      "max": 0.338,
+      "mean": 0.002,
+      "n": 19000,
+      "p50": 0.0,
+      "p90": 0.0,
+      "p95": 0.0,
+      "p99": 0.12
+     },
+     "latency_ms": {
+      "max": 2595.656,
+      "mean": 181.988,
+      "n": 19000,
+      "p50": 110.75,
+      "p90": 367.216,
+      "p95": 416.98,
+      "p99": 848.186
+     },
+     "loss_p": 0.05,
+     "mean_retries_per_query_all": 0.3421,
+     "mid_queue_wait_ms": {
+      "max": 0.06,
+      "mean": 0.0,
+      "n": 19000,
+      "p50": 0.0,
+      "p90": 0.0,
+      "p95": 0.0,
+      "p99": 0.0
+     },
+     "queries_counted": 19000,
+     "success_rate": 1.0
+    },
+    "0.1": {
+     "analytic_success_6segment_no_retry": 0.531441,
+     "analytic_success_6segment_with_retries": 0.9994,
+     "failed_query_latency_ms": {
+      "max": 4094.809,
+      "mean": 3872.578,
+      "n": 9,
+      "p50": 3814.342,
+      "p90": 4094.809,
+      "p95": 4094.809,
+      "p99": 4094.809
+     },
+     "failures": 9,
+     "failures_by_stage": {
+      "high->mid": 1,
+      "high->node(fetch)": 2,
+      "high->querier": 1,
+      "node->high(fetch)": 2,
+      "querier->high": 3
+     },
+     "high_queue_wait_ms": {
+      "max": 0.326,
+      "mean": 0.002,
+      "n": 18997,
+      "p50": 0.0,
+      "p90": 0.0,
+      "p95": 0.0,
+      "p99": 0.125
+     },
+     "latency_ms": {
+      "max": 3162.932,
+      "mean": 274.246,
+      "n": 18991,
+      "p50": 137.498,
+      "p90": 600.741,
+      "p95": 837.827,
+      "p99": 1148.141
+     },
+     "loss_p": 0.1,
+     "mean_retries_per_query_all": 0.7212,
+     "mid_queue_wait_ms": {
+      "max": 0.04,
+      "mean": 0.0,
+      "n": 18996,
+      "p50": 0.0,
+      "p90": 0.0,
+      "p95": 0.0,
+      "p99": 0.0
+     },
+     "queries_counted": 19000,
+     "success_rate": 0.999526
+    }
+   },
+   "high_scan_cost_for_rho1_ms_per_shard": 0.2495,
+   "high_service_ms": 0.22,
+   "high_utilisation": 0.022,
+   "shards": 40
+  },
+  "3000": {
+   "arrival_qps": 30.0,
+   "by_loss": {
+    "0.0": {
+     "analytic_success_6segment_no_retry": 1.0,
+     "analytic_success_6segment_with_retries": 1.0,
+     "failed_query_latency_ms": {
+      "n": 0
+     },
+     "failures": 0,
+     "failures_by_stage": {},
+     "high_queue_wait_ms": {
+      "max": 0.08,
+      "mean": 0.0,
+      "n": 19000,
+      "p50": 0.0,
+      "p90": 0.0,
+      "p95": 0.0,
+      "p99": 0.0
+     },
+     "latency_ms": {
+      "max": 286.911,
+      "mean": 105.528,
+      "n": 19000,
+      "p50": 99.484,
+      "p90": 144.502,
+      "p95": 162.88,
+      "p99": 200.398
+     },
+     "loss_p": 0.0,
+     "mean_retries_per_query_all": 0.0,
+     "mid_queue_wait_ms": {
+      "max": 0.009,
+      "mean": 0.0,
+      "n": 19000,
+      "p50": 0.0,
+      "p90": 0.0,
+      "p95": 0.0,
+      "p99": 0.0
+     },
+     "queries_counted": 19000,
+     "success_rate": 1.0
+    },
+    "0.01": {
+     "analytic_success_6segment_no_retry": 0.94148,
+     "analytic_success_6segment_with_retries": 1.0,
+     "failed_query_latency_ms": {
+      "n": 0
+     },
+     "failures": 0,
+     "failures_by_stage": {},
+     "high_queue_wait_ms": {
+      "max": 0.08,
+      "mean": 0.0,
+      "n": 19000,
+      "p50": 0.0,
+      "p90": 0.0,
+      "p95": 0.0,
+      "p99": 0.0
+     },
+     "latency_ms": {
+      "max": 1122.421,
+      "mean": 120.186,
+      "n": 19000,
+      "p50": 101.159,
+      "p90": 163.418,
+      "p95": 324.928,
+      "p99": 391.902
+     },
+     "loss_p": 0.01,
+     "mean_retries_per_query_all": 0.0679,
+     "mid_queue_wait_ms": {
+      "max": 0.009,
+      "mean": 0.0,
+      "n": 19000,
+      "p50": 0.0,
+      "p90": 0.0,
+      "p95": 0.0,
+      "p99": 0.0
+     },
+     "queries_counted": 19000,
+     "success_rate": 1.0
+    },
+    "0.05": {
+     "analytic_success_6segment_no_retry": 0.735092,
+     "analytic_success_6segment_with_retries": 0.999963,
+     "failed_query_latency_ms": {
+      "max": 3785.257,
+      "mean": 3785.257,
+      "n": 1,
+      "p50": 3785.257,
+      "p90": 3785.257,
+      "p95": 3785.257,
+      "p99": 3785.257
+     },
+     "failures": 1,
+     "failures_by_stage": {
+      "high->node(fetch)": 1
+     },
+     "high_queue_wait_ms": {
+      "max": 0.08,
+      "mean": 0.0,
+      "n": 19000,
+      "p50": 0.0,
+      "p90": 0.0,
+      "p95": 0.0,
+      "p99": 0.0
+     },
+     "latency_ms": {
+      "max": 2153.445,
+      "mean": 182.835,
+      "n": 18999,
+      "p50": 110.143,
+      "p90": 368.008,
+      "p95": 422.169,
+      "p99": 848.225
+     },
+     "loss_p": 0.05,
+     "mean_retries_per_query_all": 0.3481,
+     "mid_queue_wait_ms": {
+      "max": 0.0,
+      "mean": 0.0,
+      "n": 19000,
+      "p50": 0.0,
+      "p90": 0.0,
+      "p95": 0.0,
+      "p99": 0.0
+     },
+     "queries_counted": 19000,
+     "success_rate": 0.999947
+    },
+    "0.1": {
+     "analytic_success_6segment_no_retry": 0.531441,
+     "analytic_success_6segment_with_retries": 0.9994,
+     "failed_query_latency_ms": {
+      "max": 4581.665,
+      "mean": 3882.973,
+      "n": 15,
+      "p50": 3788.442,
+      "p90": 4119.566,
+      "p95": 4581.665,
+      "p99": 4581.665
+     },
+     "failures": 15,
+     "failures_by_stage": {
+      "high->mid": 3,
+      "high->node(fetch)": 4,
+      "high->querier": 2,
+      "mid->high": 1,
+      "node->high(fetch)": 4,
+      "querier->high": 1
+     },
+     "high_queue_wait_ms": {
+      "max": 0.08,
+      "mean": 0.0,
+      "n": 18999,
+      "p50": 0.0,
+      "p90": 0.0,
+      "p95": 0.0,
+      "p99": 0.0
+     },
+     "latency_ms": {
+      "max": 2639.399,
+      "mean": 274.544,
+      "n": 18985,
+      "p50": 135.431,
+      "p90": 603.04,
+      "p95": 841.36,
+      "p99": 1200.086
+     },
+     "loss_p": 0.1,
+     "mean_retries_per_query_all": 0.7282,
+     "mid_queue_wait_ms": {
+      "max": 0.043,
+      "mean": 0.0,
+      "n": 18996,
+      "p50": 0.0,
+      "p90": 0.0,
+      "p95": 0.0,
+      "p99": 0.0
+     },
+     "queries_counted": 19000,
+     "success_rate": 0.999211
+    }
+   },
+   "high_scan_cost_for_rho1_ms_per_shard": 2.7761,
+   "high_service_ms": 0.08,
+   "high_utilisation": 0.0024,
+   "shards": 12
+  },
+  "30000": {
+   "arrival_qps": 300.0,
+   "by_loss": {
+    "0.0": {
+     "analytic_success_6segment_no_retry": 1.0,
+     "analytic_success_6segment_with_retries": 1.0,
+     "failed_query_latency_ms": {
+      "n": 0
+     },
+     "failures": 0,
+     "failures_by_stage": {},
+     "high_queue_wait_ms": {
+      "max": 2.417,
+      "mean": 0.067,
+      "n": 19000,
+      "p50": 0.0,
+      "p90": 0.31,
+      "p95": 0.498,
+      "p99": 0.826
+     },
+     "latency_ms": {
+      "max": 313.802,
+      "mean": 106.83,
+      "n": 19000,
+      "p50": 100.787,
+      "p90": 146.315,
+      "p95": 165.514,
+      "p99": 202.995
+     },
+     "loss_p": 0.0,
+     "mean_retries_per_query_all": 0.0,
+     "mid_queue_wait_ms": {
+      "max": 0.053,
+      "mean": 0.0,
+      "n": 19000,
+      "p50": 0.0,
+      "p90": 0.0,
+      "p95": 0.0,
+      "p99": 0.0
+     },
+     "queries_counted": 19000,
+     "success_rate": 1.0
+    },
+    "0.01": {
+     "analytic_success_6segment_no_retry": 0.94148,
+     "analytic_success_6segment_with_retries": 1.0,
+     "failed_query_latency_ms": {
+      "n": 0
+     },
+     "failures": 0,
+     "failures_by_stage": {},
+     "high_queue_wait_ms": {
+      "max": 2.417,
+      "mean": 0.067,
+      "n": 19000,
+      "p50": 0.0,
+      "p90": 0.307,
+      "p95": 0.495,
+      "p99": 0.821
+     },
+     "latency_ms": {
+      "max": 1173.484,
+      "mean": 121.171,
+      "n": 19000,
+      "p50": 102.366,
+      "p90": 165.739,
+      "p95": 325.867,
+      "p99": 393.194
+     },
+     "loss_p": 0.01,
+     "mean_retries_per_query_all": 0.0673,
+     "mid_queue_wait_ms": {
+      "max": 0.053,
+      "mean": 0.0,
+      "n": 19000,
+      "p50": 0.0,
+      "p90": 0.0,
+      "p95": 0.0,
+      "p99": 0.0
+     },
+     "queries_counted": 19000,
+     "success_rate": 1.0
+    },
+    "0.05": {
+     "analytic_success_6segment_no_retry": 0.735092,
+     "analytic_success_6segment_with_retries": 0.999963,
+     "failed_query_latency_ms": {
+      "max": 3800.935,
+      "mean": 3800.935,
+      "n": 1,
+      "p50": 3800.935,
+      "p90": 3800.935,
+      "p95": 3800.935,
+      "p99": 3800.935
+     },
+     "failures": 1,
+     "failures_by_stage": {
+      "high->node(fetch)": 1
+     },
+     "high_queue_wait_ms": {
+      "max": 2.417,
+      "mean": 0.066,
+      "n": 19000,
+      "p50": 0.0,
+      "p90": 0.308,
+      "p95": 0.495,
+      "p99": 0.816
+     },
+     "latency_ms": {
+      "max": 2153.659,
+      "mean": 183.965,
+      "n": 18999,
+      "p50": 111.028,
+      "p90": 369.697,
+      "p95": 422.52,
+      "p99": 849.941
+     },
+     "loss_p": 0.05,
+     "mean_retries_per_query_all": 0.3458,
+     "mid_queue_wait_ms": {
+      "max": 0.034,
+      "mean": 0.0,
+      "n": 19000,
+      "p50": 0.0,
+      "p90": 0.0,
+      "p95": 0.0,
+      "p99": 0.0
+     },
+     "queries_counted": 19000,
+     "success_rate": 0.999947
+    },
+    "0.1": {
+     "analytic_success_6segment_no_retry": 0.531441,
+     "analytic_success_6segment_with_retries": 0.9994,
+     "failed_query_latency_ms": {
+      "max": 4772.24,
+      "mean": 3882.284,
+      "n": 17,
+      "p50": 3790.538,
+      "p90": 4340.15,
+      "p95": 4772.24,
+      "p99": 4772.24
+     },
+     "failures": 17,
+     "failures_by_stage": {
+      "high->mid": 3,
+      "high->querier": 2,
+      "mid->high": 5,
+      "node->high(fetch)": 5,
+      "querier->high": 2
+     },
+     "high_queue_wait_ms": {
+      "max": 2.037,
+      "mean": 0.066,
+      "n": 18998,
+      "p50": 0.0,
+      "p90": 0.308,
+      "p95": 0.495,
+      "p99": 0.816
+     },
+     "latency_ms": {
+      "max": 2631.637,
+      "mean": 279.938,
+      "n": 18983,
+      "p50": 139.003,
+      "p90": 608.82,
+      "p95": 845.501,
+      "p99": 1203.069
+     },
+     "loss_p": 0.1,
+     "mean_retries_per_query_all": 0.7274,
+     "mid_queue_wait_ms": {
+      "max": 0.053,
+      "mean": 0.0,
+      "n": 18995,
+      "p50": 0.0,
+      "p90": 0.0,
+      "p95": 0.0,
+      "p99": 0.0
+     },
+     "queries_counted": 19000,
+     "success_rate": 0.999105
+    }
+   },
+   "high_scan_cost_for_rho1_ms_per_shard": 0.0281,
+   "high_service_ms": 0.61,
+   "high_utilisation": 0.183,
+   "shards": 118
+  }
+ },
+ "limitations": [
+  "Simulation only (PARTIAL): no real devices, no ns-3, no measured RTT/loss; every network parameter above is an assumption, not a measurement.",
+  "Loss is independent per packet; real loss is bursty/correlated and NAT traversal failure, churn during a query, and bandwidth contention are not modelled.",
+  "Directory record is a compact lower bound: real node IDs, signatures, plaintext tag strings, timestamps and DB page/index overhead will make real directories larger (naive Python-object cost is reported for contrast).",
+  "Primary query path assumes the high layer routes to exactly 1 shard (known-item / routed query); tag search fan-out is modelled separately via Bloom false positives and full broadcast.",
+  "High layer is one logical server with a linear shard scan; replication/partitioning of the high layer itself is not simulated (utilisation threshold is computed).",
+  "Entries/node is fixed at 16 in the primary run (exactly the 4096/256 cap ratio); variance around that mean is analysed in the overflow section, not in the latency run.",
+  "Fault recovery times depend on assumed heartbeat/jitter/ingest parameters; manual approval for a new shard is unbounded and excluded from the automated numbers.",
+  "No adversary, no encryption CPU cost, no mobile OS background-kill behaviour in this simulation."
+ ],
+ "status": "PARTIAL (simulation only; not ns-3, not real devices, not production)"
+}

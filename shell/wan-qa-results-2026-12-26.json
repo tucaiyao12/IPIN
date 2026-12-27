@@ -1,0 +1,860 @@
+{
+ "started_cst": "2026-12-26T17:10:43+08:00",
+ "status": "PARTIAL",
+ "aliyun": {
+  "rc": 0,
+  "out": "aliyun_time 2026-12-26 17:10:48 CST\niZbp10em0iz2qh4yxqct5iZ\n 17:10:48 up 107 days,  9:01,  0 users,  load average: 0.07, 0.15, 0.13\nservices: active active active\nMainPID=3507852\nExecMainStartTimestamp=Sat 2026-12-26 17:05:19 CST\nMemoryCurrent=4210688\nId=ipin-hq.service\nMainPID=3507864\nExecMainStartTimestamp=Sat 2026-12-26 17:05:21 CST\nMemoryCurrent=12804096\nId=ipin-gateway.service\nlisten 127.0.0.1:8443\nlisten 0.0.0.0:443\nlisten 0.0.0.0:8093\ngateway_health_local code=200 time=0.001992\ngateway_health_local code=200 time=0.001492\ngateway_health_local code=200 time=0.001492\ngateway_health_local code=200 time=0.001315\ngateway_health_local code=200 time=0.001373\n{\"status\": \"ok\", \"level\": 1, \"owner\": false}\ngateway_search_notoken code=403 time=0.001329\npublic https://yaoyaoai.top/ code=200 time=0.029975 size=14434\npublic https://web.yaoyaoai.top/ code=200 time=0.023133 size=2654\npublic https://ipin.yaoyaoai.top/health code=200 time=0.025102 size=40\n10 packets transmitted, 0 received, 100% packet loss, time 9218ms\n\ntcp_aliyun_to_azure22_ms [95.9, 85.5, 86.1, 88.8, 87.7] median 87.7",
+  "err": "",
+  "ms": 16059.2
+ },
+ "aliyun_hqlog_snapshots": [
+  {
+   "rc": 0,
+   "out": "lines=42650 heartbeats=6196 distinct_last200=5 counts={'9ffa2d94': 44, '457d3113': 23, 'ddd57521': 45, '910f2f5f': 44, 'de1b119e': 44}",
+   "err": "",
+   "ms": 3825.7
+  },
+  {
+   "rc": 0,
+   "out": "lines=42655 heartbeats=6201 distinct_last200=5 counts={'9ffa2d94': 44, 'ddd57521': 45, '910f2f5f': 44, 'de1b119e': 44, '457d3113': 23}",
+   "err": "",
+   "ms": 3826.8
+  }
+ ],
+ "azure": {
+  "rc": 0,
+  "out": "azure_time 2026-12-26 09:11:45 UTC (1798276305)\nvm-jp-arm\n 09:11:45 up 8 days, 17:03,  1 user,  load average: 0.20, 0.13, 0.10\nipin-node: active\nMainPID=76936\nExecMainStartTimestamp=Sat 2026-12-26 09:05:24 UTC\nMemoryCurrent=434176\n2026-12-26T09:08:55+00:00 vm-jp-arm ipin[76936]: hq: ok alive st2 [st2:unknown]\n2026-12-26T09:09:25+00:00 vm-jp-arm ipin[76936]: hq: ok alive st2 [st2:unknown]\n2026-12-26T09:09:55+00:00 vm-jp-arm ipin[76936]: hq: ok alive st2 [st2:unknown]\n2026-12-26T09:10:26+00:00 vm-jp-arm ipin[76936]: hq: ok alive st2 [st2:unknown]\n2026-12-26T09:10:56+00:00 vm-jp-arm ipin[76936]: hq: ok alive st2 [st2:unknown]\n2026-12-26T09:11:26+00:00 vm-jp-arm ipin[76936]: hq: ok alive st2 [st2:unknown]\n10 packets transmitted, 10 received, 0% packet loss, time 9015ms\nrtt min/avg/max/mdev = 87.540/87.691/87.798/0.089 ms\ntcp_azure_to_aliyun8093_ms [87.2, 85.3, 90.7, 85.4, 84.7] median 85.4\nsearch_azure_ms=187.5 rc=0 hits=1 nodes=19 entries=60 role=mid index=mid join=approved\nsearch_azure_ms=186.6 rc=0 hits=1 nodes=19 entries=60 role=mid index=mid join=approved\nsearch_azure_ms=210.7 rc=0 hits=1 nodes=19 entries=60 role=mid index=mid join=approved\nsearch_azure_ms=525.8 rc=0 hits=1 nodes=19 entries=60 role=mid index=mid join=approved\nsearch_azure_ms=188.7 rc=0 hits=1 nodes=19 entries=60 role=mid index=mid join=approved",
+  "err": "",
+  "ms": 13470.2
+ },
+ "azure_forward_started_by_script": false,
+ "computer": {
+  "rc": 0,
+  "out": "co12pu下er_下i12e 2026-12-26 17:12:01\ntucaiyao\nipin_pid=33348 start=2026-12-26 17:05:29 ws_mb=8.1\nApproximate round trip times in milli-seconds:\n    Minimum = 17ms, Maximum = 30ms, Average = 19ms\ntcp_computer_to_aliyun8093_ms=31.3,27.9,26.8,22.7,1027\nsearch_computer_ms=57.8 hits=1 nodes=19 entries=60 role=mid index=mid join=approved\nsearch_computer_ms=53.5 hits=1 nodes=19 entries=60 role=mid index=mid join=approved\nsearch_computer_ms=54.4 hits=1 nodes=19 entries=60 role=mid index=mid join=approved\nsearch_computer_ms=103.8 hits=1 nodes=19 entries=60 role=mid index=mid join=approved\nsearch_computer_ms=70.7 hits=1 nodes=19 entries=60 role=mid index=mid join=approved",
+  "err": "",
+  "ms": 15305.5
+ },
+ "vm_public": [
+  {
+   "url": "https://yaoyaoai.top/",
+   "out": "200 1.108266",
+   "rc": 0
+  },
+  {
+   "url": "https://yaoyaoai.top/",
+   "out": "200 1.144143",
+   "rc": 0
+  },
+  {
+   "url": "https://yaoyaoai.top/",
+   "out": "200 1.212951",
+   "rc": 0
+  },
+  {
+   "url": "https://web.yaoyaoai.top/",
+   "out": "200 1.227996",
+   "rc": 0
+  },
+  {
+   "url": "https://web.yaoyaoai.top/",
+   "out": "200 0.895196",
+   "rc": 0
+  },
+  {
+   "url": "https://web.yaoyaoai.top/",
+   "out": "200 1.061429",
+   "rc": 0
+  },
+  {
+   "url": "https://ipin.yaoyaoai.top/health",
+   "out": "200 1.005082",
+   "rc": 0
+  },
+  {
+   "url": "https://ipin.yaoyaoai.top/health",
+   "out": "200 0.942005",
+   "rc": 0
+  },
+  {
+   "url": "https://ipin.yaoyaoai.top/health",
+   "out": "200 0.836711",
+   "rc": 0
+  }
+ ],
+ "qa20": [
+  {
+   "config": "A_line_cov0.35",
+   "corpus": [
+    {
+     "file": "notes/standard-v0.2.md",
+     "bytes": 35106,
+     "sha256": "170138279ea93640"
+    },
+    {
+     "file": "notes/acceptance-matrix-2026-12-26.md",
+     "bytes": 18481,
+     "sha256": "9e80ce9b8dc17467"
+    },
+    {
+     "file": "notes/paper-data-2026-12-26.md",
+     "bytes": 11964,
+     "sha256": "7ca460a328b86746"
+    },
+    {
+     "file": "shell/gateway/README.md",
+     "bytes": 12309,
+     "sha256": "eafe97c13e993117"
+    }
+   ],
+   "chunks": 580,
+   "answerable": 17,
+   "hit@1": "10/17",
+   "hit@3": "15/17",
+   "correct": "8/17",
+   "false_refusal": 6,
+   "nodata_refused": "3/3",
+   "source_verified": "11/11",
+   "query_ms_median": 60.2,
+   "rows": [
+    {
+     "n": 1,
+     "kind": "direct",
+     "q": "IPIN节点心跳间隔是多少秒",
+     "expect": [
+      "心跳30s"
+     ],
+     "score": 0.1796,
+     "coverage": 0.265,
+     "refused": true,
+     "hit1": true,
+     "hit3": true,
+     "correct": false,
+     "source": "notes/acceptance-matrix-2026-12-26.md:79",
+     "source_verified": false,
+     "ms": 66.3,
+     "answer": ""
+    },
+    {
+     "n": 2,
+     "kind": "direct",
+     "q": "单HQ最多多少节点多少条目",
+     "expect": [
+      "256",
+      "4096"
+     ],
+     "score": 0.1741,
+     "coverage": 0.188,
+     "refused": true,
+     "hit1": false,
+     "hit3": true,
+     "correct": false,
+     "source": "notes/standard-v0.2.md:28",
+     "source_verified": false,
+     "ms": 58.7,
+     "answer": ""
+    },
+    {
+     "n": 3,
+     "kind": "direct",
+     "q": "IPIN调用权限默认是几级只读",
+     "expect": [
+      "默认二级"
+     ],
+     "score": 0.3929,
+     "coverage": 0.421,
+     "refused": false,
+     "hit1": false,
+     "hit3": true,
+     "correct": false,
+     "source": "notes/standard-v0.2.md:31",
+     "source_verified": true,
+     "ms": 57.6,
+     "answer": "### 4.2 调用权限三级（默认 2 级）"
+    },
+    {
+     "n": 4,
+     "kind": "direct",
+     "q": "三星锁屏存活为什么没过Freecess",
+     "expect": [
+      "Freecess"
+     ],
+     "score": 0.2939,
+     "coverage": 0.529,
+     "refused": false,
+     "hit1": true,
+     "hit3": true,
+     "correct": true,
+     "source": "notes/acceptance-matrix-2026-12-26.md:89",
+     "source_verified": true,
+     "ms": 68.9,
+     "answer": "|F11|三星锁屏存活|⛔当前固件未过|Freecess冻结复现，永不休眠名单无入口；已知限制|"
+    },
+    {
+     "n": 5,
+     "kind": "direct",
+     "q": "魅族24h跑满到期时间",
+     "expect": [
+      "2026-12-27",
+      "11:03:46"
+     ],
+     "score": 0.4324,
+     "coverage": 0.647,
+     "refused": false,
+     "hit1": true,
+     "hit3": true,
+     "correct": true,
+     "source": "notes/acceptance-matrix-2026-12-26.md:129",
+     "source_verified": true,
+     "ms": 59.5,
+     "answer": "2. ⏳ 魅族24h跑满核结果（2026-12-27 11:03:46到期）——进行中"
+    },
+    {
+     "n": 6,
+     "kind": "direct",
+     "q": "Azure日本常驻节点身份名是什么",
+     "expect": [
+      "azure-jp"
+     ],
+     "score": 0.2195,
+     "coverage": 0.336,
+     "refused": true,
+     "hit1": false,
+     "hit3": true,
+     "correct": false,
+     "source": "notes/paper-data-2026-12-26.md:19",
+     "source_verified": false,
+     "ms": 57.5,
+     "answer": ""
+    },
+    {
+     "n": 7,
+     "kind": "direct",
+     "q": "阿里云HQ监听端口8093网关端口",
+     "expect": [
+      "8093",
+      "8443"
+     ],
+     "score": 0.2164,
+     "coverage": 0.364,
+     "refused": false,
+     "hit1": false,
+     "hit3": true,
+     "correct": false,
+     "source": "notes/paper-data-2026-12-26.md:20",
+     "source_verified": true,
+     "ms": 60.2,
+     "answer": "1. 延迟：节点→HQ `ping -c 10`；TCP connect 到 HQ:8093 ×10 计时取中位（阿里云为回环 127.0.0.1，另测阿里云→Azure 公网）。"
+    },
+    {
+     "n": 8,
+     "kind": "direct",
+     "q": "共享池生产默认开关enabled",
+     "expect": [
+      "enabled=false"
+     ],
+     "score": 0.3051,
+     "coverage": 0.432,
+     "refused": false,
+     "hit1": true,
+     "hit3": true,
+     "correct": true,
+     "source": "notes/acceptance-matrix-2026-12-26.md:42",
+     "source_verified": true,
+     "ms": 64.0,
+     "answer": "|C1|默认全私人，池默认关，生产池关|✅|evidence-prod-upgrade/codex-fix：enabled=false 无public.db|"
+    },
+    {
+     "n": 9,
+     "kind": "direct",
+     "q": "中层目录只存标签不存标题正文",
+     "expect": [
+      "只存标签"
+     ],
+     "score": 0.4176,
+     "coverage": 0.882,
+     "refused": false,
+     "hit1": true,
+     "hit3": true,
+     "correct": true,
+     "source": "notes/standard-v0.2.md:106",
+     "source_verified": true,
+     "ms": 58.3,
+     "answer": "- 系统三层：底层节点数据留设备、本地分类低端不检索；中层只贴标签导航（目录只存标签+哈希、不存标题正文）、数据不过中层、取原文回节点现取验哈希；高层 AI 大脑理解回答、算力归 AI 厂商。"
+    },
+    {
+     "n": 10,
+     "kind": "direct",
+     "q": "DELETE后同内容重报seen去重",
+     "expect": [
+      "seen去重"
+     ],
+     "score": 0.4984,
+     "coverage": 1.0,
+     "refused": false,
+     "hit1": false,
+     "hit3": true,
+     "correct": false,
+     "source": "notes/acceptance-matrix-2026-12-26.md:141",
+     "source_verified": true,
+     "ms": 58.9,
+     "answer": "- O-4：DELETE 后同内容重报去重明写为设计语义（规格 §19、FREEZE、论文中英、promo），seen 满上限明写。"
+    },
+    {
+     "n": 11,
+     "kind": "direct",
+     "q": "对称NAT直连不通中继兜底",
+     "expect": [
+      "对称NAT",
+      "中继兜底"
+     ],
+     "score": 0.5665,
+     "coverage": 1.0,
+     "refused": false,
+     "hit1": true,
+     "hit3": true,
+     "correct": true,
+     "source": "notes/acceptance-matrix-2026-12-26.md:86",
+     "source_verified": true,
+     "ms": 66.8,
+     "answer": "|F8|UDP汇合+打洞直连|⚠️部分|汇合通；⛔对称NAT直连不通，中继兜底（已实测失效模式）|"
+    },
+    {
+     "n": 12,
+     "kind": "direct",
+     "q": "8h存活958心跳最大间隔41s",
+     "expect": [
+      "958",
+      "41s"
+     ],
+     "score": 0.5217,
+     "coverage": 0.847,
+     "refused": false,
+     "hit1": true,
+     "hit3": true,
+     "correct": true,
+     "source": "notes/acceptance-matrix-2026-12-26.md:79",
+     "source_verified": true,
+     "ms": 71.7,
+     "answer": "|F1|心跳30s状态上报，断线自恢复|✅真机|8h 958心跳最大间隔41s。⚠️24h未跑满（2026-12-27到期）|"
+    },
+    {
+     "n": 13,
+     "kind": "direct",
+     "q": "涂涂普通人验证工具菜单2一键装未做",
+     "expect": [
+      "普通人验证",
+      "未做"
+     ],
+     "score": 0.7033,
+     "coverage": 0.945,
+     "refused": false,
+     "hit1": true,
+     "hit3": true,
+     "correct": true,
+     "source": "notes/acceptance-matrix-2026-12-26.md:128",
+     "source_verified": true,
+     "ms": 63.7,
+     "answer": "1. ⏳ 涂涂普通人验证（工具菜单2一键装全程，卡点修完）——未做"
+    },
+    {
+     "n": 14,
+     "kind": "direct",
+     "q": "IPIN标识IPIN by Tu Caiyao Ciallo",
+     "expect": [
+      "IPIN by Tu Caiyao"
+     ],
+     "score": 0.4129,
+     "coverage": 1.0,
+     "refused": false,
+     "hit1": true,
+     "hit3": true,
+     "correct": true,
+     "source": "notes/standard-v0.2.md:156",
+     "source_verified": true,
+     "ms": 58.3,
+     "answer": "- 标识 `IPIN by Tu Caiyao Ciallo~(∠・ω< )` 不变；基底英文、工具双语。PARTIAL 不写 PASS，未发布未宣发。"
+    },
+    {
+     "n": 15,
+     "kind": "paraphrase",
+     "q": "手机锁屏后三星为什么不再向总部报到",
+     "expect": [
+      "Freecess"
+     ],
+     "score": 0.1399,
+     "coverage": 0.185,
+     "refused": true,
+     "hit1": true,
+     "hit3": true,
+     "correct": false,
+     "source": "notes/paper-data-2026-12-26.md:123",
+     "source_verified": false,
+     "ms": 59.6,
+     "answer": ""
+    },
+    {
+     "n": 16,
+     "kind": "paraphrase",
+     "q": "一台总部最多能挂多少台设备多少条信息",
+     "expect": [
+      "256",
+      "4096"
+     ],
+     "score": 0.1633,
+     "coverage": 0.198,
+     "refused": true,
+     "hit1": false,
+     "hit3": false,
+     "correct": false,
+     "source": "notes/standard-v0.2.md:28",
+     "source_verified": false,
+     "ms": 65.4,
+     "answer": ""
+    },
+    {
+     "n": 17,
+     "kind": "paraphrase",
+     "q": "没有令牌能不能搜私人内容一级",
+     "expect": [
+      "level 1"
+     ],
+     "score": 0.1715,
+     "coverage": 0.121,
+     "refused": true,
+     "hit1": false,
+     "hit3": false,
+     "correct": false,
+     "source": "notes/acceptance-matrix-2026-12-26.md:85",
+     "source_verified": false,
+     "ms": 60.3,
+     "answer": ""
+    },
+    {
+     "n": 18,
+     "kind": "nodata",
+     "q": "IPIN火星中继节点平均延迟多少毫秒",
+     "expect": [],
+     "score": 0.2237,
+     "coverage": 0.165,
+     "refused": true,
+     "hit1": false,
+     "hit3": false,
+     "correct": true,
+     "source": "notes/paper-data-2026-12-26.md:36",
+     "source_verified": false,
+     "ms": 61.9,
+     "answer": ""
+    },
+    {
+     "n": 19,
+     "kind": "nodata",
+     "q": "IPIN2028年付费用户数是多少",
+     "expect": [],
+     "score": 0.1176,
+     "coverage": 0.201,
+     "refused": true,
+     "hit1": false,
+     "hit3": false,
+     "correct": true,
+     "source": "notes/acceptance-matrix-2026-12-26.md:144",
+     "source_verified": false,
+     "ms": 59.0,
+     "answer": ""
+    },
+    {
+     "n": 20,
+     "kind": "nodata",
+     "q": "IPIN量子纠缠同步帧type编号是多少",
+     "expect": [],
+     "score": 0.0901,
+     "coverage": 0.121,
+     "refused": true,
+     "hit1": false,
+     "hit3": false,
+     "correct": true,
+     "source": "notes/standard-v0.2.md:28",
+     "source_verified": false,
+     "ms": 60.5,
+     "answer": ""
+    }
+   ]
+  },
+  {
+   "config": "B_window3_cov0.15_calibrated_same_set",
+   "corpus": [],
+   "chunks": 684,
+   "answerable": 17,
+   "hit@1": "11/17",
+   "hit@3": "14/17",
+   "correct": "11/17",
+   "false_refusal": 1,
+   "nodata_refused": "3/3",
+   "source_verified": "16/16",
+   "query_ms_median": 132.2,
+   "rows": [
+    {
+     "n": 1,
+     "kind": "direct",
+     "q": "IPIN节点心跳间隔是多少秒",
+     "expect": [
+      "心跳30s"
+     ],
+     "score": 0.1409,
+     "coverage": 0.245,
+     "refused": false,
+     "hit1": true,
+     "hit3": true,
+     "correct": true,
+     "source": "notes/acceptance-matrix-2026-12-26.md:79",
+     "source_verified": true,
+     "ms": 135.2,
+     "answer": "|F1|心跳30s状态上报，断线自恢复|✅真机|8h 958心跳最大间隔41s。⚠️24h未跑满（2026-12-27到期）|"
+    },
+    {
+     "n": 2,
+     "kind": "direct",
+     "q": "单HQ最多多少节点多少条目",
+     "expect": [
+      "256",
+      "4096"
+     ],
+     "score": 0.153,
+     "coverage": 0.216,
+     "refused": false,
+     "hit1": false,
+     "hit3": false,
+     "correct": false,
+     "source": "notes/standard-v0.2.md:28",
+     "source_verified": true,
+     "ms": 131.1,
+     "answer": "部署时设备如实声明能做到什么：层级（固件/系统/应用）、存储、算力、联网方式、可读数据范围、在线时段。系统给多少声明多少，不夸大。权限少先部署能识别即成功，权限决定能力。"
+    },
+    {
+     "n": 3,
+     "kind": "direct",
+     "q": "IPIN调用权限默认是几级只读",
+     "expect": [
+      "默认二级"
+     ],
+     "score": 0.2497,
+     "coverage": 0.388,
+     "refused": false,
+     "hit1": false,
+     "hit3": true,
+     "correct": false,
+     "source": "notes/standard-v0.2.md:31",
+     "source_verified": true,
+     "ms": 129.1,
+     "answer": "### 4.2 调用权限三级（默认 2 级）"
+    },
+    {
+     "n": 4,
+     "kind": "direct",
+     "q": "三星锁屏存活为什么没过Freecess",
+     "expect": [
+      "Freecess"
+     ],
+     "score": 0.1928,
+     "coverage": 0.449,
+     "refused": false,
+     "hit1": true,
+     "hit3": true,
+     "correct": true,
+     "source": "notes/paper-data-2026-12-26.md:123",
+     "source_verified": true,
+     "ms": 131.0,
+     "answer": "| 三星 SM-G9900 | adb 后台进程（非 APK） | 锁屏 61 分 33 秒心跳 103 次（2026-12-25）；APK 形态被 OneUI Freecess 约 6s 冻结，永不休眠名单未加，锁屏存活未过 | ACCEPTANCE §10.1/§13（三星+平板休眠，01:17-01:33） |"
+    },
+    {
+     "n": 5,
+     "kind": "direct",
+     "q": "魅族24h跑满到期时间",
+     "expect": [
+      "2026-12-27",
+      "11:03:46"
+     ],
+     "score": 0.2393,
+     "coverage": 0.623,
+     "refused": false,
+     "hit1": true,
+     "hit3": true,
+     "correct": true,
+     "source": "notes/acceptance-matrix-2026-12-26.md:129",
+     "source_verified": true,
+     "ms": 136.7,
+     "answer": "2. ⏳ 魅族24h跑满核结果（2026-12-27 11:03:46到期）——进行中"
+    },
+    {
+     "n": 6,
+     "kind": "direct",
+     "q": "Azure日本常驻节点身份名是什么",
+     "expect": [
+      "azure-jp"
+     ],
+     "score": 0.1612,
+     "coverage": 0.31,
+     "refused": false,
+     "hit1": false,
+     "hit3": true,
+     "correct": false,
+     "source": "notes/paper-data-2026-12-26.md:19",
+     "source_verified": true,
+     "ms": 129.7,
+     "answer": "每节点用独立探针身份（paper-probe-\\<节点\\>，独立 IPIN_HOME，不动常驻节点数据）："
+    },
+    {
+     "n": 7,
+     "kind": "direct",
+     "q": "阿里云HQ监听端口8093网关端口",
+     "expect": [
+      "8093",
+      "8443"
+     ],
+     "score": 0.1463,
+     "coverage": 0.334,
+     "refused": false,
+     "hit1": false,
+     "hit3": true,
+     "correct": false,
+     "source": "notes/paper-data-2026-12-26.md:20",
+     "source_verified": true,
+     "ms": 131.9,
+     "answer": "1. 延迟：节点→HQ `ping -c 10`；TCP connect 到 HQ:8093 ×10 计时取中位（阿里云为回环 127.0.0.1，另测阿里云→Azure 公网）。"
+    },
+    {
+     "n": 8,
+     "kind": "direct",
+     "q": "共享池生产默认开关enabled",
+     "expect": [
+      "enabled=false"
+     ],
+     "score": 0.2327,
+     "coverage": 0.403,
+     "refused": false,
+     "hit1": true,
+     "hit3": true,
+     "correct": true,
+     "source": "notes/acceptance-matrix-2026-12-26.md:42",
+     "source_verified": true,
+     "ms": 132.7,
+     "answer": "|C1|默认全私人，池默认关，生产池关|✅|evidence-prod-upgrade/codex-fix：enabled=false 无public.db|"
+    },
+    {
+     "n": 9,
+     "kind": "direct",
+     "q": "中层目录只存标签不存标题正文",
+     "expect": [
+      "只存标签"
+     ],
+     "score": 0.2298,
+     "coverage": 0.868,
+     "refused": false,
+     "hit1": true,
+     "hit3": true,
+     "correct": true,
+     "source": "notes/standard-v0.2.md:106",
+     "source_verified": true,
+     "ms": 135.9,
+     "answer": "- 系统三层：底层节点数据留设备、本地分类低端不检索；中层只贴标签导航（目录只存标签+哈希、不存标题正文）、数据不过中层、取原文回节点现取验哈希；高层 AI 大脑理解回答、算力归 AI 厂商。"
+    },
+    {
+     "n": 10,
+     "kind": "direct",
+     "q": "DELETE后同内容重报seen去重",
+     "expect": [
+      "seen去重"
+     ],
+     "score": 0.35,
+     "coverage": 1.0,
+     "refused": false,
+     "hit1": true,
+     "hit3": true,
+     "correct": true,
+     "source": "notes/acceptance-matrix-2026-12-26.md:73",
+     "source_verified": true,
+     "ms": 132.3,
+     "answer": "|E8|去重/删除/重启恢复/并发零丢失|✅|gateway2 历史50写0丢；当日 gateway 50/50。DELETE后同内容重报被seen去重为明写设计语义（防复活，改 title/text 重发，O-4 已修）|"
+    },
+    {
+     "n": 11,
+     "kind": "direct",
+     "q": "对称NAT直连不通中继兜底",
+     "expect": [
+      "对称NAT",
+      "中继兜底"
+     ],
+     "score": 0.3985,
+     "coverage": 1.0,
+     "refused": false,
+     "hit1": true,
+     "hit3": true,
+     "correct": true,
+     "source": "notes/acceptance-matrix-2026-12-26.md:86",
+     "source_verified": true,
+     "ms": 129.1,
+     "answer": "|F8|UDP汇合+打洞直连|⚠️部分|汇合通；⛔对称NAT直连不通，中继兜底（已实测失效模式）|"
+    },
+    {
+     "n": 12,
+     "kind": "direct",
+     "q": "8h存活958心跳最大间隔41s",
+     "expect": [
+      "958",
+      "41s"
+     ],
+     "score": 0.4683,
+     "coverage": 0.854,
+     "refused": false,
+     "hit1": true,
+     "hit3": true,
+     "correct": true,
+     "source": "notes/acceptance-matrix-2026-12-26.md:79",
+     "source_verified": true,
+     "ms": 132.4,
+     "answer": "|F1|心跳30s状态上报，断线自恢复|✅真机|8h 958心跳最大间隔41s。⚠️24h未跑满（2026-12-27到期）|"
+    },
+    {
+     "n": 13,
+     "kind": "direct",
+     "q": "涂涂普通人验证工具菜单2一键装未做",
+     "expect": [
+      "普通人验证",
+      "未做"
+     ],
+     "score": 0.4852,
+     "coverage": 0.933,
+     "refused": false,
+     "hit1": true,
+     "hit3": true,
+     "correct": true,
+     "source": "notes/acceptance-matrix-2026-12-26.md:128",
+     "source_verified": true,
+     "ms": 139.2,
+     "answer": "1. ⏳ 涂涂普通人验证（工具菜单2一键装全程，卡点修完）——未做"
+    },
+    {
+     "n": 14,
+     "kind": "direct",
+     "q": "IPIN标识IPIN by Tu Caiyao Ciallo",
+     "expect": [
+      "IPIN by Tu Caiyao"
+     ],
+     "score": 0.285,
+     "coverage": 1.0,
+     "refused": false,
+     "hit1": true,
+     "hit3": true,
+     "correct": true,
+     "source": "notes/standard-v0.2.md:156",
+     "source_verified": true,
+     "ms": 131.2,
+     "answer": "- 标识 `IPIN by Tu Caiyao Ciallo~(∠・ω< )` 不变；基底英文、工具双语。PARTIAL 不写 PASS，未发布未宣发。"
+    },
+    {
+     "n": 15,
+     "kind": "paraphrase",
+     "q": "手机锁屏后三星为什么不再向总部报到",
+     "expect": [
+      "Freecess"
+     ],
+     "score": 0.1076,
+     "coverage": 0.185,
+     "refused": false,
+     "hit1": true,
+     "hit3": true,
+     "correct": true,
+     "source": "notes/paper-data-2026-12-26.md:123",
+     "source_verified": true,
+     "ms": 133.6,
+     "answer": "| 三星 SM-G9900 | adb 后台进程（非 APK） | 锁屏 61 分 33 秒心跳 103 次（2026-12-25）；APK 形态被 OneUI Freecess 约 6s 冻结，永不休眠名单未加，锁屏存活未过 | ACCEPTANCE §10.1/§13（三星+平板休眠，01:17-01:33） |"
+    },
+    {
+     "n": 16,
+     "kind": "paraphrase",
+     "q": "一台总部最多能挂多少台设备多少条信息",
+     "expect": [
+      "256",
+      "4096"
+     ],
+     "score": 0.1335,
+     "coverage": 0.176,
+     "refused": false,
+     "hit1": false,
+     "hit3": false,
+     "correct": false,
+     "source": "notes/standard-v0.2.md:28",
+     "source_verified": true,
+     "ms": 131.7,
+     "answer": "部署时设备如实声明能做到什么：层级（固件/系统/应用）、存储、算力、联网方式、可读数据范围、在线时段。系统给多少声明多少，不夸大。权限少先部署能识别即成功，权限决定能力。"
+    },
+    {
+     "n": 17,
+     "kind": "paraphrase",
+     "q": "没有令牌能不能搜私人内容一级",
+     "expect": [
+      "level 1"
+     ],
+     "score": 0.0989,
+     "coverage": 0.095,
+     "refused": true,
+     "hit1": false,
+     "hit3": false,
+     "correct": false,
+     "source": "notes/standard-v0.2.md:32",
+     "source_verified": false,
+     "ms": 139.3,
+     "answer": ""
+    },
+    {
+     "n": 18,
+     "kind": "nodata",
+     "q": "IPIN火星中继节点平均延迟多少毫秒",
+     "expect": [],
+     "score": 0.1874,
+     "coverage": 0.149,
+     "refused": true,
+     "hit1": false,
+     "hit3": false,
+     "correct": true,
+     "source": "notes/paper-data-2026-12-26.md:35",
+     "source_verified": false,
+     "ms": 132.0,
+     "answer": ""
+    },
+    {
+     "n": 19,
+     "kind": "nodata",
+     "q": "IPIN2028年付费用户数是多少",
+     "expect": [],
+     "score": 0.0992,
+     "coverage": 0.236,
+     "refused": true,
+     "hit1": false,
+     "hit3": false,
+     "correct": true,
+     "source": "notes/acceptance-matrix-2026-12-26.md:144",
+     "source_verified": false,
+     "ms": 129.9,
+     "answer": ""
+    },
+    {
+     "n": 20,
+     "kind": "nodata",
+     "q": "IPIN量子纠缠同步帧type编号是多少",
+     "expect": [],
+     "score": 0.0738,
+     "coverage": 0.112,
+     "refused": true,
+     "hit1": false,
+     "hit3": false,
+     "correct": true,
+     "source": "notes/standard-v0.2.md:26",
+     "source_verified": false,
+     "ms": 133.2,
+     "answer": ""
+    }
+   ]
+  }
+ ],
+ "finished_cst": "2026-12-26T17:12:24+08:00"
+}

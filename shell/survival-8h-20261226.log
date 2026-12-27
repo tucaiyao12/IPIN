@@ -1,0 +1,47 @@
+IPIN 8h survival record (PARTIAL, heartbeat only, no heavy work on phone)
+start: 2026-12-26 01:00:18 CST (Asia/Shanghai) epoch=1798218018
+expected_end_8h: 2026-12-26 09:00:18 CST
+apk: org.ipin.node v0.2.0 versionCode=2 bytes=123393 sha256=acbe06d3c98e5c4634306c804dd919c90c694c671765681e357ee509e6ac034c
+
+[meizu] MEIZU 20 android16 sdk36 mode=formal level=2 pid=19770
+meizu heartbeat file on device: files/ipin.log (run-as org.ipin.node)
+meizu at start: ipin.log lines=425, "ok alive" count=378, last=2026-12-26 01:00:13 ipin: hq: ok alive
+meizu heartbeat period: ~30s, HQ hq.example.com:8093
+meizu battery: deviceidle whitelist contains org.ipin.node, appops RUN_IN_BACKGROUND=allow RUN_ANY_IN_BACKGROUND=allow, standby bucket=5 (exempted)
+meizu screen at start: Awake (main screen untouched, tests were on virtual secondary display)
+
+[samsung] SM-G9900 NOT STARTED - unreachable at start
+samsung blocker: only route is computer hotspot LAN 192.168.137.61:5555; computer ping timeout, computer adb connect timeout 10060 at 00:50, computer SSH reset at 01:00, cloud direct connect Operation not permitted, adb mdns empty. No shutdown/reboot attempted.
+samsung when reachable, run on computer then verify:
+  adb connect 192.168.137.61:5555
+  adb install -r ipin.apk   (complete package, same signature, back up data first)
+  adb shell cmd deviceidle whitelist +org.ipin.node
+  adb shell appops set org.ipin.node RUN_IN_BACKGROUND allow
+  adb shell appops set org.ipin.node RUN_ANY_IN_BACKGROUND allow
+  adb shell am get-standby-bucket org.ipin.node
+  OneUI "Never sleeping apps" list has no public adb API known here: set manually Settings > Battery > Background usage limits > Never sleeping apps > add IPIN Node, and Battery > IPIN Node > Unrestricted. Verify by locked-screen heartbeat log, not by setting alone.
+
+how to check (meizu, any time):
+  ~/workspace/tools/phone_adb.sh shell 'pidof org.ipin.node; run-as org.ipin.node tail -n 5 files/ipin.log; run-as org.ipin.node grep -c "ok alive" files/ipin.log'
+  pass shape at +8h: last alive within ~60s of check time, alive count grew by about 960 (8h*3600/30) minus install/test interruptions before start; gaps >120s between alive lines = investigate (doze/vendor kill/network).
+how to check gaps: pull log via run-as cat files/ipin.log, parse timestamps of "ok alive" lines, report max gap and count. Do not clear data.
+
+[interruption + restart 2026-12-26, minimal-UI upgrade v0.2.1]
+first run above (start 01:00:18 CST) was INTERRUPTED by the v0.2.0 -> v0.2.1
+complete-package same-signature upgrade; it does not count as continuous 8h.
+meizu last alive before upgrade: 2026-12-26 01:07:14 CST, alive count=392
+install: 2026-12-26 01:07:39-01:07:43 CST, adb install -r ipin.apk Success
+  (system reported Incremental Install; data verified intact, level=2 kept)
+service was stopped by the upgrade (no pid after install); restarted by
+tapping "1 Start" on virtual secondary display 9 at 01:09:20 CST
+first alive after upgrade: 2026-12-26 01:09:24 CST (registered/reported/alive,
+  same identity), heartbeat gap 01:07:14 -> 01:09:24 = 130s
+new apk: org.ipin.node v0.2.1 versionCode=3 bytes=123393
+  sha256=00ef815c359cdfaa1eb71da2d0f3e1d0bbba45c3b05eb253f0735f36eb581521
+  installed base.apk sha256 verified identical on device
+NEW 8h start: 2026-12-26 01:09:24 CST epoch=1798218564
+NEW expected_end_8h: 2026-12-26 09:09:24 CST epoch=1798247364
+meizu at new start: pid=26878 mode=formal level=2, alive count=393 at 01:09:24,
+  then 01:09:54 / 01:10:24 / 01:10:54 / 01:11:24 ok alive (count=397)
+pass shape at +8h unchanged: last alive within ~60s of check, count grows by
+  about 960 from 393, gaps >120s = investigate. Samsung still NOT STARTED.
