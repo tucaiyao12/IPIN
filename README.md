@@ -1,4 +1,9 @@
-# IPIN — Information Processing Interconnection Network
+# IPIN Protocol + IPIN Grid（信互系统）— Information Processing Interconnection Network
+
+> **IPIN protocol + IPIN Grid — every device becomes a server.**
+> **IPIN 协议 + IPIN Grid 信互系统——每台设备都变成服务器。**
+>
+> Two parts: **IPIN** is the protocol (identity, frame format, permission tiers, tags, capability calls — machine-independent); **IPIN Grid** is the reference system that implements it (node/middle/high layers, tool, short address + password, backup/recovery). 两个部分：IPIN 是协议，IPIN Grid 是照协议做的信互系统。
 
 > **Status: PARTIAL.** Protocol internal-standard audit rounds R1–R6 complete (no high/medium findings left); IPIN Grid audit R1–R4 fixes applied. Ordinary-person validation, system adaptation (Windows DPAPI / Android Keystore), and external security audit are not done. Numbers below are measured and dated; anything not measured is marked unverified.
 
