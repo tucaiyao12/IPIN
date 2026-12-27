@@ -36,7 +36,7 @@ from ipin_ranker import TfidfRanker, _tokens  # noqa: E402
 CST = timezone(timedelta(hours=8))
 ALIYUN_IP = "hq.example.com"
 AZURE_IP = "40.115.140.10"
-AZURE_TS = "100.x.x.x"
+AZURE_TS = "100.106.165.30"
 RESULTS = {"started_cst": datetime.now(CST).isoformat(timespec="seconds"),
            "status": "PARTIAL"}
 
