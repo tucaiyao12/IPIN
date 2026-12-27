@@ -1,0 +1,43 @@
+== init ==
+name: tutu-pc
+id: ipin1ucxucn2hzpervqxetl5gdwl72tag5n75qkw5krnf4vnvulyslmxa
+name: meizu20
+id: ipin1ynce47soebkbxeutsnjqoujvgqsepfpqirzhgnhd4ctloe4sz3da
+== hq start ==
+== node pc ==
+hq: ok registered
+hq: ok reported
+hq: ok alive
+== node phone ==
+hq: ok registered
+hq: ok reported
+hq: ok alive
+== search English (cross-node) ==
+hits=1 nodes=2 entries=5
+[tutu-pc] english-plan.txt: English study plan: read one article daily, vocabulary review  (score 4)
+== search 英语 ==
+hits=1 nodes=2 entries=5
+[meizu20] notes.txt: 数学笔记 高数极限与导数 英语单词也要背  (score 1)
+== tampered frame ==
+sent forged frame
+== hq log ==
+name: hq
+id: ipin1h4klrxqddpeqoxx2j6hv2fp6esra7krmetxz4fi2iyn5rfi6lwta
+ipin hq ipin1h4klrxqddpeqoxx2j6hv2fp6esra7krmetxz4fi2iyn5rfi6lwta listening 4711 nodes=0 entries=0
+register tutu-pc ipin1ucxucn2hzpervqxetl5gdwl72tag5n75qkw5krnf4vnvulyslmxa
+report ipin1ucxucn2hzpervqxetl5gdwl72tag5n75qkw5krnf4vnvulyslmxa entries+2 total=2
+heartbeat ipin1ucxucn2hzpervqxetl5gdwl72tag5n75qkw5krnf4vnvulyslmxa
+register meizu20 ipin1ynce47soebkbxeutsnjqoujvgqsepfpqirzhgnhd4ctloe4sz3da
+report ipin1ynce47soebkbxeutsnjqoujvgqsepfpqirzhgnhd4ctloe4sz3da entries+3 total=5
+heartbeat ipin1ynce47soebkbxeutsnjqoujvgqsepfpqirzhgnhd4ctloe4sz3da
+query 'English' hits=1
+query '英语' hits=1
+REJECT forged/tampered frame
+== store.txt ==
+N	tutu-pc	ipin1ucxucn2hzpervqxetl5gdwl72tag5n75qkw5krnf4vnvulyslmxa	127.0.0.1:4711	store,report	1798201009
+N	meizu20	ipin1ynce47soebkbxeutsnjqoujvgqsepfpqirzhgnhd4ctloe4sz3da	127.0.0.1:4711	store,report	1798201009
+E	ipin1ucxucn2hzpervqxetl5gdwl72tag5n75qkw5krnf4vnvulyslmxa	device	htch-runtime Linux x86_64
+E	ipin1ucxucn2hzpervqxetl5gdwl72tag5n75qkw5krnf4vnvulyslmxa	english-plan.txt	English study plan: read one article daily, vocabulary review 
+E	ipin1ynce47soebkbxeutsnjqoujvgqsepfpqirzhgnhd4ctloe4sz3da	device	htch-runtime Linux x86_64
+E	ipin1ynce47soebkbxeutsnjqoujvgqsepfpqirzhgnhd4ctloe4sz3da	photos.txt	family photo index 2026 
+E	ipin1ynce47soebkbxeutsnjqoujvgqsepfpqirzhgnhd4ctloe4sz3da	notes.txt	数学笔记 高数极限与导数 英语单词也要背 
