@@ -17,7 +17,7 @@ hq: ok caps act1:status=2,files.list=2,light.sim=3
 hq: ok alive st2 [st2:unknown]
 
 ==> gw.log <==
-ipin gateway http://100.x.x.x:18482 store=/tmp/ipin-ai-test-20261226/hq/store.txt tokens=/tmp/ipin-ai-test-20261226/tokens.json write_path=native-frame ranker=rule
+ipin gateway http://100.127.40.127:18482 store=/tmp/ipin-ai-test-20261226/hq/store.txt tokens=/tmp/ipin-ai-test-20261226/tokens.json write_path=native-frame ranker=rule
 
 windows start rc 0
 name: ai-pc
