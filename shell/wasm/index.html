@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IPIN Sandbox — zero install</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:760px;margin:0 auto;padding:20px;line-height:1.45}
+  h1{font-size:22px;margin:0 0 4px} h2{font-size:16px;margin:26px 0 6px}
+  .sub{color:#555;margin:0 0 8px}
+  .note{background:#f4f4f5;border-radius:8px;padding:10px 12px;font-size:14px}
+  input{padding:7px 9px;border:1px solid #bbb;border-radius:6px;margin:2px 4px 2px 0;max-width:100%}
+  button{padding:7px 14px;border:0;border-radius:6px;background:#111;color:#fff;cursor:pointer;margin:2px 4px 2px 0}
+  button.alt{background:#e4e4e7;color:#111}
+  pre{background:#111;color:#e4e4e7;border-radius:8px;padding:10px 12px;overflow-x:auto;white-space:pre-wrap;word-break:break-all;font-size:13px;min-height:20px}
+</style>
+</head>
+<body>
+<h1>IPIN Sandbox</h1>
+<p class="sub">Zero install. The real IPIN core, compiled to WebAssembly, running in this page.</p>
+<p class="note">Sandbox only: everything stays in page memory. No files are read,
+nothing is sent anywhere, and the "HQ" below is simulated in memory.
+Close the page and it is gone. PARTIAL preview — not a release.</p>
+
+<h2>1. Identity</h2>
+<p>Every device gets a fixed ID from its own key. The seed is generated
+in your browser and never leaves this page.</p>
+<button id="btn-id">Generate identity</button>
+<pre id="out-id">not generated yet</pre>
+
+<h2>2. Signed protocol frame</h2>
+<p>Messages travel as signed frames. A receiver verifies the signature
+from the sender ID alone — change one byte and it is rejected.</p>
+<input id="frame-text" value="hello from the sandbox" size="32">
+<button id="btn-pack">Pack + verify frame</button>
+<button id="btn-tamper" class="alt">Tamper 1 byte, then verify</button>
+<pre id="out-frame">—</pre>
+
+<h2>3. Local classification</h2>
+<p>Each node classifies its own entries locally (keyword rules, title
+weighted x3). No protocol change, nothing sent.</p>
+<input id="cls-title" value="english-plan.txt" size="22">
+<input id="cls-text" value="English study plan and exam notes" size="38">
+<button id="btn-cls">Classify</button>
+<pre id="out-cls">—</pre>
+
+<h2>4. Simulated report to HQ</h2>
+<p>Watch the normal node flow — register, report, heartbeat, search —
+against a simulated HQ in memory. Real nodes do the same over the network.</p>
+<input id="node-name" value="sandbox-node" size="16">
+<button id="btn-sim">Run simulated flow</button>
+<input id="search-q" value="English" size="14">
+<button id="btn-search" class="alt">Search simulated HQ</button>
+<pre id="out-sim">—</pre>
+
+<script>
+"use strict";
+let W = null; // wasm exports
+const enc = new TextEncoder(), dec = new TextDecoder();
+const $ = id => document.getElementById(id);
+function mem() { return new Uint8Array(W.memory.buffer); }
+function writeIn(bytes, off = 0) { mem().set(bytes, W.in_ptr() + off); }
+function readOut(n) { return mem().slice(W.out_ptr(), W.out_ptr() + n); }
+function outText(n) { return n < 0 ? null : dec.decode(readOut(n)); }
+function needId() {
+  if (!W) return "still loading…";
+  if ($("out-id").textContent.startsWith("ipin1")) return null;
+  return "generate an identity first (step 1)";
+}
+
+async function init() {
+  const r = await fetch("ipin.wasm");
+  const { instance } = await WebAssembly.instantiate(await r.arrayBuffer(), {});
+  W = instance.exports;
+}
+init().catch(e => { $("out-id").textContent = "failed to load ipin.wasm: " + e; });
+
+$("btn-id").onclick = () => {
+  if (!W) return;
+  const seed = new Uint8Array(32);
+  crypto.getRandomValues(seed);
+  writeIn(seed);
+  $("out-id").textContent = outText(W.identity_new()) || "error";
+};
+
+let lastFrame = null;
+function pack() {
+  const err = needId(); if (err) { $("out-frame").textContent = err; return null; }
+  const payload = enc.encode($("frame-text").value);
+  writeIn(payload);
+  const n = W.pack_frame(2, payload.length); // type 2 = REPORT
+  if (n < 0) { $("out-frame").textContent = "pack failed"; return null; }
+  lastFrame = readOut(n);
+  return lastFrame;
+}
+function hex(bytes, max = 48) {
+  const s = [...bytes.slice(0, max)].map(b => b.toString(16).padStart(2, "0")).join(" ");
+  return bytes.length > max ? s + " …" : s;
+}
+$("btn-pack").onclick = () => {
+  const f = pack(); if (!f) return;
+  writeIn(f);
+  const v = outText(W.unpack_frame(f.length));
+  $("out-frame").textContent =
+    `frame ${f.length} bytes: ${hex(f)}\nverify: ${v === null ? "REJECTED" : "ok\n" + v}`;
+};
+$("btn-tamper").onclick = () => {
+  const f = pack(); if (!f) return;
+  const bad = f.slice(); bad[bad.length - 1] ^= 1; // flip one signature byte
+  writeIn(bad);
+  const v = outText(W.unpack_frame(bad.length));
+  $("out-frame").textContent =
+    `tampered frame ${bad.length} bytes\nverify: ${v === null ? "REJECTED (forged/tampered)" : "ok — BUG"}`;
+};
+
+$("btn-cls").onclick = () => {
+  if (!W) return;
+  const t = enc.encode($("cls-title").value), x = enc.encode($("cls-text").value);
+  writeIn(t); writeIn(x, t.length);
+  $("out-cls").textContent = outText(W.classify(t.length, x.length)) || "error";
+};
+
+$("btn-sim").onclick = () => {
+  const err = needId(); if (err) { $("out-sim").textContent = err; return; }
+  const log = [];
+  log.push(outText(W.sim_reset()));
+  const name = enc.encode($("node-name").value || "sandbox-node");
+  writeIn(name);
+  log.push("hq: " + outText(W.sim_register(name.length)));
+  const samples = [
+    ["english-plan.txt", "English study plan and exam notes"],
+    ["notes.txt", "weekly health check and sleep notes"],
+    ["money.txt", "salary, bank fund and money notes"],
+  ];
+  for (const [t, x] of samples) {
+    const tb = enc.encode(t), xb = enc.encode(x);
+    writeIn(tb); writeIn(xb, tb.length);
+    log.push("hq: " + outText(W.sim_report(tb.length, xb.length)));
+  }
+  log.push("hq: " + outText(W.sim_heartbeat()));
+  log.push(outText(W.sim_stats()));
+  $("out-sim").textContent = log.join("\n");
+};
+$("btn-search").onclick = () => {
+  if (!W) return;
+  const q = enc.encode($("search-q").value);
+  writeIn(q);
+  $("out-sim").textContent = outText(W.sim_search(q.length)) || "run the simulated flow first";
+};
+</script>
+</body>
+</html>
