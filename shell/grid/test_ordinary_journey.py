@@ -75,7 +75,13 @@ try:
     # ---- 1. install, zero password by default
     root = os.path.join(tmp, "device")
     out = T.do_install(root, "journey-node", hq=addr)
-    node_id = out["deploy"]["identity"].get("id", "")
+    # Current tool surface hides the long id from deploy output;
+    # test-side reads it from app/state.json (never user-shown).
+    try:
+        node_id = json.load(open(os.path.join(
+            root, "app", "state.json")))["id"]
+    except Exception:
+        node_id = ""
     check("install deployed identity, no password asked",
           node_id.startswith("ipin1"))
     check("before approval: pending, not fake-installed",
@@ -124,6 +130,18 @@ try:
     env_other = dict(os.environ, IPIN_HOME=other_home)
     subprocess.run([NATIVE, "init", "journey-other"], env=env_other,
                    capture_output=True, check=True)
+    # Another identity must also be approved before it can query
+    # (level-1 pending sees nothing) -- same ordinary join flow.
+    other_id = subprocess.run(
+        [NATIVE, "id"], env=env_other, capture_output=True,
+        text=True, timeout=30).stdout.split()[-1]
+    subprocess.run([NATIVE, "join", addr, "node", "mid",
+                    "--id", "join-journey-2"], env=env_other,
+                   capture_output=True, text=True, timeout=30)
+    subprocess.run([NATIVE, "approve", addr, "join-journey-2",
+                    other_id, "node", "mid", "approve", "--yes"],
+                   env=env_hq, capture_output=True, text=True,
+                   timeout=30)
     rs = subprocess.run([NATIVE, "search", addr, marker],
                         env=env_other, capture_output=True, text=True,
                         timeout=30)
@@ -134,8 +152,17 @@ try:
     # ---- 5. mark public, one step (system unlock simulated)
     title = "install-check.txt"
     check("reported entry title known", bool(title), repr(title))
+    # Local private store holds the user's own entry (mark-public
+    # copies from the private store; HQ-only entries are not
+    # silently copied).
+    with open(os.path.join(root, "store.txt"), "w",
+              encoding="utf-8") as f:
+        f.write("N\tjourney-node\t%s\t127.0.0.1\tserver\t"
+                "9999999999\n" % node_id)
+        f.write("E\t%s\t%s\t%s one-click install check\n"
+                % (node_id, title, marker))
     marked = T.do_mark(root, "public", title,
-                       system_verified=True)
+                       system_verified=True, hq=addr)
     check("mark public one step (public on, title listed)",
           marked["public_on"] is True
           and title in marked["marked_public"], str(marked)[:300])
