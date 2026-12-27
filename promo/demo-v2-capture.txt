@@ -1,0 +1,15 @@
+# demo v2 real terminal capture 2026-12-26 (isolated local HQ+tool roots, owner code never printed)
+INSTALL1 installed= False pending_approval= True
+INSTALL1 report_tail= outbox: flush stopped, 0 sent, 2 kept
+NODE ipin14abjh2g2fjlhq...
+JOIN rc= 3 pending join approval join-demo-v2-1 node->mid
+APPROVE rc= 0 ok join approve ipin14abjh2g2fjlhq4bn4y6vshmqivtpt3yw5fjymqy2otvxalazfyca node->mid index=mid
+INSTALL2 installed= True search_hits= True
+SEARCH hits=1 nodes=1 entries=3 role=mid index=mid join=approved
+SEARCH [demo-node] install-check.txt: ipin-install-eb7245771f58 one-click install check  (score 1)
+SHARE titles= ['demo-note']
+REVOKE titles= [] removed= 1
+BACKUP ok= True
+UNINSTALL wiped= True identity_gone= True root_left= []
+RESTORE fingerprint= fp-ddd2158eed6a37cdbcf43...
+STATUS_AFTER_RESTORE deployed= True

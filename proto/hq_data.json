@@ -1,0 +1,70 @@
+{
+ "nodes": {
+  "my-pc": {
+   "device": {
+    "hostname": "htch-runtime",
+    "os": "Linux 7.0.0-58-generic",
+    "python": "3.12.3"
+   },
+   "last_seen": 1798190150.2857938
+  },
+  "meizu20": {
+   "device": {
+    "hostname": "htch-runtime",
+    "os": "Linux 7.0.0-58-generic",
+    "python": "3.12.3"
+   },
+   "last_seen": 1798190150.4426725
+  }
+ },
+ "items": [
+  {
+   "node_id": "my-pc",
+   "name": "english-plan.txt",
+   "size": 64,
+   "summary": "英语学习计划：每天背单词，专升本考试复习。",
+   "category": "doc",
+   "tags": [
+    "study"
+   ]
+  },
+  {
+   "node_id": "my-pc",
+   "name": "money.md",
+   "size": 37,
+   "summary": "基金定投记录，每月300元。",
+   "category": "doc",
+   "tags": [
+    "finance"
+   ]
+  },
+  {
+   "node_id": "my-pc",
+   "name": "app.py",
+   "size": 29,
+   "summary": "print(\"hello device server\")",
+   "category": "code",
+   "tags": []
+  },
+  {
+   "node_id": "meizu20",
+   "name": "notes.txt",
+   "size": 49,
+   "summary": "手机里的英语笔记：阅读理解技巧。",
+   "category": "doc",
+   "tags": [
+    "study"
+   ]
+  },
+  {
+   "node_id": "meizu20",
+   "name": "health.txt",
+   "size": 31,
+   "summary": "健康记录：体重81.8kg。",
+   "category": "doc",
+   "tags": [
+    "health"
+   ]
+  }
+ ]
+}
