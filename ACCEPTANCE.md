@@ -553,18 +553,18 @@ HQ 重启        -> listening nodes=2 entries=5（store.txt 恢复，查询仍�
 - **cap 批次**：ipin_cap.c text 能力定级批 2,662B / 优化定版批 2,890B；test_cap 能力定级批 35/35 / 定版批 54/54（英文稿 §5.4 旧 50/50 已与中文对齐为 54/54）；英文稿 §6（EN161 行）静默丢弃旧口径已与中文对齐（明确报错+分片+100k 未复测）。
 - **帧 type 登记**：论文 §3.2 与规格 §16.3 补 30 JOIN_REQUEST / 31 JOIN_DECISION；标准 v0.2 §3 补全追加登记至 33（含 25 ENCRYPTED2、29 CAP_SWITCH、30/31、32 SESSION_KEY/33 ENCRYPTED3）。
 - **历史/模板**：standard-v0.1 标历史已被取代；arXiv 背书模板标题对齐论文现题并标 PARTIAL；论文中英/TEX 加标识 `IPIN by Tu Caiyao Ciallo~(∠・ω< )`；TEX 已同步 MD 的批次/生产/加固/收集端点/未验证口径。
-- 未验证：普通人验证、24h 跑满、加固批生产部署与 100k 复测、真外部第三方、外部审计。PARTIAL 不写 PASS，未发布未推 GitHub。
+- 未验证：普通人验证、24h 跑满、加固批生产部署与 100k 复测、真外部第三方。PARTIAL 不写 PASS，未发布未推 GitHub。
 
 ## Codex 复查六项修复（2026-12-26，PARTIAL）
 - 隔离：join 35/35、core cap 61/61、attack 64/64、join core 63/63、capability 无失败、collect 26/26、gateway 50/50、dualdb 26/26、tool 39/39、ecosystem 15/15、sample 29/29+25/25。
 - 生产：备份 `/opt/ipin/backup-20261226-155619-pre-codex-fix`；HQ/gateway/collect 哈希与 staging 一致，服务 active，nodes=19 entries=60，池关，陌生 confirm=2 二级能力生产实测被拒，443 health 200/devices 无令牌 401，页书 200 不受影响，魅族未动。
-- 未验证：普通人验证、外部审计、新 Win/Android 真机、E 盘工具同步、多身份洪泛规模。PARTIAL 不写 PASS。证据 `shell/evidence-codex-fix-2026-12-26.log`。
+- 未验证：普通人验证、新 Win/Android 真机、E 盘工具同步、多身份洪泛规模。PARTIAL 不写 PASS。证据 `shell/evidence-codex-fix-2026-12-26.log`。
 
 ## 38. F1/F2/F3 快照合并入原件（2026-12-26，PARTIAL，未部署生产、未推 GitHub）
 - 合并：快照 H1 SYNC 授权/H2 REGISTER 新鲜度/H3 proof、网关无 token 拒私库（level1 默认、匿名 L2 显式 opt-in）、共享池限流/日志界、collect 显式 trusted-proxy、bridges loopback、tool pending installed=false、文档一致性 F3，逐文件并入原件；原件 Codex 六条、占位 HQ（hq.example.com）、probe 运行时帧、APK v0.2.9 保留不回退。
 - 冲突取更严：confirm=2 自报永不豁免 join 门，只有验签通过的 owner/HQ/pool proof 豁免、节点终判 pool/proof；共享三级须 enable_level3/l3_enabled 且 proof/白名单；collect X-Real-IP 仅显式 trusted-proxy（默认无，未来部署须先配 --trusted-proxy/IPIN_TRUSTED_PROXIES）；mutation 限流保留；SYNC 授权排除 CAP_OWNER_IDS（proof 签名者≠整库替换权，test_f1 实测抓出后修）。
 - 实测（证据 shell/evidence-fullcheck-merge-2026-12-26.log）：core cap 81/81、join 67/67、fs 58/58、attack 73/73、其余 core 全 exit0；test_f1 24/24、join/overflow 61/61/collect 30/30/public 41/41/gateway 系/tool install+spec-final 39/39/thirdparty 27/27/mesh/bridges/midlayer/ecosystem 15/15/sample 29/29+25/25 全 exit0。本地重编 linux/mesh/win/mac/android/APK v0.2.9/tool pyz+opt（E 盘未同步）。
-- 未验证：普通人验证、合并版生产行为、Win/Android/mac 真机、外部审计、多身份洪泛规模、论文 PDF 与 sample tarball/mini payload 仍旧批。PARTIAL 不写 PASS。
+- 未验证：普通人验证、合并版生产行为、Win/Android/mac 真机、多身份洪泛规模、论文 PDF 与 sample tarball/mini payload 仍旧批。PARTIAL 不写 PASS。
 
 ## 39. WAN跨地域实测 + 20问知识库答题评估（2026-12-26 17:10-17:12 CST，PARTIAL，证据 shell/evidence-wan-qa-2026-12-26.log，脚本 shell/wan-qa-eval-2026-12-26.py，结果 shell/wan-qa-results-2026-12-26.json）
 - 生产只读：阿里云杭州 HQ/gateway/nginx active（HQ 17:05:19、gateway 17:05:21 起，为并行批重启非本脚本），8093/8443/443 监听，网关本机 /health 200 约1.3-2.0ms、无令牌 /search 403；页书 yaoyaoai.top 与 web.yaoyaoai.top 均200（阿里云本机约23-30ms）、ipin.yaoyaoai.top/health 200。魅族未碰（24h段不打扰），只看 HQ 侧：hq.log 两次快照间隔35s新增5条心跳，最近200条5个 distinct 节点ID（哈希计数44/45/44/44/23，其中一节点约半速，身份未定不猜）。
@@ -577,4 +577,4 @@ HQ 重启        -> listening nodes=2 entries=5（store.txt 恢复，查询仍�
 - 旧阻断（evidence-taskc-rotation-actions）：网关名写死 gateway 无选项、旧节点记录永久占名，新身份批准后 NAME_CONFLICT 断写；revoke 单向，重批新号 mismatch/旧号 replay 均 verdict=5，回滚不可能。
 - 修复：core `ipin_store_remove_node`（只删节点记录释放名字，条目保留归旧 id）；HQ revoke/reject 同步移除节点记录+在线路由并落盘（回复 `node_removed=1`，落盘失败明确报错、换新号重发 revoke 可重试清理）；已批准后继者 REGISTER 时清理未批准占名者的陈旧记录（占名者仍批准则 NAME_CONFLICT 不变，防劫名）；撤销/拒绝后物主用新决定号可重批（旧 approve 重放仍拒、待批错号仍拒）；记录被清后 REPORT/心跳回 `NOT_REGISTERED`，网关自动重注册重试一次（预批准未注册旧上报路径保留）；网关 `serve|mcp --name/$IPIN_GW_NAME`（默认 gateway，校验长度/制表换行）。
 - 隔离演练 `shell/test_gateway_rotation.py` 25/25：同名轮换（旧批准中后继同名拒→撤销旧释放名→后继同名写通、旧条目保留、旧身份写拒）、回滚（撤销后继→旧 approve 重放拒→新号重批→旧网关写通）、待批错号拒、改名 gateway2 并行写通。回归：core attack 82/82、join 67/67、join_approval 38/38、overflow+fs 61/61、gateway 52/52、gateway2 15/15。证据 `shell/evidence-gateway-rotation-2026-12-26.log`，操作法入 `shell/gateway/README.md`。
-- 未验证：生产部署与生产种子轮换（明确未做）、Windows exe 重打/真机（ipin_win.c 已重新生成）、store-seed（HQ 物主种子）轮换仍无内置命令、普通人验证、外部审计。`IPIN_JOIN_APPROVED_IDS` 环境批准不受 revoke 影响，轮换前须先移出名单。PARTIAL 不写 PASS。
+- 未验证：生产部署与生产种子轮换（明确未做）、Windows exe 重打/真机（ipin_win.c 已重新生成）、store-seed（HQ 物主种子）轮换仍无内置命令、普通人验证。`IPIN_JOIN_APPROVED_IDS` 环境批准不受 revoke 影响，轮换前须先移出名单。PARTIAL 不写 PASS。

@@ -79,17 +79,28 @@ def stripped_copy(src, stage, debug_only=False):
     return dst
 
 def payload_entries(stage):
-    """Yield (arcname, bytes); build manifest with sha256."""
-    manifest, entries = {}, []
+    """Yield (arcname, bytes); build manifest with sha256.
+
+    R5 mid + J-4: a missing payload platform is a build ERROR.
+    The old code only printed WARN and still wrote a pyz without
+    that platform (a 405KB pyz shipped missing every other
+    platform and looked like a release). Every missing platform
+    is listed together and nothing is written."""
+    manifest, entries, missing = {}, [], []
     for key, rel in PAYLOAD.items():
         src = os.path.join(shell, rel)
         if not os.path.isfile(src):
-            print("WARN missing payload", key, src); continue
+            missing.append("%s (%s)" % (key, rel))
+            continue
         data = open(stripped_copy(src, stage), "rb").read() \
             if not key.endswith(("apk", "wasm")) else open(src, "rb").read()
         entries.append(("payload/" + key, data))
         manifest[key] = {"file": rel, "bytes": len(data),
                          "sha256": hashlib.sha256(data).hexdigest()}
+    if missing:
+        raise SystemExit(
+            "build_tool: missing payload platform(s); refusing to "
+            "build a partial package:\n  " + "\n  ".join(missing))
     for key, pat in MINI_OBJECTS.items():
         objs = sorted(glob.glob(os.path.join(shell, "mini/build", pat)))
         total = 0

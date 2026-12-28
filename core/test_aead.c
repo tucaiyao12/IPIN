@@ -260,7 +260,7 @@ int main(void){
                                       sizeof plain,&fr,&guard)) ok=0;
     }
     CHECK("guard accepts MAX+2 distinct envelopes (ring, no lockout)",ok);
-    CHECK("guard count capped at max",guard.count==IPIN_ENC_GUARD_MAX);
+    CHECK("guard per-sender bucket capped",guard.count==16);
   }
   /* ---- 7. outer signature: small-order pub + S malleability ---- */
   { unsigned char sig[64]; int i2;

@@ -161,6 +161,23 @@ static const fe sqrtm1 = {
 };
 
 int ge_frombytes_negate_vartime(ge_p3 *h, const unsigned char *s) {
+    /* RFC 8032 canonical encoding: y < p (p=2^255-19), sign bit
+       masked out for the comparison. Rejecting y>=p removes the
+       second encoding of low-y points (ID aliasing). */
+    { static const unsigned char P[32] = {
+        0xed,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,
+        0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,0xff,
+        0xff,0xff,0xff,0xff,0xff,0xff,0xff,0x7f };
+      int i, lt = 0, gt = 0;
+      for (i = 31; i >= 0; i--) {
+        unsigned char b = i == 31 ? (unsigned char)(s[i] & 0x7f) : s[i];
+        if (!lt && !gt) {
+          if (b < P[i]) lt = 1;
+          else if (b > P[i]) gt = 1;
+        }
+      }
+      if (!lt) return -1;
+    }
     fe u;
     fe v;
     fe v3;
@@ -194,6 +211,7 @@ int ge_frombytes_negate_vartime(ge_p3 *h, const unsigned char *s) {
         fe_mul(h->X, h->X, sqrtm1);
     }
 
+    if (!fe_isnonzero(h->X) && (s[31] >> 7)) return -1; /* negative zero */
     if (fe_isnegative(h->X) == (s[31] >> 7)) {
         fe_neg(h->X, h->X);
     }

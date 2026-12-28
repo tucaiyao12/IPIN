@@ -40,9 +40,14 @@ Honesty labels / residuals (PARTIAL, do not overclaim):
 - No production HQ service is deployed and no network transport
   exists yet: FileOffsiteBackend is a local/mounted directory,
   single-process (thread lock only). Short-address global
-  registration (atomic allocation, signed short->long binding)
-  is still NOT connected; a short address here is whatever the
-  uploader registered with this backend, first-come per backend.
+  registration: a backend constructed with
+  registry=<ShortAddressRegistry> (or a pinned registry_id)
+  refuses uploads unless the owner-signed record carries a
+  registry binding for short->long_id, closing first-come
+  squatting of someone else's short address (R5). A backend
+  constructed WITHOUT a registry keeps first-come behaviour
+  and must be labelled as such; HQ deployment must pass the
+  registry (transport/deployment still PARTIAL).
 - PAKE/OPAQUE is still not connected. Whoever holds a copy of
   the bundle can guess the password offline against scrypt;
   the backend lockout only slows guesses through an honest
@@ -69,6 +74,7 @@ import json
 import os
 import re
 import shutil
+import sys
 import threading
 import time
 
@@ -95,7 +101,10 @@ def _record_key(seed):
 
 
 def _sign_record(seed, record):
-    body = {k: v for k, v in record.items() if k != "sig"}
+    # owner_sig (R5 A-H1) is not part of the seed-HMAC body: it is
+    # added after this MAC and excluded on both sides.
+    body = {k: v for k, v in record.items()
+            if k not in ("sig", "owner_sig")}
     return hmac.new(_record_key(seed),
                     b"ipin-offsite-record\0" + _canon(body),
                     hashlib.sha256).hexdigest()
@@ -103,6 +112,107 @@ def _sign_record(seed, record):
 
 def _envelope_hash(envelope):
     return hashlib.sha256(_canon(envelope)).hexdigest()
+
+
+# ------------------------------------------- ownership proof (R5 A-H1)
+# The record's "sig" is a seed-derived HMAC: recoverers can check
+# it (they unsealed the seed), but a backend cannot. So the backend
+# had no proof at all that a put came from the identity that owns
+# the short address / the envelope: anyone could overwrite a
+# victim's backup or register a short address with a forged
+# envelope. The record now also carries long_id (the Ed25519 wire
+# identity, which the envelope's "address" binds under the
+# password AAD) and owner_sig = Ed25519 signature over the whole
+# record (minus sig/owner_sig). The backend checks the signature
+# with the public key of long_id: only a holder of the seed whose
+# Ed25519 identity equals envelope.address can produce it.
+def _load_identity_cls():
+    """Ed25519 identity class from the gateway module (same repo)."""
+    try:
+        import ipin_gateway
+        return ipin_gateway.Identity
+    except ImportError:
+        gw = os.path.join(os.path.dirname(
+            os.path.abspath(__file__)), "..", "gateway")
+        sys.path.insert(0, os.path.normpath(gw))
+        import ipin_gateway
+        return ipin_gateway.Identity
+
+
+def put_proof_msg(record):
+    """Canonical bytes the owner Ed25519 key signs for one put."""
+    body = {k: v for k, v in record.items()
+            if k not in ("sig", "owner_sig")}
+    return b"IPIN-OFFSITE-PUT-1\n" + _canon(body)
+
+
+def _long_id_of(seed):
+    return _load_identity_cls().from_seed(seed).id
+
+
+def _canonical_identity(long_id):
+    """True only for a canonical ipin1 long id (prime-order
+    subgroup, not a small-order/zero key)."""
+    try:
+        from ipin_pake import canonical_long_id
+    except Exception:  # pragma: no cover - pake unavailable
+        canonical_long_id = None
+    Identity = _load_identity_cls()
+    pub = Identity.pub_from_id(long_id) if isinstance(long_id, str) else None
+    if pub is None or Identity._id_encode(pub) != long_id:
+        return False
+    if canonical_long_id is not None:
+        try:
+            return canonical_long_id(long_id)
+        except Exception:
+            return False
+    return True
+
+
+def verify_put_proof(envelope, record, short):
+    """Backend-side ownership check for a bundle. Returns long_id
+    or raises GridError. Verifies: long id canonical, envelope
+    address == long id, short address / fingerprint / envelope
+    hash agree, and owner_sig is a valid Ed25519 signature by that
+    long id over the whole record (so version/head/expiry are all
+    bound)."""
+    if not isinstance(envelope, dict) or not isinstance(record, dict):
+        raise GridError("offsite put refused: envelope/record malformed")
+    long_id = record.get("long_id")
+    if not isinstance(long_id, str) or not G.is_address(long_id) \
+            or not _canonical_identity(long_id):
+        raise GridError(
+            "offsite put refused: ownership proof required "
+            "(canonical long identity id missing/invalid)")
+    if envelope.get("address") != long_id:
+        raise GridError(
+            "offsite put refused: proven identity is not the "
+            "envelope's address")
+    if G.normalize_short_address(envelope.get("short_address", "")) \
+            != short \
+            or G.normalize_short_address(
+                record.get("short_address", "")) != short:
+        raise GridError(
+            "offsite put refused: envelope/record short address "
+            "mismatch")
+    if record.get("fingerprint") != envelope.get("fingerprint"):
+        raise GridError(
+            "offsite put refused: record fingerprint is not the "
+            "envelope's")
+    if _envelope_hash(envelope) != record.get("envelope_hash"):
+        raise GridError("offsite put refused: envelope hash mismatch")
+    sig_hex = record.get("owner_sig")
+    if not isinstance(sig_hex, str) or not re.fullmatch(
+            r"[0-9a-f]{128}", sig_hex):
+        raise GridError("offsite put refused: owner signature missing")
+    Identity = _load_identity_cls()
+    pub = Identity.pub_from_id(long_id)
+    if not Identity.verify(pub, put_proof_msg(record),
+                           bytes.fromhex(sig_hex)):
+        raise GridError(
+            "offsite put refused: owner signature invalid (proof "
+            "does not come from this identity)")
+    return long_id
 
 
 def _write_private(path, data):
@@ -145,7 +255,16 @@ class OffsiteBackend:
     """
 
     def __init__(self, max_failures=MAX_FAILURES,
-                 lockout_sec=LOCKOUT_SEC):
+                 lockout_sec=LOCKOUT_SEC, registry=None,
+                 registry_id=None):
+        # registry: shared ShortAddressRegistry (binding_for
+        # check, catches revocation). registry_id: pinned HQ
+        # registry ID (binding in record verified against it;
+        # revocation not visible in this mode). Neither:
+        # legacy first-come, labelled PARTIAL.
+        self.registry = registry
+        self.registry_id = registry_id or \
+            getattr(registry, "registry_id", None)
         for v, n in ((max_failures, "max_failures"),
                      (lockout_sec, "lockout_sec")):
             if not isinstance(v, int) or isinstance(v, bool) or v < 1:
@@ -182,7 +301,7 @@ class OffsiteBackend:
         for rel in ("envelope.json", "record.json", "backup/head.json"):
             if rel not in bundle:
                 raise GridError("offsite bundle missing %s" % rel)
-        for k in ("short_address", "fingerprint", "env_epoch",
+        for k in ("short_address", "fingerprint", "long_id", "env_epoch",
                   "version", "head_hash", "expires_at",
                   "retention_days", "envelope_hash", "versions"):
             if k not in meta:
@@ -216,11 +335,57 @@ class OffsiteBackend:
         self._check_bundle(bundle, meta)
         if G.normalize_short_address(meta["short_address"]) != short:
             raise GridError("offsite meta short address mismatch")
+        # R5 A-H1: an ownership proof is REQUIRED before anything
+        # is stored. Parse the carried envelope/record, verify the
+        # record's Ed25519 owner signature against the identity id
+        # the envelope binds, and require meta to be exactly the
+        # record's signed head fields (meta drives the monotonicity
+        # checks below, so it must not differ from what was signed).
+        try:
+            envelope = json.loads(bundle["envelope.json"].decode("utf-8"))
+            record = json.loads(bundle["record.json"].decode("utf-8"))
+        except (KeyError, ValueError, UnicodeDecodeError):
+            raise GridError("offsite put refused: envelope/record "
+                            "unreadable")
+        long_id = verify_put_proof(envelope, record, short)
+        if self.registry is not None or self.registry_id is not None:
+            import ipin_registry as _reg
+            binding = record.get("binding")
+            if not _reg.verify_binding(binding, self.registry_id) \
+                    or G.normalize_short_address(
+                        binding["short_address"]) != short \
+                    or binding.get("long_id") != long_id:
+                raise GridError(
+                    "offsite put refused: short address is not "
+                    "registry-bound to the proven long ID")
+            if self.registry is not None:
+                bound = self.registry.binding_for(short)
+                if bound is None or bound.get("long_id") != long_id:
+                    raise GridError(
+                        "offsite put refused: short address "
+                        "binding unknown/revoked in registry")
+        for k in ("short_address", "fingerprint", "long_id", "env_epoch",
+                  "version", "head_hash", "expires_at",
+                  "retention_days", "envelope_hash", "versions",
+                  "binding"):
+            if meta.get(k) != record.get(k):
+                raise GridError(
+                    "offsite put refused: meta does not match the "
+                    "signed record on %s" % k)
         with self._lock:
             old = self._load(short)
             attempts = {"failures": 0, "locked_until": 0}
             if old is not None:
                 _ob, om, attempts = old
+                # R5 A-H1: the short address is bound to the proven
+                # long identity id on first put; a different proven
+                # identity can never take it over (a legacy record
+                # without long_id upgrades only when its fingerprint
+                # already matches, which is the same identity rule).
+                if om.get("long_id") not in (None, long_id):
+                    raise GridError(
+                        "short address already registered to another "
+                        "identity on this backend; refusing")
                 if om.get("fingerprint") != meta["fingerprint"]:
                     raise GridError(
                         "short address already registered to another "
@@ -554,7 +719,7 @@ def _collect_bundle(envelope, record, backup_store):
 
 
 def upload_backup(backend, short_address, envelope, backup_store,
-                  seed, env_epoch=1, now=None):
+                  seed, env_epoch=1, now=None, binding=None):
     """Upload envelope + ciphertext backup bundle offsite.
 
     Verifies locally first (envelope bound to this seed/short,
@@ -572,6 +737,26 @@ def upload_backup(backend, short_address, envelope, backup_store,
         raise GridError("envelope is not for this short address")
     if envelope.get("fingerprint") != G.identity_fingerprint(seed):
         raise GridError("envelope does not belong to this seed")
+    # R5 A-H1: the record must carry the owner's Ed25519 identity
+    # (long id) and signature so the backend can verify ownership
+    # without the seed. The envelope's address must BE that id
+    # (the id is inside the password AAD, so it cannot be swapped).
+    owner_identity = _load_identity_cls().from_seed(seed)
+    long_id = owner_identity.id
+    if binding is not None:
+        import ipin_registry as _reg
+        if not _reg.verify_binding(binding) or \
+                G.normalize_short_address(
+                    binding["short_address"]) != short or \
+                binding.get("long_id") != long_id:
+            raise GridError(
+                "short-address binding does not verify for "
+                "this seed/short; not uploading")
+    if envelope.get("address", "") != long_id:
+        raise GridError(
+            "envelope address is not this seed's identity long id; "
+            "offsite upload needs a bound long id for the ownership "
+            "proof")
     backup_store.restore(now=now)  # source must really restore
     head = backup_store._head()
     if head is None:
@@ -592,6 +777,7 @@ def upload_backup(backend, short_address, envelope, backup_store,
     record = {
         "short_address": G.format_short_address(short),
         "fingerprint": envelope["fingerprint"],
+        "long_id": long_id,
         "env_epoch": env_epoch,
         "version": head["version"],
         "head_hash": head["hash"],
@@ -601,9 +787,18 @@ def upload_backup(backend, short_address, envelope, backup_store,
         "versions": versions,
         "uploaded_at": now,
     }
+    if binding is not None:
+        # Inside both signatures (seed HMAC + owner Ed25519):
+        # the backend registry check reads it from the record.
+        record["binding"] = binding
     record["sig"] = _sign_record(seed, record)
+    # R5 A-H1: publicly verifiable ownership proof over the whole
+    # record (backend checks it with long_id's public key).
+    record["owner_sig"] = owner_identity.sign(
+        put_proof_msg(record)).hex()
     bundle = _collect_bundle(envelope, record, backup_store)
-    meta = {k: record[k] for k in record if k != "sig"}
+    meta = {k: record[k] for k in record
+            if k not in ("sig", "owner_sig")}
     backend.put(short, bundle, meta)
     back = backend.get(short)
     if back is None or back[0] != bundle or \
@@ -625,7 +820,7 @@ def upload_backup(backend, short_address, envelope, backup_store,
 
 def _fetch_verified(backend, short, password, now,
                     known_head_hash="", min_version=0,
-                    known_env_epoch=0):
+                    known_env_epoch=0, expected_registry_id=None):
     """Fetch + unseal + verify record/meta/bundle shape.
     Returns (seed, envelope, record, bundle). Rate-limited."""
     locked = backend.locked_remaining(short, now=now)
@@ -649,15 +844,26 @@ def _fetch_verified(backend, short, password, now,
         raise GridError("offsite bundle corrupt (envelope/record)")
     # meta (backend copy) must agree with the signed record on
     # every head field; meta versions may only be a pruned subset
-    for k in ("short_address", "fingerprint", "env_epoch",
+    for k in ("short_address", "fingerprint", "long_id", "env_epoch",
               "version", "head_hash", "expires_at",
-              "retention_days", "envelope_hash"):
+              "retention_days", "envelope_hash", "binding"):
         if meta.get(k) != record.get(k):
             raise GridError("offsite meta/record mismatch on %s "
                             "(tamper?)" % k)
     if G.normalize_short_address(record.get("short_address", "")) \
             != short:
         raise GridError("offsite record is for another short address")
+    if expected_registry_id is not None:
+        import ipin_registry as _reg
+        binding = record.get("binding")
+        if not _reg.verify_binding(binding,
+                                   expected_registry_id) or \
+                G.normalize_short_address(
+                    binding["short_address"]) != short or \
+                binding.get("long_id") != record.get("long_id"):
+            raise GridError(
+                "offsite record binding does not verify "
+                "against the pinned registry (squat/tamper?)")
     if _envelope_hash(envelope) != record.get("envelope_hash"):
         raise GridError("offsite envelope hash mismatch (tamper?)")
     rec_versions = {v["version"]: v for v in record.get("versions", [])
@@ -706,11 +912,17 @@ def _fetch_verified(backend, short, password, now,
                                _sign_record(seed, record)):
         raise GridError("offsite record signature mismatch "
                         "(tampered)")
+    if "owner_sig" in record:
+        # R5 A-H1: when the publicly verifiable owner proof is
+        # present it must check out too (same rule the backend
+        # applied at put time).
+        verify_put_proof(envelope, record, short)
     backend.note_success(short)
     return seed, envelope, record, bundle, meta
 
 
-def list_versions(backend, short_address, password, now=None):
+def list_versions(backend, short_address, password, now=None,
+                  expected_registry_id=None):
     """Versions available for recovery (password-gated, so the
     list is not public metadata for anyone who knows the short
     address). Expired versions are swept first."""
@@ -718,7 +930,8 @@ def list_versions(backend, short_address, password, now=None):
     short = G.normalize_short_address(short_address)
     backend.expire(now=now)
     _seed, _env, record, _bundle, meta = _fetch_verified(
-        backend, short, password, now)
+        backend, short, password, now,
+        expected_registry_id=expected_registry_id)
     return {"short_address": record["short_address"],
             "head_version": record["version"],
             "retention_days": record["retention_days"],
@@ -731,7 +944,8 @@ def list_versions(backend, short_address, password, now=None):
 
 def recover_backup(backend, short_address, password, dest_root,
                    version=None, now=None, known_head_hash="",
-                   min_version=0, known_env_epoch=0):
+                   min_version=0, known_env_epoch=0,
+                   expected_registry_id=None):
     """Short address + password -> seed + restored files.
 
     dest_root receives the materialized ciphertext backup store
@@ -748,7 +962,8 @@ def recover_backup(backend, short_address, password, dest_root,
     seed, envelope, record, bundle, meta = _fetch_verified(
         backend, short, password, now,
         known_head_hash=known_head_hash, min_version=min_version,
-        known_env_epoch=known_env_epoch)
+        known_env_epoch=known_env_epoch,
+        expected_registry_id=expected_registry_id)
     available = [v["version"] for v in meta["versions"]]
     selected = record["version"] if version is None else version
     if selected not in available:

@@ -334,7 +334,8 @@ int ipin_unpack_encrypted2(const ipin_identity *me,
 /* Replay guard for encrypted envelopes (types 6 and 25). Remembers
    SHA512("IPIN-ENC-GUARD" || sender_id || eph_pub || type)[0..16)
    of the last IPIN_ENC_GUARD_MAX successfully authenticated
-   envelopes in a ring (oldest evicted). An immediate replay is
+   envelopes in per-sender buckets (16 buckets x 16; a flooding
+   sender evicts only its own bucket). An immediate replay is
    rejected; a replay after the ring wraps, or after a restart
    (guard is in-memory only, not persisted), is NOT. Entries are
    recorded only after authentication succeeds, so forged frames
@@ -488,6 +489,18 @@ size_t ipin_pack_encrypted3(const ipin_identity *me,
 /* Decrypt type 33 with the CURRENT session only: epoch in frame
    must equal session epoch, so old-epoch ciphertext is rejected
    after rotation even before AEAD is tried. 1=ok. */
+/* Strict form: now must be inside the session window. */
+int ipin_unpack_encrypted3_at(const ipin_fs_session *s,
+                           unsigned long long now,
+                           const unsigned char *buf, size_t len,
+                           unsigned char *plain_buf, size_t plain_cap,
+                           ipin_frame *out);
+int ipin_unpack_encrypted3_g_at(const ipin_fs_session *s,
+                             unsigned long long now,
+                             const unsigned char *buf, size_t len,
+                             unsigned char *plain_buf, size_t plain_cap,
+                             ipin_frame *out, ipin_enc_guard *guard);
+/* Legacy form without clock: shells must use _at. */
 int ipin_unpack_encrypted3(const ipin_fs_session *s,
                            const unsigned char *buf, size_t len,
                            unsigned char *plain_buf, size_t plain_cap,

@@ -1945,6 +1945,12 @@ ANCHOR_MAX_BYTES = max(4096, _env_int("IPIN_ANCHOR_MAX_BYTES",
                                       4 << 20))
 ANCHOR_TIMEOUT_S = min(30.0, max(
     0.1, float(_env_int("IPIN_ANCHOR_TIMEOUT_MS", 3000)) / 1000.0))
+# R5: cap on how long a public call / pool-switch waits for the
+# external anchor before failing. A slow anchor used to hold the
+# whole public_call (and its pool lock) for the full default
+# timeout, serialising every other public call behind it.
+ANCHOR_PUBLIC_TIMEOUT_S = min(ANCHOR_TIMEOUT_S, max(
+    0.05, _env_int("IPIN_ANCHOR_PUBLIC_TIMEOUT_MS", 1500) / 1000.0))
 _ANCHOR_STREAM_RE = re.compile(r"[A-Za-z0-9._-]{1,128}")
 
 
@@ -1997,6 +2003,62 @@ def _anchor_advance_check(existing, rec):
             "external anchor seq %d already recorded with a "
             "different digest for %s; refusing conflict"
             % (rec["seq"], rec["stream"]))
+
+
+def _acquire_lock_fd(lock_path, timeout=30.0):
+    """Open + exclusively lock lock_path (fcntl on POSIX, msvcrt on
+    Windows). R5: a lock that could not be taken used to be silently
+    skipped (lock_fd = None) so two writers raced the monotonic CAS.
+    Now it raises ExternalAnchorError instead of running unlocked."""
+    fd = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        try:
+            import fcntl
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            return fd
+        except ImportError:
+            pass
+        import msvcrt
+        if os.fstat(fd).st_size == 0:
+            os.write(fd, b"\0")
+        deadline = time.monotonic() + timeout
+        while True:
+            try:
+                os.lseek(fd, 0, os.SEEK_SET)
+                msvcrt.locking(fd, msvcrt.LK_LOCK, 1)
+                return fd
+            except OSError:
+                if time.monotonic() >= deadline:
+                    raise
+                time.sleep(0.05)
+    except Exception as e:
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+        raise ExternalAnchorError(
+            "anchor file lock unavailable: %s" % e)
+
+
+def _release_lock_fd(fd):
+    if fd is None:
+        return
+    try:
+        try:
+            import fcntl
+            fcntl.flock(fd, fcntl.LOCK_UN)
+        except ImportError:
+            try:
+                import msvcrt
+                os.lseek(fd, 0, os.SEEK_SET)
+                msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+            except Exception:
+                pass
+    finally:
+        try:
+            os.close(fd)
+        except OSError:
+            pass
 
 
 class FileExternalAnchor:
@@ -2055,18 +2117,14 @@ class FileExternalAnchor:
         if not _anchor_record_ok(rec):
             raise ExternalAnchorError("anchor record malformed")
         with self._lock:
-            # Cross-process lock beside the store (POSIX).
-            lock_fd = None
-            try:
-                import fcntl
-                parent = os.path.dirname(self.path)
-                if parent:
-                    os.makedirs(parent, exist_ok=True)
-                lock_fd = os.open(self.path + ".lock",
-                                  os.O_RDWR | os.O_CREAT, 0o600)
-                fcntl.flock(lock_fd, fcntl.LOCK_EX)
-            except (ImportError, OSError):
-                lock_fd = None
+            # Cross-process lock beside the store (fcntl / msvcrt).
+            # R5: a lock that could not be taken used to be silently
+            # skipped (lock_fd = None) so two writers raced the
+            # monotonic CAS; it now raises instead.
+            parent = os.path.dirname(self.path)
+            if parent:
+                os.makedirs(parent, exist_ok=True)
+            lock_fd = _acquire_lock_fd(self.path + ".lock")
             try:
                 data = self._load()
                 _anchor_advance_check(data.get(rec["stream"]), rec)
@@ -2111,8 +2169,7 @@ class FileExternalAnchor:
                 raise ExternalAnchorError(
                     "external anchor write failed: %s" % e)
             finally:
-                if lock_fd is not None:
-                    os.close(lock_fd)
+                _release_lock_fd(lock_fd)
 
 
 class HttpExternalAnchor:
@@ -2202,7 +2259,14 @@ def serve_anchor_http(store, host="127.0.0.1", port=0, token=None):
     want = (os.environ.get("IPIN_ANCHOR_TOKEN", "")
             if token is None else token)
 
+    max_conns = max(1, _env_int("IPIN_ANCHOR_MAX_CONNS", 64))
+    sock_timeout = max(1, _env_int("IPIN_ANCHOR_HTTP_TIMEOUT_S", 10))
+
     class Handler(BaseHTTPRequestHandler):
+        # R5: a slow-drip client (headers/body one byte at a time)
+        # used to pin its handler thread forever (no socket timeout).
+        timeout = sock_timeout
+
         def log_message(self, *args):
             pass
 
@@ -2261,7 +2325,40 @@ def serve_anchor_http(store, host="127.0.0.1", port=0, token=None):
             except ExternalAnchorError as e:
                 return self._reply(409, {"error": str(e)})
 
-    return ThreadingHTTPServer((host, port), Handler)
+    class _BoundedAnchorServer(ThreadingHTTPServer):
+        # R5: ThreadingHTTPServer spawns one thread per connection
+        # with no cap; an over-limit connection is closed instead of
+        # forking another thread.
+        daemon_threads = True
+
+        def __init__(self, *a, **kw):
+            self._slots = threading.BoundedSemaphore(max_conns)
+            ThreadingHTTPServer.__init__(self, *a, **kw)
+
+        def process_request(self, request, client_address):
+            if not self._slots.acquire(blocking=False):
+                try:
+                    request.close()
+                except OSError:
+                    pass
+                return
+            try:
+                ThreadingHTTPServer.process_request(
+                    self, request, client_address)
+            except Exception:
+                self._slots.release()
+                raise
+
+        def process_request_thread(self, request, client_address):
+            try:
+                ThreadingHTTPServer.process_request_thread(
+                    self, request, client_address)
+            finally:
+                self._slots.release()
+
+    srv = _BoundedAnchorServer((host, port), Handler)
+    srv.max_conns = max_conns
+    return srv
 
 
 # ------------------------------------------------------- dual databases
@@ -2935,10 +3032,12 @@ class PublicDB:
             "pending" if rec["seq"] < dseq else "ok")
         return None
 
-    def _advance_external_anchor(self, seq, key):
+    def _advance_external_anchor(self, seq, key, public=False):
         """Advance the external record; raise on any failure
         so the mutation is never reported successful without
-        it. No-op when unconfigured."""
+        it. No-op when unconfigured. public=True (a public call /
+        pool switch) caps the anchor wait so a slow anchor can
+        not stall the caller indefinitely."""
         if not self._ext_anchor:
             return
         stream = self._ext_stream_cfg or (
@@ -2951,7 +3050,43 @@ class PublicDB:
                "sig": self._hmac_parts(key, [
                    "IPIN-PUBLIC-EXT-ANCHOR-1", stream, seq,
                    digest])}
-        self._ext_anchor.advance(rec)
+        # R5: verify the reply record the anchor returns. The HTTP
+        # anchor's response was taken on trust before: a hijacked /
+        # broken service could answer with any record. A record other
+        # than the one we sent must carry a valid HMAC (we are the
+        # only signer), and must not be behind the seq we sent.
+        ext = self._ext_anchor
+        old_to = getattr(ext, "timeout", None)
+        capped = False
+        if public and isinstance(old_to, (int, float)) and \
+                float(old_to) > ANCHOR_PUBLIC_TIMEOUT_S:
+            try:
+                ext.timeout = ANCHOR_PUBLIC_TIMEOUT_S
+                capped = True
+            except Exception:
+                capped = False
+        try:
+            got = ext.advance(rec)
+        finally:
+            if capped:
+                try:
+                    ext.timeout = old_to
+                except Exception:
+                    pass
+        if isinstance(got, dict) and got != rec:
+            gseq, gdig = got.get("seq"), got.get("digest")
+            if type(gseq) is not int or gseq < 1 \
+                    or not isinstance(gdig, str):
+                raise ExternalAnchorError(
+                    "external anchor reply malformed")
+            want = self._hmac_parts(key, [
+                "IPIN-PUBLIC-EXT-ANCHOR-1", stream, gseq, gdig])
+            if not hmac.compare_digest(str(got.get("sig", "")), want):
+                raise ExternalAnchorError(
+                    "external anchor reply signature invalid")
+            if gseq < seq:
+                raise ExternalAnchorError(
+                    "external anchor did not record seq %d" % seq)
         self._ext_cache = (time.monotonic(), stream, rec)
         self.external_anchor_status = "ok"
 
@@ -3022,7 +3157,7 @@ class PublicDB:
                 (k, v))
         return (seq, key)
 
-    def _write_anchor(self, pending):
+    def _write_anchor(self, pending, public=False):
         """Advance external anchor (raises on failure: no fake
         success), then atomically replace the local anchor
         file (tmp+fsync+rename+dir fsync, 0600). Local-file
@@ -3033,7 +3168,7 @@ class PublicDB:
         seq, key = pending
         # External anchor first: failure raises, so the
         # mutation is never reported successful unanchored.
-        self._advance_external_anchor(seq, key)
+        self._advance_external_anchor(seq, key, public=public)
         path = self._anchor_path
         if not path:
             return False
@@ -3055,12 +3190,9 @@ class PublicDB:
             # the anchor after the seq-11 writer (that would
             # reopen a one-step rollback window).
             try:
-                import fcntl
-                lock_fd = os.open(path + ".lock",
-                                  os.O_RDWR | os.O_CREAT, 0o600)
-                fcntl.flock(lock_fd, fcntl.LOCK_EX)
-            except (ImportError, OSError):
-                lock_fd = None  # non-POSIX: monotonic check only
+                lock_fd = _acquire_lock_fd(path + ".lock")
+            except ExternalAnchorError:
+                raise
             astate, aseq = self._read_anchor()
             if astate == "ok" and aseq >= seq:
                 return True
@@ -3083,6 +3215,8 @@ class PublicDB:
                     os.close(dfd)
             self._status_cache = None
             return True
+        except ExternalAnchorError:
+            raise  # R5: an unobtainable anchor lock is never silent
         except OSError:
             try:
                 os.unlink(tmp)
@@ -3090,8 +3224,7 @@ class PublicDB:
                 pass
             return False
         finally:
-            if lock_fd is not None:
-                os.close(lock_fd)  # releases the flock
+            _release_lock_fd(lock_fd)
 
 
     @staticmethod
@@ -3326,8 +3459,15 @@ class PublicDB:
                 return None
             # Rollback anchor: a restored snapshot, a deleted/
             # corrupt anchor, or a deleted DB beside its anchor
-            # reads as no public DB at all (fail closed).
-            if self._anchor_reason(self._meta_map(con)) is not None:
+            # reads as no public DB at all (fail closed). The
+            # external (paired-rollback) anchor is checked on
+            # the read path too: mutations already refused to
+            # fake-succeed without it, but a paired rollback
+            # restored after the fact must not revive revoked
+            # rows through search/entry/devices/caps either.
+            meta = self._meta_map(con)
+            if self._anchor_reason(meta) is not None \
+                    or self._external_anchor_reason(meta) is not None:
                 con.close()
                 return None
             return con
@@ -3370,6 +3510,17 @@ class PublicDB:
                     ast.st_size)
         except (OSError, TypeError):
             sig += (None,)
+        # External anchor file tamper/delete must also bust the
+        # status cache (HTTP anchors have no local stat; their
+        # read path rechecks on every _connect_ro).
+        ext_path = getattr(self._ext_anchor, "path", None)
+        if ext_path:
+            try:
+                est = os.stat(ext_path)
+                sig += (est.st_ino, est.st_mtime_ns,
+                        est.st_ctime_ns, est.st_size)
+            except (OSError, TypeError):
+                sig += (None,)
         return sig
 
     def status(self):
@@ -3378,6 +3529,13 @@ class PublicDB:
         # any owner copy/revoke/enable rewrites the file and the
         # signature changes, so counts never go stale.
         sig = self._stat_sig() if self.path else None
+        # R5: an HTTP external anchor has no local stat, so the
+        # cached status kept reporting the old external_anchor
+        # state (e.g. "ok") after the anchor went down or came
+        # back. Never cache while a stat-less anchor is configured.
+        if self._ext_anchor is not None and \
+                getattr(self._ext_anchor, "path", None) is None:
+            sig = None
         if sig is not None and self._status_cache \
                 and self._status_cache[0] == sig:
             result = dict(self._status_cache[1])
@@ -3677,6 +3835,16 @@ class PublicDB:
             # disable+re-enable during a call must also
             # suppress its result (generation change)
             self._bump_cap_generation(con, trusted=bool(sig))
+            if enabled:
+                # R5: opening the pool must re-check existing rows.
+                # Level-3 / never-public rows that were already in
+                # public_caps (legacy or tampered inserts) stayed in
+                # the table across enable; they are not servable, and
+                # are deleted here so opening the pool never leaves
+                # an elevated row one signature bug away from live.
+                con.execute(
+                    "DELETE FROM public_caps "
+                    "WHERE level IS NULL OR level NOT IN (1, 2)")
             pending = (None if blocked else
                        self._advance_anchor(con, bool(sig)))
             con.commit()
@@ -4013,7 +4181,17 @@ class PublicDB:
         not conjure the database (or a log) into existence.
         Denied shared-pool calls (not executed, not pool-switch)
         never reach SQLite: bounded in-memory ring + counter,
-        returns False. Executed and pool-switch rows persist."""
+        returns False. Executed and pool-switch rows persist.
+
+        R5 C-H1: an anchor-bearing row (executed call, or a
+        pool-switch row consuming a switch_id) must never be
+        recorded silently when its persistence or its anchor
+        advance fails. This used to `except Exception: return
+        False` and every caller ignored the return, so a public
+        call reported success and a rollback could revive an
+        already-consumed switch. Now: an anchor-bearing row
+        raises (anchor failure -> ExternalAnchorError) and only
+        a plain audit row still returns False on failure."""
         if not executed and capability != "pool-switch":
             self._deny_total += 1
             self._deny_ring.append(
@@ -4034,6 +4212,8 @@ class PublicDB:
                 reason = "swsha256:%s %s" % (digest, rest)
             elif first.startswith("swsha256:"):
                 self._remember_switch(first[len("swsha256:"):])
+        anchor_row = bool(executed) \
+            or str(reason).startswith("swsha256:")
         if not self.path or self.blocked_reason \
                 or not os.path.isfile(self.path) \
                 or os.path.islink(self.path):
@@ -4057,15 +4237,21 @@ class PublicDB:
                 # Non-consumed switch audit rows stay unanchored
                 # (anonymous attempts must not force anchor IO).
                 pending = (self._advance_anchor(con, None)
-                           if executed or str(reason).startswith(
-                               "swsha256:") else None)
+                           if anchor_row else None)
                 con.commit()
             finally:
                 con.close()
-            self._write_anchor(pending)
-            return True
         except Exception:
+            if anchor_row:
+                raise  # R5 C-H1: never swallow an anchor row failure
             return False
+        # External anchor first: raises on failure, so an
+        # anchor-bearing row is never reported recorded without
+        # its anchor record (R5 C-H1). public=True caps the wait
+        # (R5: a slow anchor no longer stalls public_call while it
+        # holds the pool lock).
+        self._write_anchor(pending, public=True)
+        return True
 
     def _prune_log(self, con):
         # Keep newest N per class; rowid order = insertion order.
@@ -4485,7 +4671,8 @@ class Gateway:
                  allow_anonymous_level2=False,
                  trusted_proxies=None,
                  proof_seed_path=None, proof_seed_hex=None,
-                 name=None, hq_id=None):
+                 name=None, hq_id=None,
+                 external_anchor=None, external_anchor_stream=None):
         self.store = Store(store_path, owner_seed_path=store_seed_path,
                            owner_seed_hex=store_seed_hex)
         # TF-IDF persistent index: default beside a plaintext store.
@@ -4509,7 +4696,10 @@ class Gateway:
         if public_path is None:  # default: separate public.db beside store
             public_path = os.path.join(
                 os.path.dirname(os.path.abspath(store_path)), "public.db")
-        self.public = PublicDB(public_path, private_path=store_path)
+        self.public = PublicDB(
+            public_path, private_path=store_path,
+            external_anchor=external_anchor,
+            external_anchor_stream=external_anchor_stream)
         # deployment-result collection (separate collect.db)
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import ipin_collect
@@ -6091,6 +6281,14 @@ def run_mcp(gw, presented_token):
                 reply(mid, error={"code": -32600,
                                   "message": "invalid request"})
             continue
+        # R5: a JSON-RPC message WITHOUT "id" is a notification and
+        # must not be executed as a request. An id-less tools/call
+        # used to run a WRITE with no reply, so the caller could not
+        # even correlate it (and notification semantics were
+        # ignored). Notifications are protocol no-ops here (only
+        # notifications/* is meaningful); nothing is executed.
+        if mid is None:
+            continue
         params = req.get("params")
         if params is None:
             params = {}
@@ -6272,6 +6470,20 @@ def main(argv=None):
                         "level-2 read access to the private store. "
                         "Default off: no token = level 1 presence "
                         "only (private search/devices refused)")
+    s.add_argument("--external-anchor",
+                     default=os.environ.get("IPIN_GW_EXTERNAL_ANCHOR"),
+                     help="external paired-rollback anchor spec: "
+                          "file:/path, plain path, or http(s):// "
+                          "anchor service (default: "
+                          "$IPIN_GW_EXTERNAL_ANCHOR; unset = local "
+                          "anchor pair only, status says "
+                          "external_anchor=unconfigured)")
+    s.add_argument("--external-anchor-stream",
+                     default=os.environ.get(
+                         "IPIN_GW_EXTERNAL_ANCHOR_STREAM"),
+                     help="external anchor stream name (default: "
+                          "$IPIN_GW_EXTERNAL_ANCHOR_STREAM or "
+                          "derived from the public.db path)")
     s.add_argument("--trusted-proxy", action="append", default=None,
                    metavar="IP_OR_CIDR",
                    help="peer allowed to assert X-Real-IP for "
@@ -6332,6 +6544,34 @@ def main(argv=None):
                      default=os.environ.get("IPIN_EMBED_MODEL"),
                      help="ONNX embedding model dir (model.onnx + "
                           "tokenizer.json) for --ranker onnx")
+
+    m.add_argument("--external-anchor",
+                     default=os.environ.get("IPIN_GW_EXTERNAL_ANCHOR"),
+                     help="external paired-rollback anchor spec: "
+                          "file:/path, plain path, or http(s):// "
+                          "anchor service (default: "
+                          "$IPIN_GW_EXTERNAL_ANCHOR; unset = local "
+                          "anchor pair only, status says "
+                          "external_anchor=unconfigured)")
+    m.add_argument("--external-anchor-stream",
+                     default=os.environ.get(
+                         "IPIN_GW_EXTERNAL_ANCHOR_STREAM"),
+                     help="external anchor stream name (default: "
+                          "$IPIN_GW_EXTERNAL_ANCHOR_STREAM or "
+                          "derived from the public.db path)")
+    a = sub.add_parser(
+        "anchor-serve",
+        help="reference external-anchor HTTP service "
+             "(monotonic counter; bearer token from "
+             "$IPIN_ANCHOR_TOKEN, loopback/LAN or behind TLS "
+             "proxy only)")
+    a.add_argument("--host", default="127.0.0.1")
+    a.add_argument("--port", type=int, default=0,
+                   help="listen port (default: ephemeral, printed)")
+    a.add_argument("--anchor-file", required=True,
+                   help="anchor store file (outside the public.db "
+                        "directory, on a host the rollback "
+                        "attacker cannot write)")
 
     w = sub.add_parser("wipe", help="owner wipe: erase gateway identity, "
                        "private store copy, shared pool and tokens "
@@ -6408,6 +6648,20 @@ def main(argv=None):
               % (3 if args.owner else args.level, bool(args.owner),
                  args.label, args.tokens), file=sys.stderr)
         return 0
+    if args.cmd == "anchor-serve":
+        store = FileExternalAnchor(args.anchor_file)
+        srv = serve_anchor_http(store, args.host, args.port)
+        print("external anchor service listening %s:%d file=%s "
+              "auth=%s" % (args.host, srv.server_address[1],
+                           args.anchor_file,
+                           "bearer" if os.environ.get(
+                               "IPIN_ANCHOR_TOKEN") else "none"),
+              flush=True)
+        try:
+            srv.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        return 0
     trusted = getattr(args, "trusted_proxy", None) or [
         x.strip() for x in
         os.environ.get("IPIN_TRUSTED_PROXIES", "").split(",")
@@ -6423,7 +6677,11 @@ def main(argv=None):
                  trusted_proxies=trusted or None,
                  proof_seed_path=getattr(args, "proof_seed", None),
                  name=getattr(args, "name", None),
-                 hq_id=getattr(args, "hq_id", None))
+                 hq_id=getattr(args, "hq_id", None),
+                 external_anchor=getattr(
+                     args, "external_anchor", None),
+                 external_anchor_stream=getattr(
+                     args, "external_anchor_stream", None))
     if args.cmd == "serve":
         serve(gw, args.host, args.port, args.tls)
         return 0

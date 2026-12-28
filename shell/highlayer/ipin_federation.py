@@ -326,6 +326,16 @@ class FederationServer:
         self._refresher_started = False
         self.identity = identity
         self.levels = dict(levels or {})
+        # R5 mid: levels mapping must be validated like the
+        # midlayer's. An unchecked value (e.g. 9, "3", True) used
+        # to pass straight into _effective() and grant more than
+        # the three-level model allows.
+        for _k, _v in self.levels.items():
+            if not isinstance(_k, str) or not _k \
+                    or type(_v) is not int or _v not in (1, 2, 3):
+                raise ValueError(
+                    "levels[%r] must map a sender id to 1, 2 or 3"
+                    % (_k,))
         self.owners = set(owners or [])
         self.approved_callers = set(approved_callers or []) \
             | set(self.levels) | self.owners
@@ -390,8 +400,49 @@ class FederationServer:
                     "%r@%r:%r" % (sid, name, host, port))
             self.shards[sid] = _Shard(sid, name, host, int(port))
         self._load_state()
+        self._state_stamp_cached = self._state_stamp()
 
     # ------------------------------------------------------ registry
+    def _state_stamp(self):
+        """(ino, mtime_ns, size) of the state file, or None."""
+        if not self.state_path:
+            return None
+        try:
+            st = os.stat(self.state_path)
+            return (st.st_ino, st.st_mtime_ns, st.st_size)
+        except OSError:
+            return None
+
+    def _refresh_state_if_changed(self):
+        """R5 B-H2: adopt a peer instance's revocation before
+        serving a caller. One stat per frame; only a changed
+        state file does IO (under the state lock + self._lock).
+        Without this, instance A revoking a shard never reached
+        instance B: B kept fanning queries out to it until a
+        restart."""
+        if not self.state_path:
+            return
+        cur = self._state_stamp()
+        if cur is None or cur == self._state_stamp_cached:
+            return
+        lock_fd = None
+        try:
+            lock_fd = M._acquire_file_lock(
+                self.state_path + ".lock")
+            if lock_fd is None:
+                raise OSError("federation state locking unavailable")
+            with self._lock:
+                self._refresh_state_locked()
+        except Exception as e:  # fail closed like a load failure
+            self.state_error = str(e)
+            with self._lock:
+                for sid in list(self.shards):
+                    self._drop_shard(sid)
+            print("federation state refresh refused: %s" % e,
+                  file=sys.stderr)
+        finally:
+            M._release_file_lock(lock_fd)
+            self._state_stamp_cached = self._state_stamp()
     def _parse_state_disk(self):
         """Validated registry state from disk, or None when no
         state file exists. Raises on symlink/FIFO/corrupt/
@@ -427,6 +478,22 @@ class FederationServer:
                 or not isinstance(data.get("decided", []), list) \
                 or not isinstance(data.get("revoked", []), list):
             raise ValueError("federation state malformed")
+        # R5 mid: the registry must be signed by THIS high
+        # identity. Unsigned / wrongly signed state is refused
+        # (fail closed): an editor could otherwise strip a
+        # revoked tombstone, re-point a shard, or forge decided
+        # ids without a trace.
+        sig = data.get("sig")
+        if not isinstance(sig, str) or \
+                not re.fullmatch(r"[0-9a-f]{128}", sig):
+            raise ValueError("federation state unsigned "
+                             "(signature missing); refusing")
+        _body = {k: v for k, v in data.items() if k != "sig"}
+        _msg = b"IPIN-FED-STATE-1\n" + json.dumps(
+            _body, sort_keys=True, separators=(",", ":")).encode()
+        if not Identity.verify(self.identity.pub, _msg,
+                               bytes.fromhex(sig)):
+            raise ValueError("federation state signature invalid")
         revoked = set()
         for sid in data.get("revoked", []):
             if not isinstance(sid, str) \
@@ -533,15 +600,25 @@ class FederationServer:
         state file lock (decision path) or is single-instance."""
         if not self.state_path:
             return
-        st = {"shards": {sid: {"name": s.name, "host": s.host,
+        st = {"v": 2, "shards": {sid: {"name": s.name, "host": s.host,
                                "port": s.port}
                          for sid, s in sorted(self.shards.items())
                          if sid not in self.revoked},
               "decided": list(self.decided),
               "revoked": sorted(self.revoked)}
+        # R5 mid: the registry file is signed by this high
+        # identity (Ed25519). Before this any local writer could
+        # edit it: strip a revoked tombstone (revived shard),
+        # point a shard at another host, or forge decided ids.
+        body = {k: v for k, v in st.items() if k != "sig"}
+        st["sig"] = self.identity.sign(
+            b"IPIN-FED-STATE-1\n" + json.dumps(
+                body, sort_keys=True,
+                separators=(",", ":")).encode()).hex()
         M._atomic_write(
             self.state_path,
             json.dumps(st, sort_keys=True).encode())
+        self._state_stamp_cached = self._state_stamp()
 
     def _prune_pending(self, now=None):
         if not self.join_pending_ttl_s:
@@ -599,6 +676,23 @@ class FederationServer:
         finally:
             self._conn_sem.release()
 
+    @staticmethod
+    def _rid_of(obj):
+        """Client request id echoed in the query reply (R5 B-H1)."""
+        if isinstance(obj, dict):
+            rid = obj.get("rid")
+            if isinstance(rid, str) and 0 < len(rid) <= 64:
+                return rid
+        return None
+
+    @staticmethod
+    def _with_rid(out, rid):
+        if rid is None or not isinstance(out, dict):
+            return out
+        out = dict(out)
+        out["rid"] = rid
+        return out
+
     def _reject_busy(self, conn):
         """Over-limit connection: structured denial, not silence."""
         lock = threading.Lock()
@@ -616,11 +710,13 @@ class FederationServer:
                     "%s\nerror\n%s" % (call_id, msg)))
             elif mtype == M.MSG_LABEL_QUERY:
                 self._send(conn, lock, M.MSG_LABEL_RESULT,
-                           {"ok": False, "denied": True,
-                            "hits": [], "count": 0, "error": msg,
-                            "error_code": "server_busy",
-                            "shards_queried": 0,
-                            "shards_failed": []})
+                           self._with_rid(
+                               {"ok": False, "denied": True,
+                                "hits": [], "count": 0, "error": msg,
+                                "error_code": "server_busy",
+                                "shards_queried": 0,
+                                "shards_failed": []},
+                               self._rid_of(obj)))
             elif mtype == M.MSG_FETCH_REQUEST:
                 eid = str(obj.get("eid", "")) \
                     if isinstance(obj, dict) else ""
@@ -821,6 +917,10 @@ class FederationServer:
                 mtype, sender, obj = M.recv_frame(
                     conn, first_frame_timeout=wait)
                 first = False
+                # R5 B-H2: a peer instance may have revoked a
+                # shard since our last frame (cheap stat; IO only
+                # when the state file changed)
+                self._refresh_state_if_changed()
                 if self._sender_known(sender):
                     known_senders.add(sender)
                 else:
@@ -1144,6 +1244,7 @@ class FederationServer:
             self._inflight.release()
 
     def _on_query(self, conn, lock, sender, obj):
+        rid = self._rid_of(obj)
         level, owner = self._effective(sender, obj)
         q = str(obj.get("q", "")) if isinstance(obj, dict) else ""
         limit = obj.get("limit", 10) if isinstance(obj, dict) else 10
@@ -1151,21 +1252,25 @@ class FederationServer:
                 or limit < 1 or (self.max_limit > 0
                                  and limit > self.max_limit):
             self._send(conn, lock, M.MSG_LABEL_RESULT,
-                       {"ok": False, "denied": False, "hits": [],
-                        "error": "limit must be 1..%d"
-                                 % self.max_limit,
-                        "shards_queried": 0, "shards_failed": []})
+                       self._with_rid(
+                           {"ok": False, "denied": False, "hits": [],
+                            "error": "limit must be 1..%d"
+                                     % self.max_limit,
+                            "shards_queried": 0,
+                            "shards_failed": []}, rid))
             return
         if level < 2 and not owner:
             # stranger: denied before any fan-out, zero content
             self._send(conn, lock, M.MSG_LABEL_RESULT,
-                       {"ok": False, "denied": True, "hits": [],
-                        "count": 0,
-                        "error": "level 1 (presence) may not query "
-                                 "the federated catalog",
-                        "role": "high", "index": "mid",
-                        "federation": True,
-                        "shards_queried": 0, "shards_failed": []})
+                       self._with_rid(
+                           {"ok": False, "denied": True, "hits": [],
+                            "count": 0,
+                            "error": "level 1 (presence) may not query "
+                                     "the federated catalog",
+                            "role": "high", "index": "mid",
+                            "federation": True,
+                            "shards_queried": 0,
+                            "shards_failed": []}, rid))
             return
         with self._lock:
             shards = list(self.shards.values())
@@ -1184,7 +1289,8 @@ class FederationServer:
                 cached["cached"] = True
                 cached["latency_ms"] = round(
                     (time.perf_counter() - t0) * 1000, 3)
-                self._send(conn, lock, M.MSG_LABEL_RESULT, cached)
+                self._send(conn, lock, M.MSG_LABEL_RESULT,
+                           self._with_rid(cached, rid))
                 return
         hits_by_eid, total, failed = {}, 0, []
         queried = 0
@@ -1249,22 +1355,61 @@ class FederationServer:
                                  "circuit_open": isinstance(
                                      e, ShardDown)})
                             continue
-                        if self.bloom_enabled:
-                            self._update_bloom(shard, out)
-                        if not out.get("ok"):
+                        # R5 mid: validate the shard reply BEFORE
+                        # merging. An unchecked reply (non-int
+                        # count, non-list hits, hit without a str
+                        # eid/score) raised out of this loop and
+                        # the caller got NO reply at all until its
+                        # timeout. A malformed reply is just a
+                        # failed shard now.
+                        try:
+                            if not isinstance(out, dict):
+                                raise ValueError("reply not an object")
+                            ok_flag = out.get("ok")
+                            cnt = out.get("count", 0)
+                            if type(cnt) is bool or \
+                                    not isinstance(cnt, int) or cnt < 0:
+                                raise ValueError("count not a non-negative int")
+                            clean_hits = []
+                            if ok_flag is True:
+                                raw_hits = out.get("hits")
+                                if not isinstance(raw_hits, list):
+                                    raise ValueError("hits not a list")
+                                for h in raw_hits:
+                                    if not isinstance(h, dict) or \
+                                            not isinstance(h.get("eid"), str) or \
+                                            not h["eid"] or \
+                                            not isinstance(h.get("shard_id"), str):
+                                        raise ValueError("hit malformed")
+                                    sc = h.get("score", 0)
+                                    if isinstance(sc, bool) or \
+                                            not isinstance(sc, (int, float)) or \
+                                            sc != sc:
+                                        sc = 0.0
+                                    clean_hits.append(dict(h, score=sc))
+                            if self.bloom_enabled:
+                                self._update_bloom(shard, out)
+                        except Exception as e:
                             failed.append(
                                 {"shard": shard.name,
-                                 "error": str(
-                                     out.get("error"))[:120]})
+                                 "error": ("malformed reply: %s"
+                                           % str(e)[:100])})
+                            continue
+                        if ok_flag is not True:
+                            err = out.get("error")
+                            failed.append(
+                                {"shard": shard.name,
+                                 "error": (err if isinstance(err, str)
+                                           else "shard error")[:120]})
                             continue
                         queried += 1
-                        total += int(out.get("count", 0))
-                        for h in out.get("hits", []):
-                            cur = hits_by_eid.get(h["eid"])
-                            if cur is None or h.get(
-                                    "score", 0) > cur.get(
+                        total += cnt
+                        for h in clean_hits:
+                            eid_h = h["eid"]
+                            cur = hits_by_eid.get(eid_h)
+                            if cur is None or h["score"] > cur.get(
                                     "score", 0):
-                                hits_by_eid[h["eid"]] = h
+                                hits_by_eid[eid_h] = h
                 except _FutTimeout:
                     for fut, shard in futures.items():
                         if fut not in done:
@@ -1328,6 +1473,32 @@ class FederationServer:
                       "fallback": fallback,
                       "retry_on_empty": retried},
             "latency_ms": round((time.perf_counter() - t0) * 1000, 3)}
+        # R5 mid: the aggregated reply must fit one frame. An
+        # oversized (>1MiB) result used to be framed anyway, the
+        # receiver dropped it and the caller timed out with no
+        # reply. Trim hits explicitly (truncated=true), then drop
+        # the bloom summary, then answer with an explicit error.
+        if not M._frame_fits(result):
+            _hits = result.get("hits") or []
+            while _hits and not M._frame_fits(result):
+                _hits.pop()
+                result["truncated"] = True
+                result["returned"] = len(_hits)
+            if not M._frame_fits(result) and "bloom" in result:
+                del result["bloom"]
+                result["bloom_omitted"] = True
+            if not M._frame_fits(result):
+                result = {
+                    "ok": False, "denied": False, "query": q,
+                    "level": level, "owner": owner, "hits": [],
+                    "count": 0,
+                    "error": "result too large for one frame; "
+                             "lower limit",
+                    "error_code": "result_too_large",
+                    "shards_queried": queried,
+                    "shards_failed": failed,
+                    "role": "high", "index": "mid",
+                    "federation": True}
         if cache_key is not None and result["ok"] \
                 and not result["partial"] and not retried:
             with self._lock:
@@ -1336,7 +1507,8 @@ class FederationServer:
                 self._query_cache[cache_key] = (
                     time.monotonic(),
                     json.loads(json.dumps(result)))
-        self._send(conn, lock, M.MSG_LABEL_RESULT, result)
+        self._send(conn, lock, M.MSG_LABEL_RESULT,
+                   self._with_rid(result, rid))
 
     def _on_fetch(self, conn, lock, sender, obj):
         level, owner = self._effective(sender, obj)
@@ -1351,10 +1523,16 @@ class FederationServer:
         with self._lock:
             routed = self.eid_shard.get(eid)
             shards = list(self.shards.values())
-        if routed is not None:
-            shards.sort(key=lambda s: s.sid != routed)
-            shards = [s for s in shards if s.sid == routed] \
-                if any(s.sid == routed for s in shards) else shards
+        # R5 mid: a poisoned/stale eid route used to be the ONLY
+        # shard tried (the list was filtered to it): one wrong or
+        # dead route made the fetch fail with no fallback. Now the
+        # remembered shard is tried first; if it fails for any
+        # non-denial reason the route is dropped and the remaining
+        # shards are tried. A denial stays terminal.
+        primary = [s for s in shards if s.sid == routed] \
+            if routed is not None else []
+        others = [s for s in shards if s.sid != routed]
+
         # Parallel across shards: serial fetch multiplied the
         # per-shard timeout by the shard count when the eid route
         # was unknown (32 shards x 6s worst case).
@@ -1366,36 +1544,62 @@ class FederationServer:
                 lane="fetch", timeout=self.shard_fetch_timeout_s)
 
         denied, errors, error_codes = False, [], []
-        futures = {}
-        for shard in shards:
-            if not self._inflight.acquire(self._fanout_budget()):
-                errors.append("%s: federation fan-out saturated"
-                              % shard.name)
-                continue
-            futures[self._executor.submit(
-                self._ask_guarded, ask_fetch, shard)] = shard
-        deadline = time.monotonic() + self.shard_fetch_timeout_s + 1.0
-        for fut, shard in futures.items():
-            try:
-                _, out = fut.result(timeout=max(
-                    0.0, deadline - time.monotonic()))
-            except Exception as e:
-                errors.append("%s: %s" % (shard.name, str(e)[:100]))
-                continue
-            if out.get("ok"):
-                out = dict(out, shard=shard.name, shard_id=shard.sid,
-                           via="federation-high")
+
+        def try_group(targets):
+            """(shard, out) on the first ok reply, else (None, None).
+            Every shard reply is type-checked: a malformed reply is
+            a failed shard, never an exception that kills the
+            handler and leaves the caller hanging (R5 mid)."""
+            nonlocal denied
+            futures = {}
+            for shard in targets:
+                if not self._inflight.acquire(self._fanout_budget()):
+                    errors.append("%s: federation fan-out saturated"
+                                  % shard.name)
+                    continue
+                futures[self._executor.submit(
+                    self._ask_guarded, ask_fetch, shard)] = shard
+            deadline = time.monotonic() \
+                + self.shard_fetch_timeout_s + 1.0
+            for fut, shard in futures.items():
+                try:
+                    _, out = fut.result(timeout=max(
+                        0.0, deadline - time.monotonic()))
+                except Exception as e:
+                    errors.append("%s: %s" % (shard.name, str(e)[:100]))
+                    continue
+                if not isinstance(out, dict):
+                    errors.append("%s: malformed fetch reply"
+                                  % shard.name)
+                    continue
+                if out.get("ok") is True:
+                    return shard, out
+                if out.get("denied"):
+                    denied = True
+                ec = out.get("error_code")
+                if isinstance(ec, str) and ec:
+                    error_codes.append(ec)
+                errors.append("%s: %s" % (
+                    shard.name, str(out.get("error"))[:100]))
+            return None, None
+
+        hit_shard, found = try_group(primary) if primary \
+            else (None, None)
+        if found is None and not denied and others:
+            if primary:
                 with self._lock:
-                    self.eid_shard[eid] = shard.sid
-                    self._trim_route_caches()
-                self._send(conn, lock, M.MSG_FETCH_RESULT, out)
-                return
-            if out.get("denied"):
-                denied = True
-            if out.get("error_code"):
-                error_codes.append(str(out["error_code"]))
-            errors.append("%s: %s" % (shard.name,
-                                      str(out.get("error"))[:100]))
+                    if self.eid_shard.get(eid) == routed:
+                        self.eid_shard.pop(eid, None)  # drop bad route
+            hit_shard, found = try_group(others)
+        if found is not None:
+            out = dict(found, shard=hit_shard.name,
+                       shard_id=hit_shard.sid,
+                       via="federation-high")
+            with self._lock:
+                self.eid_shard[eid] = hit_shard.sid
+                self._trim_route_caches()
+            self._send(conn, lock, M.MSG_FETCH_RESULT, out)
+            return
         self._send(conn, lock, M.MSG_FETCH_RESULT,
                    {"ok": False, "eid": eid, "denied": denied,
                     "error": "; ".join(errors) or
@@ -1495,10 +1699,18 @@ class FedClient:
         self.sock = socket.create_connection((host, port), timeout=10)
         self.sock.settimeout(None)
         self._send_lock = threading.Lock()
-        self._waiters = {}  # reply type -> FIFO deque (see MidClient)
+        self._waiters = {}  # reply type -> deque of waiters (keyed, R5 B-H1)
         self._lock = threading.Lock()
+        # R5 B-H1: per-request ids for keyed query replies
+        self._rid_seq = 0
+        self._rid_tag = os.urandom(4).hex()
         self.alive = True
         threading.Thread(target=self._reader, daemon=True).start()
+
+    def _next_rid(self):
+        with self._lock:
+            self._rid_seq += 1
+            return "%s-%d" % (self._rid_tag, self._rid_seq)
 
     def _reader(self):
         try:
@@ -1540,7 +1752,32 @@ class FedClient:
                             elif waiter is None:
                                 waiter = queue[0]
                         else:
-                            waiter = queue[0]
+                            # R5 B-H1: match the reply to the waiter
+                            # that asked. Fetch is keyed by the
+                            # echoed eid (every fetch reply carries
+                            # it); a query reply is keyed by the
+                            # client rid the high layer echoes
+                            # back. A key that matches nobody
+                            # (timed-out call) is dropped, never
+                            # handed to another waiter. No key at
+                            # all = old peer: legacy FIFO.
+                            if mtype == M.MSG_FETCH_RESULT:
+                                rk = "eid:" + str(obj.get(
+                                    "eid", "")) \
+                                    if isinstance(obj, dict) else None
+                            else:
+                                rid = obj.get("rid") \
+                                    if isinstance(obj, dict) else None
+                                rk = ("rid:" + rid) \
+                                    if isinstance(rid, str) \
+                                    and rid else None
+                            if rk is not None:
+                                for w in queue:
+                                    if len(w) > 2 and w[2] == rk:
+                                        waiter = w
+                                        break
+                            else:
+                                waiter = queue[0]
                         if waiter is not None:
                             queue.remove(waiter)
                     if queue is not None and not queue:
@@ -1632,13 +1869,15 @@ class FedClient:
     def query(self, q, level=None, owner=None, limit=10,
               timeout=60):
         self._require_pinned("query")
-        obj = {"q": q, "limit": limit}
+        # R5 B-H1: rid echoed by the high layer keys the reply
+        rid = self._next_rid()
+        obj = {"q": q, "limit": limit, "rid": rid}
         if level is not None:
             obj["level"] = level
         if owner is not None:
             obj["owner"] = owner
         return self._call(M.MSG_LABEL_QUERY, obj, M.MSG_LABEL_RESULT,
-                          timeout=timeout)
+                          timeout=timeout, match="rid:" + rid)
 
     def fetch(self, eid, level=None, owner=None, timeout=60):
         self._require_pinned("fetch")
@@ -1647,8 +1886,10 @@ class FedClient:
             obj["level"] = level
         if owner is not None:
             obj["owner"] = owner
+        # keyed by the eid every fetch reply carries (R5 B-H1)
         return self._call(M.MSG_FETCH_REQUEST, obj,
-                          M.MSG_FETCH_RESULT, timeout=timeout)
+                          M.MSG_FETCH_RESULT, timeout=timeout,
+                          match="eid:" + str(eid))
 
     def cap_call(self, call_id, target, cap, confirm=0, args="",
                  proof=None, proof_identity=None):

@@ -298,6 +298,18 @@ int main(void){
           ipin_pack_encrypted3(&sender,&bad,IPIN_MSG_QUERY,
               (const unsigned char*)"x",1,eseed,nonce,
               frame_new,sizeof frame_new)==0);
+    CHECK("init_at now=0 refused",
+          !ipin_fs_session_init_at(&owner,7,seed3,NOW-60,NOW+3600,0,&s2));
+    CHECK("pack_at now=0 refused",
+          ipin_pack_encrypted3_at(&sender,&peer,IPIN_MSG_QUERY,
+              (const unsigned char*)"x",1,eseed,nonce,0,
+              frame_new,sizeof frame_new)==0);
+    CHECK("unpack3_at expired refused",
+          !ipin_unpack_encrypted3_at(&sess,peer.not_after,frame_new,n_new,
+                                     plain,sizeof plain,&fr));
+    CHECK("unpack3_at now=0 refused",
+          !ipin_unpack_encrypted3_at(&sess,0,frame_new,n_new,
+                                     plain,sizeof plain,&fr));
     CHECK("pack_at expired peer refused",
           ipin_pack_encrypted3_at(&sender,&peer,IPIN_MSG_QUERY,
               (const unsigned char*)"x",1,eseed,nonce,

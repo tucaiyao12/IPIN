@@ -330,7 +330,7 @@ check("weak envelope shape rejected + unwrap refused",
 
 # ---- RemoteLogin revoke malformed + expiry cleanup ----
 rl = GR.RemoteLogin()
-rl.register(env)
+rl.register(env, "Correct Horse")
 s = rl.login("Correct Horse", "dev1", now=1000, name="tutu")
 check("revoke malformed tokens return False, no crash",
       rl.revoke(["unhashable"], now=1001) is False

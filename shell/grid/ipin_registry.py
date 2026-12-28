@@ -267,8 +267,27 @@ class ShortAddressRegistry:
                 binding_msg(binding)).hex()
             self.bindings[short] = binding
             self._by_long[long_id] = short
-            self._save()
+            try:
+                self._save()
+            except Exception:
+                # R5: a failed persist must not report success
+                # (a restart would drop an allocation that was
+                # reported as done).
+                self.bindings.pop(short, None)
+                self._by_long.pop(long_id, None)
+                raise
             return dict(binding)
+
+    def binding_for(self, short_address):
+        """HQ-side binding check for sibling services (offsite
+        backend, PAKE server) sharing this registry object.
+        Not rate-limited: it is an internal authorization check,
+        not a public lookup oracle. Returns the binding dict or
+        None (unknown/revoked)."""
+        with self._lock:
+            short = G.normalize_short_address(short_address)
+            binding = self.bindings.get(short)
+            return dict(binding) if binding is not None else None
 
     # -- lookup / revoke
     def lookup(self, short_address, caller="anon", now=None):
@@ -310,7 +329,16 @@ class ShortAddressRegistry:
             del self.bindings[short]
             self._by_long.pop(binding["long_id"], None)
             self.tombstones.add(short)  # never reissued
-            self._save()
+            try:
+                self._save()
+            except Exception:
+                # R5: a revoke whose tombstone was not persisted
+                # would come back alive after a restart. Roll the
+                # in-memory revoke back and report the failure.
+                self.bindings[short] = binding
+                self._by_long[binding["long_id"]] = short
+                self.tombstones.discard(short)
+                raise
             return True
 
     def status(self):

@@ -70,6 +70,13 @@ int ipin_cap_list_has(const char *list, const char *cap);
    allowlisted) may read level<=2 pooled items; confirm=2 on a
    non-pooled item is refused for everyone, allowlisted or not;
    level-3 pooled items additionally need allowlist + proof. */
+int ipin_cap_decide3(const char *cap, const char *owner_levels,
+                     int caller_level, int mode, int allowlisted,
+                     int shared, int l3_enabled, const char *args,
+                     int owner_proof_verified,
+                     int pool_proof_verified);
+/* Legacy ambiguous proof form: pooled level 3 always denied;
+   use decide3 so HQ pool proof cannot pass as owner proof. */
 int ipin_cap_decide2(const char *cap, const char *owner_levels,
                      int caller_level, int mode, int allowlisted,
                      int shared, int l3_enabled, const char *args,

@@ -35,19 +35,32 @@ code = T.D.owner_code(seed)
 fp1 = T.D.fingerprint(seed)
 check("identity deployed isolated", bool(seed), state.get("id", ""))
 
-# menu bilingual items 13/14/15 + wipe/forgot wording, no paper mention
-for lang, words in (("zh", ["一页开关", "收集同意", "恢复帮助",
-                            "备份", "卸载抹除", "公开",
-                            "可选：远程恢复"]),
-                    ("en", ["Switches", "Collection",
-                            "Recovery help", "Backup",
-                            "Uninstall / Wipe", "Public",
-                            "Optional: remote recovery"])):
+# Menu 1-11 basic; 12-16 behind A, labelled half-finished
+# (2026-12-27 owner decision). No paper mention.
+for lang, words, half in (
+        ("zh", ["试用", "安装", "状态", "权限", "接口", "备份",
+                "设备互联", "查数据", "设备能力", "卸载抹除", "公开"],
+         ["跨设备安装（半成品）", "一页开关（半成品）",
+          "收集同意（半成品）", "恢复帮助（半成品）",
+          "可选：远程恢复（半成品）"]),
+        ("en", ["Sandbox", "Install", "Status", "Permission",
+                "Interfaces", "Backup", "Mesh", "Find data",
+                "Capabilities", "Uninstall / Wipe", "Public"],
+         ["Cross-device install (half-finished)",
+          "Switches (half-finished)",
+          "Collection (half-finished)",
+          "Recovery help (half-finished)",
+          "Optional: remote recovery (half-finished)"])):
     r = subprocess.run([sys.executable, os.path.join(HERE, "ipin_tool.py"),
                         "--root", root, "--lang", lang],
                        input="0\n", capture_output=True, text=True)
+    r2 = subprocess.run([sys.executable, os.path.join(HERE, "ipin_tool.py"),
+                         "--root", root, "--lang", lang],
+                        input="A\n0\n", capture_output=True, text=True)
     check("menu %s items" % lang,
           all(w in r.stdout for w in words)
+          and not any(w in r.stdout for w in half)
+          and all(w in r2.stdout for w in half)
           and "论文" not in r.stdout and "paper" not in r.stdout.lower())
     # Default path: no seed / owner code / password setup / pool.
     bad = ["种子", "确认码", "设置密码", "密码设置", "共享池",
@@ -55,19 +68,19 @@ for lang, words in (("zh", ["一页开关", "收集同意", "恢复帮助",
     check("default menu %s hides internals" % lang,
           not any(w in r.stdout.lower() for w in bad), r.stdout)
 
-# D toggles menu descriptions (default: short names only)
+# D toggles result detail (menu descriptions always shown,
+# 2026-12-27 ordinary-user menu)
 env = {k: v for k, v in os.environ.items() if k != "IPIN_DEBUG"}
-for inp, want_desc, want_msg in (
-        ("0\n", False, None),
-        ("D\n0\n", True, "详情已开"),
-        ("D\nD\n0\n", True, "详情已关")):
+for inp, want_msg in (
+        ("0\n", None),
+        ("D\n0\n", "详情已开"),
+        ("D\nD\n0\n", "详情已关")):
     r = subprocess.run([sys.executable, os.path.join(HERE, "ipin_tool.py"),
                         "--root", root, "--lang", "zh"],
                        input=inp, capture_output=True, text=True, env=env)
     check("menu D toggle %r" % inp,
-          ("自动装好并上报HQ" in r.stdout) == want_desc
-          and (want_msg is None or want_msg in r.stdout)
-          and "D 详情开/关" in r.stdout)
+          "第一次用选这个，自动装好" in r.stdout
+          and (want_msg is None or want_msg in r.stdout))
 
 page = T.switches_page(root, "spec-node")
 items = {i["id"]: i for i in page["items"]}

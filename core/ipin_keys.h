@@ -52,6 +52,7 @@ int ipin_cert_verify_msg_from(const unsigned char *cert_raw, size_t cert_len,
                          const char *expected_issuer,
                          const unsigned char *msg, size_t msg_len,
                          const unsigned char sig[64]);
+/* Legacy unpinned form: always fails closed. Use _from. */
 int ipin_cert_verify_msg(const unsigned char *cert_raw, size_t cert_len,
                          unsigned long long now, int expected_purpose,
                          const unsigned char *msg, size_t msg_len,
@@ -73,6 +74,7 @@ int ipin_session_consume_from(ipin_session_guard *g,
                          const unsigned char *cert_raw, size_t cert_len,
                          unsigned long long now,
                          const char *expected_issuer);
+/* Legacy unpinned form: always fails closed. Use _from. */
 int ipin_session_consume(ipin_session_guard *g,
                          const unsigned char *cert_raw, size_t cert_len,
                          unsigned long long now);

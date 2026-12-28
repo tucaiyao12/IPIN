@@ -6,6 +6,7 @@
      fe.c ge.c sc.c sha512.c verify.c sign.c keypair.c add_scalar.c key_exchange.c
    (store/core pulled only for ipin_store_append hash + headers) */
 #include "../shell/common/ipin_classify.h"
+#include "ipin_core.h"
 #include <stdio.h>
 #include <string.h>
 static int fails=0;
@@ -37,13 +38,18 @@ int main(void){
     CHECK("without extra = other",ipin_classify_text("古琴练习","每天跑步",0)==IPIN_CLASS_OTHER); }
   /* --- local index over a store --- */
   ipin_store_init(&s);
-  ipin_store_append(&s,"ipin1aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","英语计划","学习单词和数学");      /* 0 study */
-  ipin_store_append(&s,"ipin1aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","体检报告","心脏睡眠体重去医院");  /* 1 health */
-  ipin_store_append(&s,"ipin1aeaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","基金定投","银行工资和价格");      /* 2 money */
-  ipin_store_append(&s,"ipin1aeaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","服务器","手机电脑电池设备");      /* 3 device */
-  ipin_store_append(&s,"ipin1aeaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","照片备份","下载文档文件");        /* 4 file */
-  ipin_store_append(&s,"ipin1aeaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","随记","今天晴转多云");            /* 5 other */
-  ipin_store_append(&s,"ipin1aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","数学错题","考试复习,英语阅读");   /* 6 study */
+  { unsigned char seed1[32]={1},seed2[32]={2};
+    static ipin_identity id1,id2;
+    ipin_identity_from_seed(seed1,&id1);
+    ipin_identity_from_seed(seed2,&id2);
+    ipin_store_append(&s,id1.id,"英语计划","学习单词和数学");
+    ipin_store_append(&s,id1.id,"体检报告","心脏睡眠体重去医院");
+    ipin_store_append(&s,id2.id,"基金定投","银行工资和价格");
+    ipin_store_append(&s,id2.id,"服务器","手机电脑电池设备");
+    ipin_store_append(&s,id2.id,"照片备份","下载文档文件");
+    ipin_store_append(&s,id2.id,"随记","今天晴转多云");
+    ipin_store_append(&s,id1.id,"数学错题","考试复习,英语阅读");
+  }
   ipin_class_index_build(&s,&ix);
   printf("counts other=%d study=%d health=%d money=%d device=%d file=%d\n",
     ix.counts[0],ix.counts[1],ix.counts[2],ix.counts[3],ix.counts[4],ix.counts[5]);

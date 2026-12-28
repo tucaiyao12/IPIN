@@ -62,7 +62,8 @@ int ipin_join_approve_decide(int from_role, int to_role, int decision,
   return ipin_join_approve_decide_state(from_role, to_role, decision,
                                         approver_authorized,
                                         owner_confirmed, replay_fresh,
-                                        0);
+                                        1); /* unknown state: assume
+                                               approved, fail closed */
 }
 
 int ipin_join_access(int approved, int shared_pool, int required_level) {

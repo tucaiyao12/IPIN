@@ -54,10 +54,10 @@ int main(void){
   }
   ipin_sign(&timekey,(const unsigned char*)msg,strlen(msg),sig);
   CHECK("time-key signed msg verifies via cert",
-    ipin_cert_verify_msg(cert.raw,IPIN_CERT_LEN,1500,IPIN_CERT_TIME,
+    ipin_cert_verify_msg_from(cert.raw,IPIN_CERT_LEN,1500,IPIN_CERT_TIME,me.id,
                          (const unsigned char*)msg,strlen(msg),sig));
   CHECK("time-key msg after expiry rejected",
-    !ipin_cert_verify_msg(cert.raw,IPIN_CERT_LEN,5000,IPIN_CERT_TIME,
+    !ipin_cert_verify_msg_from(cert.raw,IPIN_CERT_LEN,5000,IPIN_CERT_TIME,me.id,
                           (const unsigned char*)msg,strlen(msg),sig));
   /* session key: one-time */
   { ipin_cert sc; ipin_session_guard g;
@@ -65,14 +65,14 @@ int main(void){
       ipin_cert_issue(&me,IPIN_CERT_SESSION,sesskey.pub,1000,1600,nonce,&sc));
     ipin_session_guard_init(&g);
     CHECK("session first use accepted",
-      ipin_session_consume(&g,sc.raw,IPIN_CERT_LEN,1500));
+      ipin_session_consume_from(&g,sc.raw,IPIN_CERT_LEN,1500,me.id));
     CHECK("session replay rejected",
-      !ipin_session_consume(&g,sc.raw,IPIN_CERT_LEN,1500));
+      !ipin_session_consume_from(&g,sc.raw,IPIN_CERT_LEN,1500,me.id));
     CHECK("expired session rejected",
-      !ipin_session_consume(&g,sc.raw,IPIN_CERT_LEN,9999));
+      !ipin_session_consume_from(&g,sc.raw,IPIN_CERT_LEN,9999,me.id));
     ipin_sign(&sesskey,(const unsigned char*)msg,strlen(msg),sig);
     CHECK("session-key signed msg verifies via cert",
-      ipin_cert_verify_msg(sc.raw,IPIN_CERT_LEN,1500,IPIN_CERT_SESSION,
+      ipin_cert_verify_msg_from(sc.raw,IPIN_CERT_LEN,1500,IPIN_CERT_SESSION,me.id,
                            (const unsigned char*)msg,strlen(msg),sig));
     /* persistent guard state: export -> wipe (restart) -> import
        must still reject the consumed cert; corrupt blob refused */
@@ -84,7 +84,7 @@ int main(void){
       CHECK("session guard import after restart",
         ipin_session_guard_import(&g2,blob,bn)&&g2.n==g.n);
       CHECK("session replay rejected after restart",
-        !ipin_session_consume(&g2,sc.raw,IPIN_CERT_LEN,1500));
+        !ipin_session_consume_from(&g2,sc.raw,IPIN_CERT_LEN,1500,me.id));
       blob[0]^=1;
       CHECK("session guard corrupt blob refused",
         !ipin_session_guard_import(&g2,blob,bn)&&g2.n==0);

@@ -1705,6 +1705,18 @@ class MidLayer:
         return (r["node_id"], r["owner"],
                 bool(r["verified"])) if r else None
 
+    def eid_verified(self, eid):
+        """True only when this eid has an eid_proof-verified
+        binding (R5 B-H3). A provisional first-reporter binding
+        -- or no binding at all -- reads as unverified, so a hit
+        or a fetched body can never be presented as the real
+        owner's content without proof."""
+        try:
+            b = self._eid_binding(_eid_to_int(eid))
+        except Exception:
+            return False
+        return bool(b and b[2])
+
     def _check_eid_binding(self, pkt):
         """Claim check. Returns (binding, action) with action
         own|none|displace; raises on foreign verified binding,
@@ -2372,22 +2384,31 @@ class MidLayer:
         pkt = self._validate_packet(pkt)
         with self._lock:
             self._refresh_external()
-            binding = self._check_eid_binding(pkt)
+            binding, action = self._check_eid_binding(pkt)
             row = self._catalog_row(_eid_to_int(pkt["eid"]))
-            if row is not None and row["node_id"] != pkt["node_id"]:
+            if row is not None and row["node_id"] != pkt["node_id"] \
+                    and action != "displace":
                 raise PermissionError(
                     "eid owned by another node; label refused")
-            if row is None and binding is None:
+            if action != "own":
+                # New-to-this-node eid (first claim or verified
+                # displacement of a squat) counts against quota;
+                # updating an own eid is free. (R5 H5: the old
+                # row-is-None condition let displacement and
+                # binding-only re-claims bypass quota.)
                 self._check_node_quota(pkt["node_id"], 1)
             if row is not None and self._row_signature(row) == \
                     self._packet_signature(pkt):
                 # R4 B13: unchanged still backfills a missing
                 # eid binding (legacy/tampered row), otherwise
                 # removing the label frees the eid for another
-                # node to claim.
-                if binding is None:
+                # node to claim. A valid eid_proof on an
+                # unchanged own row likewise upgrades a
+                # provisional binding to verified.
+                if binding is None or (
+                        pkt.get("eid_verified") and not binding[2]):
                     self._preregister([pkt])
-                    self._bind_eid(pkt)
+                    self._bind_eid(pkt, action)
                 return "unchanged"
             if row is None and _over(self._count() + 1,
                                      MAX_CATALOG_ENTRIES):
@@ -2399,7 +2420,7 @@ class MidLayer:
                 if row is not None:
                     self._remove_entry(pkt["eid"])
                 self._index_entry(pkt)
-                self._bind_eid(pkt)
+                self._bind_eid(pkt, action)
                 self._flush_pending()
                 self.db.commit()
             except Exception:
@@ -2431,20 +2452,27 @@ class MidLayer:
                 [pkt["eid"] for pkt in packets])
             to_index = []
             unchanged_unbound = []
+            actions = {}
             new_by_node = {}
             for pkt in packets:
-                binding = self._check_eid_binding(pkt)
+                binding, action = self._check_eid_binding(pkt)
+                actions[pkt["eid"]] = action
                 row = self._catalog_row(_eid_to_int(pkt["eid"]))
-                if row is not None and row["node_id"] != pkt["node_id"]:
+                if row is not None and row["node_id"] != pkt["node_id"] \
+                        and action != "displace":
                     raise PermissionError("eid owned by another node; batch refused")
-                if row is not None and full.get(pkt["eid"]) == \
+                if row is not None and action != "displace" \
+                        and full.get(pkt["eid"]) == \
                         self._packet_signature(pkt):
                     counts["unchanged"] += 1
-                    if binding is None:  # R4 B13 backfill
+                    if binding is None or (
+                            pkt.get("eid_verified")
+                            and not binding[2]):
+                        # R4 B13 backfill / proof upgrade
                         unchanged_unbound.append(pkt)
                     continue
                 counts["changed" if row is not None else "added"] += 1
-                if row is None and binding is None:
+                if action != "own":
                     new_by_node[pkt["node_id"]] = \
                         new_by_node.get(pkt["node_id"], 0) + 1
                 to_index.append(pkt)
@@ -2463,7 +2491,7 @@ class MidLayer:
                 self._preregister(to_index); self._index_batch(to_index)
                 self._preregister(unchanged_unbound)
                 for pkt in to_index + unchanged_unbound:
-                    self._bind_eid(pkt)
+                    self._bind_eid(pkt, actions[pkt["eid"]])
                 self._flush_pending(); self.db.commit()
             except Exception:
                 self._rollback(); raise
@@ -2826,8 +2854,23 @@ class MidLayer:
         # v1 rowid order for equal scores
         scored.sort(key=lambda x: (-x[1], seq_of.get(x[0], 0)))
         total = len(scored)
+        # R5 B-H3: every hit carries eid_verified from its eid
+        # binding. A first-reporter (squatter) claim is bound
+        # provisionally: its hits are eid_verified=false, never
+        # presented as the real owner's entry. Only an
+        # eid_proof-verified binding is true.
+        top = scored[:limit]
+        eid_verified = {}
+        if top:
+            marks = ",".join("?" * len(top))
+            eid_verified = {
+                r["eid"]: bool(r["verified"])
+                for r in self.db.execute(
+                    "SELECT eid,verified FROM eid_bindings "
+                    "WHERE eid IN (%s)" % marks,
+                    [e for e, _ in top])}
         hits = []
-        for eid_int, score in scored[:limit]:
+        for eid_int, score in top:
             row = self._catalog_row(eid_int)
             if row is None or row["min_level"] > max_level:
                 continue
@@ -2845,6 +2888,7 @@ class MidLayer:
                 "owner": row["owner"],
                 "owner_verified": bool(row["owner"])
                 and row["owner"] == row["node_id"],
+                "eid_verified": bool(eid_verified.get(eid_int, False)),
                 "category": row["category"],
                 "min_level": row["min_level"], "keywords": kws,
                 "score": round(score, 6),
@@ -3025,6 +3069,7 @@ class MidLayer:
                         "title": e["title"], "text": e["text"],
                         "category": row["category"],
                         "stale": now_hash != row["content_hash"],
+                        "eid_verified": self.eid_verified(eid),
                         "source": "node-original",
                         "source_encrypted": is_store_enc(store_path),
                         "latency_ms": round(
@@ -3760,6 +3805,16 @@ def _merge_fetch_part(store, key, obj):
     unbounded memory with declared parts."""
     if not isinstance(obj, dict):
         return None
+    # R5 mid: a non-str / unhashable eid (JSON list or object) made
+    # the (sender, eid) key raise TypeError inside the reader /
+    # handler thread and killed it (connection dead, caller hangs).
+    # Normalise to str before it ever becomes a dict key.
+    _eid = obj.get("eid", "")
+    if not isinstance(_eid, str):
+        obj = dict(obj, eid="")
+        _eid = ""
+    if isinstance(key, tuple) and len(key) == 2:
+        key = (key[0], _eid)
     parts, part = obj.get("parts"), obj.get("part")
     if parts is None:
         return obj
@@ -3960,12 +4015,21 @@ def validate_label_packet(obj, sender_id):
                 "%s must be a string <=%d chars without control "
                 "characters; refusing, not truncating"
                 % (field, MAX_LABEL_CHARS))
-    return {"eid": eid, "node_id": sender_id,
-            "node_name": obj.get("node_name", ""),
-            "owner": obj.get("owner", ""),
-            "category": category, "keywords": keywords,
-            "vector": vector, "min_level": int(min_level),
-            "content_hash": chash}
+    pkt = {"eid": eid, "node_id": sender_id,
+           "node_name": obj.get("node_name", ""),
+           "owner": obj.get("owner", ""),
+           "category": category, "keywords": keywords,
+           "vector": vector, "min_level": int(min_level),
+           "content_hash": chash}
+    # eid_proof is the one title-carrying field allowed on the
+    # frame path: _validate_packet verifies it derives this
+    # eid for the verified sender and strips it before storage.
+    # Dropping it here (the old behaviour) made every frame
+    # report provisional, so a squatter could never be
+    # displaced by the real owner over LABEL_REPORT.
+    if "eid_proof" in obj:
+        pkt["eid_proof"] = obj["eid_proof"]
+    return pkt
 
 
 class MidServer:
@@ -4598,10 +4662,13 @@ class MidServer:
         """Adopt a newer on-disk join_state written by another
         instance/process sharing this shard state (R4 B2).
         Cheap stamp check first; called before join requests
-        and decisions, never on the label/query hot path.
-        Disk is newer truth for revoked/takedown/decided;
-        approvals union minus tombstones (removal only ever
-        happens via revoke/reject, which tombstones)."""
+        and decisions and on every received frame (R5 B-H2: a
+        revoke by instance A must stop queries/fetches served by
+        instance B without a restart; the check is one stat and
+        does no IO unless the anchor changed). Disk is newer
+        truth for revoked/takedown/decided; approvals union
+        minus tombstones (removal only ever happens via
+        revoke/reject, which tombstones)."""
         if not self.join_state or self._join_state_broken:
             return
         try:
@@ -4830,6 +4897,13 @@ class MidServer:
         owner = sender in self.owners and bool(
             obj.get("owner", True)) if isinstance(obj, dict) \
             else sender in self.owners
+        # R5 mid: an explicit level cap also caps OWNER visibility.
+        # A federation relay forwards an owner query capped to the
+        # end caller's level; before this the owner flag survived
+        # the cap and the level-3 rows stayed visible (cap ignored).
+        if owner and level < 3 and isinstance(obj, dict) \
+                and "level" in obj:
+            owner = False
         return level, owner
 
     def _revoke_subject(self, subject):
@@ -4978,6 +5052,15 @@ class MidServer:
                 mtype, sender, obj = recv_frame(
                     conn, first_frame_timeout=wait)
                 first = False
+                # R5 B-H2: another instance sharing this shard's
+                # join_state may have revoked/rejected a subject
+                # since our last frame. Cheap .hwm stamp check
+                # (stat only; IO only when the file changed), so
+                # every approval/level decision below runs on the
+                # newest on-disk map instead of this process's
+                # stale one (dual-instance revoke used to be
+                # invisible here until restart).
+                self._refresh_join_state()
                 if self._is_approved(sender):
                     approved_senders.add(sender)
                 else:
@@ -5031,6 +5114,8 @@ class MidServer:
                     # chunked: part/parts payload extension)
                     eid = obj.get("eid") if isinstance(obj, dict) \
                         else None
+                    if not isinstance(eid, str):
+                        eid = None  # R5 mid: unhashable eid must not crash lookup
                     with self._lock:
                         pending = self._pending.get(eid)
                     # only the owning node may answer its fetch;
@@ -5404,7 +5489,26 @@ class MidServer:
                 return True
             return False
 
-    def _write_denied(self, conn, lock, sender, what):
+    @staticmethod
+    def _rid_of(obj):
+        """Client request id echoed back in the reply (R5 B-H1).
+        Optional, additive: an old client sends none -> no rid
+        in the reply -> the old FIFO client still works."""
+        if isinstance(obj, dict):
+            rid = obj.get("rid")
+            if isinstance(rid, str) and 0 < len(rid) <= 64:
+                return rid
+        return None
+
+    @staticmethod
+    def _with_rid(out, rid):
+        if rid is None:
+            return out
+        out = dict(out)
+        out["rid"] = rid
+        return out
+
+    def _write_denied(self, conn, lock, sender, what, rid=None):
         """Level semantics: writing labels / declaring caps
         needs an approved sender mapped at level >=2. An
         approved level-1 (presence) identity used to write
@@ -5413,19 +5517,23 @@ class MidServer:
         write-nothing."""
         if not self._is_approved(sender):
             self._send(conn, lock, MSG_LABEL_ACK,
-                       {"ok": False, "denied": True,
-                        "error": "pending join approval"})
+                       self._with_rid(
+                           {"ok": False, "denied": True,
+                            "error": "pending join approval"}, rid))
             return True
         if self._mapped_level(sender) < 2:
             self._send(conn, lock, MSG_LABEL_ACK,
-                       {"ok": False, "denied": True,
-                        "error": "level 1 (presence) may not %s"
-                                 % what})
+                       self._with_rid(
+                           {"ok": False, "denied": True,
+                            "error": "level 1 (presence) may not %s"
+                                     % what}, rid))
             return True
         return False
 
     def _on_label_report(self, conn, lock, sender, obj):
-        if self._write_denied(conn, lock, sender, "write labels"):
+        rid = self._rid_of(obj)
+        if self._write_denied(conn, lock, sender, "write labels",
+                              rid=rid):
             return
         try:
             if isinstance(obj, dict) and isinstance(obj.get("packets"), list):
@@ -5433,22 +5541,29 @@ class MidServer:
                 pkts = [validate_label_packet(p, sender) for p in obj["packets"]]
                 with self.mid._lock: counts = self.mid.upsert_packets(pkts)
                 self._register_node(sender, conn, lock)
-                self._send(conn, lock, MSG_LABEL_ACK, dict({"ok": True, "batch": len(pkts)}, **counts))
+                self._send(conn, lock, MSG_LABEL_ACK,
+                           self._with_rid(dict(
+                               {"ok": True, "batch": len(pkts)},
+                               **counts), rid))
                 return
             pkt = validate_label_packet(obj, sender)
             with self.mid._lock:
                 outcome = self.mid.upsert_packet(pkt)
         except (ValueError, PermissionError) as e:
             self._send(conn, lock, MSG_LABEL_ACK,
-                       {"ok": False, "error": str(e)})
+                       self._with_rid(
+                           {"ok": False, "error": str(e)}, rid))
             return
         self._register_node(sender, conn, lock)
         self._send(conn, lock, MSG_LABEL_ACK,
-                   {"ok": True, "eid": pkt["eid"], outcome: True,
-                    "catalog_entries": self.mid._count()})
+                   self._with_rid(
+                       {"ok": True, "eid": pkt["eid"], outcome: True,
+                        "catalog_entries": self.mid._count()}, rid))
 
     def _on_label_remove(self, conn, lock, sender, obj):
-        if self._write_denied(conn, lock, sender, "remove labels"):
+        rid = self._rid_of(obj)
+        if self._write_denied(conn, lock, sender, "remove labels",
+                              rid=rid):
             return
         eid = obj.get("eid", "") if isinstance(obj, dict) else ""
         if not isinstance(eid, str):
@@ -5458,19 +5573,24 @@ class MidServer:
                 removed = self.mid.remove_packet(eid, sender)
         except (ValueError, PermissionError) as e:
             self._send(conn, lock, MSG_LABEL_ACK,
-                       {"ok": False, "error": str(e)})
+                       self._with_rid(
+                           {"ok": False, "error": str(e)}, rid))
             return
         self._send(conn, lock, MSG_LABEL_ACK,
-                   {"ok": True, "eid": eid, "removed": removed})
+                   self._with_rid(
+                       {"ok": True, "eid": eid,
+                        "removed": removed}, rid))
 
     def _on_label_query(self, conn, lock, sender, obj):
+        rid = self._rid_of(obj)
         if not isinstance(obj, dict) or obj.get("_malformed_json") \
                 or not isinstance(obj.get("q", ""), str) \
                 or type(obj.get("limit", 10)) is not int:
             self._send(conn, lock, MSG_LABEL_RESULT,
-                       {"ok": False, "hits": [],
-                        "error": "label query malformed",
-                        "denied": False})
+                       self._with_rid(
+                           {"ok": False, "hits": [],
+                            "error": "label query malformed",
+                            "denied": False}, rid))
             return
         level, owner = self._effective(sender, obj)
         # Bloom summary (high-layer shard selection) is identity-
@@ -5513,6 +5633,8 @@ class MidServer:
             out = {"ok": False, "error": str(e),
                    "denied": isinstance(e, PermissionError),
                    "hits": []}
+        if rid is not None:
+            out = self._with_rid(out, rid)
         # Result-frame coordination: a large limit / bloom
         # summary must not produce an over-cap frame that the
         # receiver drops (caller hangs). Trim hits explicitly
@@ -5532,7 +5654,8 @@ class MidServer:
                        "error": "result too large for one frame; "
                                 "lower limit",
                        "error_code": "result_too_large"}
-        self._send(conn, lock, MSG_LABEL_RESULT, out)
+        self._send(conn, lock, MSG_LABEL_RESULT,
+                   self._with_rid(out, rid))
 
     def _on_fetch_request(self, conn, lock, sender, obj):
         eid = obj.get("eid", "") if isinstance(obj, dict) else ""
@@ -5677,6 +5800,11 @@ class MidServer:
                         "denied": False})
             return
         now_hash = content_hash(title, text)
+        # R5 B-H3: mark whether this eid is eid_proof-verified.
+        # A squatter's first-reporter claim is bound
+        # provisionally, so its body arrives eid_verified=false
+        # -- never presented as the real owner's content.
+        ev = self.mid.eid_verified(eid)
         # Chunked when needed (part/parts extension); a result
         # that fits keeps the exact single-frame shape.
         for payload in _chunk_text_frames({
@@ -5684,6 +5812,7 @@ class MidServer:
                 "node_name": row["node_name"], "title": title,
                 "category": row["category"],
                 "stale": now_hash != row["content_hash"],
+                "eid_verified": ev,
                 "source": "live-node",
                 "latency_ms": round(
                     (time.perf_counter() - t0) * 1000, 3)}, text):
@@ -6008,6 +6137,16 @@ class MidClient:
         # shard was healthy (root cause, 2026-12-26).
         self._waiters = {}
         self._lock = threading.Lock()
+        # R5 B-H1: request ids for keyed request/reply matching
+        # (query/fetch/label). One counter per connection plus a
+        # random tag, so a stale reply from an earlier connection
+        # can never match a waiter of this one.
+        self._rid_seq = 0
+        self._rid_tag = os.urandom(4).hex()
+        # The raw-text protocol (MSG_RESULT: join/ping/declare)
+        # has no rid field at all; calls on it are serialised so
+        # two of them cannot take each other's text reply.
+        self._raw_lock = threading.Lock()
         # Concurrent FETCH answers on this connection (scale
         # knob; excess fetches get an explicit "fetch busy").
         if int(fetch_concurrency) < 0 \
@@ -6172,10 +6311,13 @@ class MidClient:
                     self._dropped_unpinned += 1
                     continue
                 if mtype == MSG_FETCH_RESULT:
-                    merged = _merge_fetch_part(
-                        self._fetch_parts,
-                        (sender, obj.get("eid", "")
-                         if isinstance(obj, dict) else ""), obj)
+                    try:  # R5 mid: malformed part must never kill
+                        merged = _merge_fetch_part(  # the reader
+                            self._fetch_parts,
+                            (sender, obj.get("eid", "")
+                             if isinstance(obj, dict) else ""), obj)
+                    except Exception:
+                        merged = None
                     if merged is None:
                         continue  # more parts coming
                     obj = merged
@@ -6202,7 +6344,36 @@ class MidClient:
                             # unmatched keyed reply (timed-out
                             # call) is dropped, never misdelivered
                         else:
-                            waiter = queue[0]
+                            # R5 B-H1: query/fetch/label replies on
+                            # one connection used to go to queue[0]
+                            # (FIFO), so two concurrent calls got
+                            # each other's body. Deliver only to
+                            # the waiter that owns the reply key:
+                            # fetch matches on the echoed eid (every
+                            # fetch reply carries it), label/query
+                            # replies match on the client rid the
+                            # server echoes back. A reply key that
+                            # matches nobody (timed-out call, stale
+                            # reply) is dropped, never misdelivered.
+                            # A reply with no key at all comes from
+                            # an old server: keep FIFO for it.
+                            if mtype == MSG_FETCH_RESULT:
+                                rk = ("eid:" + str(obj.get(
+                                    "eid", ""))
+                                    if isinstance(obj, dict) else None)
+                            else:
+                                rid = obj.get("rid") \
+                                    if isinstance(obj, dict) else None
+                                rk = ("rid:" + rid) \
+                                    if isinstance(rid, str) \
+                                    and rid else None
+                            if rk is not None:
+                                for w in queue:
+                                    if len(w) > 2 and w[2] == rk:
+                                        waiter = w
+                                        break
+                            else:
+                                waiter = queue[0]
                         if waiter is not None:
                             queue.remove(waiter)
                     if queue is not None and not queue:
@@ -6314,11 +6485,17 @@ class MidClient:
                                    self.owner_ids)):
                 body = ("denied level-3 capability needs owner "
                         "confirm and owner-signed proof")
+            elif not self._consume_call_id(call_id):
+                # R5 mid: call_id reservation comes BEFORE the
+                # single-use proof consume. The old order spent the
+                # owner proof first; a call_id pre-occupied /
+                # raced by a cheap level-2 call then made this
+                # call fail with "replay call_id" while the proof
+                # was already burned.
+                body = "replay call_id refused"
             elif eff >= 3 and not self._proofs.consume(proof):
                 body = ("denied owner proof already used or "
                         "proof registry unavailable")
-            elif not self._consume_call_id(call_id):
-                body = "replay call_id refused"
             elif not self.alive:
                 # Revoked/disconnected before execution started:
                 # do not run the side effect for a dead relay.
@@ -6412,8 +6589,25 @@ class MidClient:
                 if not queue:
                     del self._waiters[reply_type]
 
-    def _call(self, mtype, obj, reply_type, timeout=10):
-        waiter = [threading.Event(), None]
+    def _next_rid(self):
+        """Fresh request id for one request/reply pair (R5 B-H1)."""
+        with self._lock:
+            self._rid_seq += 1
+            return "%s-%d" % (self._rid_tag, self._rid_seq)
+
+    def _call(self, mtype, obj, reply_type, timeout=10, key=None):
+        # R5 B-H1: key the waiter. Every request carries a fresh
+        # rid the server echoes back (key "rid:<rid>"); a fetch is
+        # keyed by its eid instead (key "eid:<eid>"), because every
+        # fetch reply already carries the eid. Concurrent calls on
+        # one connection can no longer be handed each other's reply.
+        rid = self._next_rid()
+        if isinstance(obj, dict):
+            obj = dict(obj)
+            obj["rid"] = rid
+        if key is None:
+            key = "rid:" + rid
+        waiter = [threading.Event(), None, key]
         with self._lock:
             if not self.alive:
                 raise ConnectionError("connection closed")
@@ -6475,6 +6669,13 @@ class MidClient:
         return total
 
     def _raw_call(self, mtype, text, timeout=10):
+        # MSG_RESULT is raw text with no rid field: serialise raw
+        # calls on this connection so two of them cannot swap
+        # their replies (R5 B-H1, same class as the FIFO bug).
+        with self._raw_lock:
+            return self._raw_call_locked(mtype, text, timeout)
+
+    def _raw_call_locked(self, mtype, text, timeout=10):
         waiter = [threading.Event(), None]
         with self._lock:
             if not self.alive:
@@ -6561,8 +6762,12 @@ class MidClient:
             obj["level"] = level
         if owner is not None:
             obj["owner"] = owner
+        # keyed by eid: every fetch reply, ok or error, carries the
+        # eid it answers (R5 B-H1) -- concurrent fetches on one
+        # connection must not receive each other's body
         return self._call(MSG_FETCH_REQUEST, obj, MSG_FETCH_RESULT,
-                          timeout=timeout)
+                          timeout=timeout,
+                          key="eid:" + str(eid))
 
     def cap_declare(self, caps, timeout=10):
         self._require_pinned("cap_declare")
@@ -6636,11 +6841,15 @@ class MidClient:
 
 
 def make_label_packet(mid, node_id, node_name, owner, title, text,
-                      min_level=3):
+                      min_level=3, eid_proof=False):
     """Node-side label extraction -> LABEL_REPORT payload.
     Title/body are used locally only; the packet has neither.
     Default min_level=3 (private isolation); level 2 sharing
-    is an explicit opt-in by the owner."""
+    is an explicit opt-in by the owner. eid_proof=True is a
+    separate explicit opt-in: it attaches {v:1, title} so the
+    shard can verify eid ownership and displace a squatter,
+    at the cost of revealing the title to that shard
+    transiently (verified and stripped, never stored)."""
     for field, v in (("node_name", node_name), ("owner", owner)):
         if not isinstance(v, str) or len(v) > MAX_LABEL_CHARS \
                 or _CONTROL_RE.search(v):
@@ -6650,13 +6859,21 @@ def make_label_packet(mid, node_id, node_name, owner, title, text,
                 % (field, MAX_LABEL_CHARS))
     if type(min_level) is not int or min_level not in (1, 2, 3):
         raise ValueError("min_level must be 1, 2 or 3")
+    # R5 mid: the opt-in must be a strict bool -- a truthy string
+    # such as "false"/"0" must never silently switch the
+    # title-exposing ownership proof on, nor a non-bool pass as on.
+    if type(eid_proof) is not bool:
+        raise ValueError("eid_proof must be a strict bool")
     category, keywords, tf = mid.extract_labels(title, text)
-    return {"v": 1, "eid": entry_id(node_id, title),
-            "node_name": node_name, "owner": owner,
-            "category": category, "keywords": keywords,
-            "vector": {k: float(tf.get(k, 1)) for k in keywords},
-            "min_level": int(min_level),
-            "content_hash": content_hash(title, text)}
+    pkt = {"v": 1, "eid": entry_id(node_id, title),
+           "node_name": node_name, "owner": owner,
+           "category": category, "keywords": keywords,
+           "vector": {k: float(tf.get(k, 1)) for k in keywords},
+           "min_level": int(min_level),
+           "content_hash": content_hash(title, text)}
+    if eid_proof:
+        pkt["eid_proof"] = {"v": 1, "title": title}
+    return pkt
 
 
 def main(argv=None):
@@ -6806,6 +7023,12 @@ def main(argv=None):
                         "authorize level-3 caps / direct serve")
     s.add_argument("--join-id", default="",
                    help="join request id (default: generated)")
+    s.add_argument("--eid-proof", action="store_true",
+                   help="attach {v:1, title} eid ownership proof to "
+                        "each LABEL_REPORT (opt-in; reveals the "
+                        "title to the shard transiently so a "
+                        "squatter's claim can be displaced; "
+                        "default off)")
     s.add_argument("--join-wait", type=float, default=120,
                    help="seconds to wait for join approval")
     s.add_argument("--proof-state", default="",
@@ -6878,7 +7101,16 @@ def main(argv=None):
                     line = line.strip()
                     if line:
                         packets.append(json.loads(line))
-            out = mid.sync_packets(packets, level=args.level)
+            # R5 mid: ingest-labels is an ADDITIVE import. sync_packets
+            # is a full-set delta: importing a partial JSONL removed
+            # every catalog entry that was not listed in the file.
+            # Use the batch upsert path (same as LABEL_REPORT frames,
+            # empty batch refused), which never removes other entries.
+            if not packets:
+                raise ValueError("ingest-labels: empty import; refusing "
+                                 "(an empty input must not look like "
+                                 "a sync)")
+            out = mid.upsert_packets(packets)
         elif args.cmd == "query":
             out = mid.query(args.query, level=args.level,
                             owner=args.owner, limit=args.limit)
@@ -7079,7 +7311,8 @@ def main(argv=None):
                 for eid, (name, text) in files.items():
                     pkt = make_label_packet(
                         mid, ident.id, args.name, args.owner,
-                        name, text, min_level=args.min_level)
+                        name, text, min_level=args.min_level,
+                        eid_proof=bool(args.eid_proof))
                     acks.append(client.label_report(pkt))
                 print(json.dumps({
                     "node": ident.id, "join": reply,

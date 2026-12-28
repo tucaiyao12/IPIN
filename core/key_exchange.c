@@ -1,5 +1,6 @@
 #include "ed25519.h"
 #include "fe.h"
+static void wipe(void *p, unsigned int n){ volatile unsigned char *v=(volatile unsigned char*)p; while(n--) *v++=0; }
 
 void ed25519_key_exchange(unsigned char *shared_secret, const unsigned char *public_key, const unsigned char *private_key) {
     unsigned char e[32];
@@ -76,4 +77,5 @@ void ed25519_key_exchange(unsigned char *shared_secret, const unsigned char *pub
     fe_invert(z2, z2);
     fe_mul(x2, x2, z2);
     fe_tobytes(shared_secret, x2);
+    wipe(e, sizeof e);
 }

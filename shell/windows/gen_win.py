@@ -56,13 +56,13 @@ src=repl(src,'snprintf(HOME_DIR,sizeof HOME_DIR,"%s/.ipin",getenv("HOME")?getenv
 src=repl(src,'int main(int argc,char **argv){',
  'int main(int argc,char **argv){ WSADATA wsa; WSAStartup(MAKEWORD(2,2),&wsa);',
  'main WSAStartup')
-# Exactly one /dev/urandom may remain: shell_random's #else
+# Exactly two /dev/urandom may remain: shell_random/open_tmp #else
 # (POSIX) branch, dead code under _WIN32. Any other survivor
 # is an unconverted randomness site that would fail at
 # runtime on Windows while generation claimed success.
-if src.count('/dev/urandom')!=1:
+if src.count('/dev/urandom')!=2:
     sys.exit('gen_win: %d /dev/urandom sites remain after '
-             'replaces (expected 1, shell_random POSIX branch); '
+             'replaces (expected 2, shell_random+open_tmp_excl POSIX branches); '
              'unconverted randomness site. Not writing '
              'ipin_win.c.'%src.count('/dev/urandom'))
 open(os.path.join(_here,'ipin_win.c'),'w').write(src)

@@ -310,7 +310,7 @@ short8 = GR.new_short_address()
 env8 = GR.wrap_seed("tutu", "Correct Horse", seed3,
                     "ipin1" + "c" * 52, short_address=short8)
 rl = GR.RemoteLogin(max_sessions_per_identity=2)
-rl.register(env8)
+rl.register(env8, "Correct Horse")
 msgs = set()
 for kw in ({"name": "x" * 5000}, {"name": "bad name!"},
            {"address": "z" * 5000}, {"name": "nobody"},
@@ -327,16 +327,16 @@ check("N8 sessions per identity bounded",
       len([s for s in rl.sessions.values()
            if not s.get("revoked")]) == 2)
 rl1 = GR.RemoteLogin(max_accounts=1)
-rl1.register(env8)
+rl1.register(env8, "Correct Horse")
 env8b = GR.wrap_seed("other", "Correct Horse", bytes(range(64, 96)),
                      "ipin1" + "d" * 52,
                      short_address=GR.new_short_address())
 check("N8 registry accounts bounded per process",
-      raises(lambda: rl1.register(env8b)))
+      raises(lambda: rl1.register(env8b, "Correct Horse")))
 sess = rl.login("Correct Horse", "devx", now=3000, name="tutu")
 env8c = GR.wrap_seed("tutu", "NewPass99x", seed3,
                      "ipin1" + "c" * 52, short_address=short8)
-rl.register(env8c)
+rl.register(env8c, "NewPass99x")
 check("N8 password change re-register revokes old sessions",
       raises(lambda: rl.refresh(sess["token"], now=3001)))
 

@@ -44,7 +44,10 @@ tmp = tempfile.mkdtemp(prefix="ipin-offsite-test-")
 try:
     seed = bytes(range(32))
     short = G.new_short_address()
-    env = G.wrap_seed(short.lower(), PW, seed, "ipin1" + "a" * 52,
+    # R5 A-H1: the envelope address must be the seed's real Ed25519
+    # long identity (upload carries an ownership proof signed by it)
+    LONG_ID = O._long_id_of(seed)
+    env = G.wrap_seed(short.lower(), PW, seed, LONG_ID,
                       short_address=short)
     local = os.path.join(tmp, "local-backup")
     store = G.BackupStore(local, seed, chunk_size=16)

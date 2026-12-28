@@ -37,6 +37,46 @@ SIM_RATE = {"internet": 1_000_000, "cellular": 100_000,
 
 def now(): return int(time.time())
 def jdump(obj): print(json.dumps(obj, ensure_ascii=False, indent=2))
+
+# --- anti-popup / anti-explosion spawn rules (2026-12-28) ---
+# Root cause of the terminal-popup storm: workers died, respawned each
+# other with no limit/backoff, and every respawn on Windows opened a
+# visible console (python.exe, no CREATE_NO_WINDOW). Rules now:
+# hidden interpreter + CREATE_NO_WINDOW, single instance, respawn
+# ledger capped at 5 per 600 s with 1/2/4/8/16 s backoff, then fuse
+# (stop respawning, log it) until the owner explicitly restarts.
+RESPAWN_MAX = 5
+RESPAWN_WINDOW_S = 600
+def _hidden_exe():
+    """pythonw.exe on Windows (no console at all), else sys.executable."""
+    exe = sys.executable or "python3"
+    if os.name == "nt":
+        cand = os.path.join(os.path.dirname(os.path.abspath(exe)),
+                            "pythonw.exe")
+        if os.path.isfile(cand): return cand
+    return exe
+def _spawn_kw():
+    if os.name == "nt":
+        # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW
+        return {"creationflags": 0x00000008 | 0x00000200 | 0x08000000}
+    return {"start_new_session": True}
+def _respawn_ledger(gd, peer):
+    """Timestamps of recent respawns of peer, pruned to the window."""
+    p = os.path.join(gd, f"respawn-{peer}.json")
+    try:
+        ts = [float(t) for t in json.load(open(p))]
+    except (OSError, ValueError, TypeError):
+        ts = []
+    cutoff = time.time() - RESPAWN_WINDOW_S
+    return [t for t in ts if t >= cutoff]
+def _respawn_record(gd, peer):
+    ts = _respawn_ledger(gd, peer); ts.append(time.time())
+    try:
+        write_private(os.path.join(gd, f"respawn-{peer}.json"),
+                      json.dumps(ts).encode())
+    except OSError:
+        pass
+    return ts
 def ensure_dir(p, mode=0o700):
     """Private dir: pre-existing loose dir owned by us is tightened;
     symlink / non-dir / foreign-owned is refused (fail closed)."""
@@ -632,7 +672,8 @@ def sandbox_test(sandbox, binpath):
     if node_id:
         env["IPIN_JOIN_APPROVED_IDS"] = node_id[-1]
     hq = subprocess.Popen([binpath, "hq", str(hq_port), "--role", "mid"], env=env,
-                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                          **_spawn_kw())
     try:
         for _ in range(50):
             try: socket.create_connection(("127.0.0.1", hq_port), 0.2).close(); break
@@ -659,37 +700,101 @@ def sandbox_test(sandbox, binpath):
 def guard_dir(root): return ensure_dir(os.path.join(root, "guard"))
 def _spawn_worker(root, name):
     log = open(os.path.join(guard_dir(root), f"{name}.log"), "ab")
-    p = subprocess.Popen([sys.executable, os.path.abspath(__file__),
-                          "_guard-worker", "--root", root, "--name", name],
-                         stdin=subprocess.DEVNULL, stdout=log, stderr=log,
-                         start_new_session=True, close_fds=True)
+    try:
+        p = subprocess.Popen([_hidden_exe(), os.path.abspath(__file__),
+                              "_guard-worker", "--root", root, "--name", name],
+                             stdin=subprocess.DEVNULL, stdout=log, stderr=log,
+                             close_fds=True, **_spawn_kw())
+    finally:
+        log.close()
     return p.pid
 def guard_worker(root, name):
     peer = "B" if name == "A" else "A"
     gd = guard_dir(root)
+    # Single instance: a live pidfile for our own name means another
+    # copy already guards; a duplicate must exit, never multiply.
+    try:
+        old = int(open(os.path.join(gd, f"{name}.pid")).read().strip())
+    except (OSError, ValueError):
+        old = 0
+    if old and old != os.getpid() and pid_alive(old):
+        print(f"{now()} {name} duplicate guard (pid {old} alive), exiting",
+              flush=True)
+        return
     write_private(os.path.join(gd, f"{name}.pid"), str(os.getpid()).encode())
     try: os.nice(10)
     except (OSError, AttributeError): pass
+    fused_logged = False
     while not os.path.exists(os.path.join(gd, "stop")):
-        write_private(os.path.join(gd, f"{name}.heartbeat"), str(now()).encode())
-        # recreate protected marker if accidentally deleted (test tree only)
-        marker = os.path.join(root, ".ipin-install")
-        if not os.path.exists(marker): write_private(marker, b"install\n")
+        # Heartbeat/marker writes must never crash the worker: on
+        # Windows os.replace can raise PermissionError (WinError 5)
+        # while the target is open; crashing here is what fed the
+        # mutual-respawn loop. Skip this beat, retry next loop.
+        try:
+            write_private(os.path.join(gd, f"{name}.heartbeat"),
+                          str(now()).encode())
+            marker = os.path.join(root, ".ipin-install")
+            if not os.path.exists(marker):
+                write_private(marker, b"install\n")
+        except OSError as e:
+            print(f"{now()} {name} heartbeat write failed ({e}); "
+                  "continuing, not crashing", flush=True)
         peer_pid = 0
         try: peer_pid = int(open(os.path.join(gd, f"{peer}.pid")).read().strip())
         except (OSError, ValueError): pass
         if peer_pid and not pid_alive(peer_pid) and \
                 not os.path.exists(os.path.join(gd, "stop")):
-            print(f"{now()} {name} respawns dead peer {peer} (old pid {peer_pid})", flush=True)
-            _spawn_worker(root, peer)
-            time.sleep(1.0)
+            recent = _respawn_ledger(gd, peer)
+            if len(recent) >= RESPAWN_MAX:
+                # Fuse: peer keeps dying; stop respawning instead of
+                # left-foot-right-foot escalation. Owner restarts via
+                # guard_start, which resets the ledger.
+                if not fused_logged:
+                    print(f"{now()} {name} FUSED: peer {peer} respawned "
+                          f"{len(recent)}x in {RESPAWN_WINDOW_S}s, "
+                          "not respawning again until owner restart",
+                          flush=True)
+                    fused_logged = True
+                    try:
+                        write_private(os.path.join(gd, f"fused-{peer}"),
+                                      str(now()).encode())
+                    except OSError:
+                        pass
+                time.sleep(5.0)
+                continue
+            backoff = min(16.0, float(2 ** len(recent)))  # 1/2/4/8/16 s
+            print(f"{now()} {name} respawns dead peer {peer} "
+                  f"(old pid {peer_pid}, #{len(recent)+1}/"
+                  f"{RESPAWN_MAX} in window, backoff {backoff:.0f}s)",
+                  flush=True)
+            _respawn_record(gd, peer)  # count even if spawn fails
+            time.sleep(backoff)
+            if os.path.exists(os.path.join(gd, "stop")):
+                break
+            try:
+                _spawn_worker(root, peer)
+            except OSError as e:
+                print(f"{now()} {name} respawn spawn failed ({e})",
+                      flush=True)
         time.sleep(0.5)
     print(f"{now()} {name} owner stop seen, exiting", flush=True)
 def guard_start(root):
     ensure_dir(root); write_private(os.path.join(root, ".ipin-install"), b"install\n")
     gd = guard_dir(root)
     if os.path.exists(os.path.join(gd, "stop")): os.remove(os.path.join(gd, "stop"))
-    pids = {n: _spawn_worker(root, n) for n in ("A", "B")}
+    # Explicit owner start resets the respawn fuse/ledger.
+    for n in ("A", "B"):
+        for f in (f"fused-{n}", f"respawn-{n}.json"):
+            try: os.remove(os.path.join(gd, f))
+            except OSError: pass
+    # Single instance: keep a live worker, spawn only the missing one.
+    pids = {}
+    for n in ("A", "B"):
+        try:
+            pid = int(open(os.path.join(gd, f"{n}.pid")).read().strip())
+        except (OSError, ValueError):
+            pid = 0
+        pids[n] = pid if (pid and pid_alive(pid)) else _spawn_worker(root, n)
     time.sleep(1.2)
     alive = {n: pid_alive(pid) for n, pid in pids.items()}
     return {"guard_pids": pids, "alive": alive,
@@ -864,7 +969,11 @@ def silent_worker(home, interval, adaptive=False):
             state["heartbeat_interval_s"] = wait
         state["last_heartbeat"] = now()
         state["device_status"] = device_status()
-        write_private(os.path.join(home, "status.json"), json.dumps(state).encode())
+        try:
+            write_private(os.path.join(home, "status.json"),
+                          json.dumps(state).encode())
+        except OSError:
+            pass  # a failed status write must not kill the worker
         # Sleep in 1 s chunks: stop file and a switch to a denser state
         # (user picked the device up) take effect promptly instead of
         # waiting out a sparse 120-300 s interval.
@@ -879,17 +988,35 @@ def silent_worker(home, interval, adaptive=False):
                     state["heartbeat_interval_s"] = iv
                     break
     state["stopped"] = now()
-    write_private(os.path.join(home, "status.json"), json.dumps(state).encode())
+    try:
+        write_private(os.path.join(home, "status.json"),
+                      json.dumps(state).encode())
+    except OSError:
+        pass
 def silent_start(home, interval, adaptive=False):
     ensure_dir(home)
     stop = os.path.join(home, "silent.stop")
     if os.path.exists(stop): os.remove(stop)
+    # Single instance: a live silent worker is reused, never doubled.
+    try:
+        st = json.load(open(os.path.join(home, "status.json")))
+        if st.get("pid") and "stopped" not in st and pid_alive(st["pid"]):
+            return {"silent_pid": st["pid"], "running": True,
+                    "already_running": True, "window": "none",
+                    "popup": "none", "adaptive_heartbeat": bool(adaptive),
+                    "log": os.path.join(home, "silent.log"),
+                    "note": "existing silent worker reused (single instance)"}
+    except (OSError, ValueError):
+        pass
     log = open(os.path.join(home, "silent.log"), "ab")
-    cmd = [sys.executable, os.path.abspath(__file__), "_silent-worker",
+    cmd = [_hidden_exe(), os.path.abspath(__file__), "_silent-worker",
            "--home", home, "--interval", str(interval)]
     if adaptive: cmd.append("--adaptive")
-    p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
-                         start_new_session=True, close_fds=True)
+    try:
+        p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=log,
+                             stderr=log, close_fds=True, **_spawn_kw())
+    finally:
+        log.close()
     time.sleep(min(interval + 0.5, 3))
     return {"silent_pid": p.pid, "running": p.poll() is None,
             "exit": p.returncode, "window": "none", "popup": "none",
