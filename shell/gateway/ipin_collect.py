@@ -448,6 +448,29 @@ def client_key(peer, headers, trusted_proxies=None):
 
 def make_handler(db, limiter, tokens_path=None, trusted_proxies=None):
     _timeout = _env_int("IPIN_COLLECT_SOCKET_TIMEOUT", 10)
+    # R5: GET /collect/stats had NO rate limit (only POST /collect
+    # did): a valid owner token could hammer the SQLite aggregate
+    # queries without bound. Per-client fixed window, bounded key
+    # table; env-tunable (0/negative clamps to 1).
+    stats_hits = {}
+    stats_lock = threading.Lock()
+    stats_rate = max(1, _env_int("IPIN_COLLECT_STATS_RATE", 30))
+    stats_win = 60.0
+
+    def stats_allowed(key):
+        now = time.monotonic()
+        with stats_lock:
+            q = stats_hits.setdefault(key, [])
+            while q and now - q[0] >= stats_win:
+                q.pop(0)
+            if len(q) >= stats_rate:
+                return False
+            q.append(now)
+            if len(stats_hits) > 4096:
+                for k in [k for k, v in stats_hits.items()
+                          if not v or now - v[-1] >= stats_win]:
+                    stats_hits.pop(k, None)
+            return True
 
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -492,6 +515,8 @@ def make_handler(db, limiter, tokens_path=None, trusted_proxies=None):
                     self.headers.get("X-IPIN-Token", "")
                 if not owner_ok(tokens_path, presented):
                     return self._send(401, {"error": "owner token required"})
+                if not stats_allowed(self._client_key()):
+                    return self._send(429, {"error": "rate limited"})
                 try:
                     return self._send(200, db.stats())
                 except sqlite3.Error:

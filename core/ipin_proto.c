@@ -531,8 +531,11 @@ size_t ipin_pack_encrypted2(const ipin_identity *me,const char *recipient_id,
   env[56]=(unsigned char)inner_type;
   if(plen) memmove(env+57,payload,plen);
   enc2_aad(me->id,recip_pub,eph_pub,nonce,aad);
-  ipin_aead_encrypt(key,nonce,aad,sizeof aad,env+56,1+plen,env+56,
-                    env+56+1+plen);
+  if(!ipin_aead_encrypt(key,nonce,aad,sizeof aad,env+56,1+plen,env+56,
+                    env+56+1+plen)){
+    wipe(out,outcap); wipe(eph_priv,sizeof eph_priv);
+    wipe(shared,sizeof shared); wipe(key,sizeof key); return 0;
+  }
   write_head(out,IPIN_MSG_ENCRYPTED2,me->id,env_len);
   frame_len=IPIN_FRAME_HEAD+env_len+IPIN_SIG_LEN;
   wipe(eph_priv,sizeof eph_priv); wipe(shared,sizeof shared);
@@ -598,20 +601,31 @@ static void guard_key(const ipin_frame *fr,unsigned char key[16]){
    corrupt next/count are clamped, never trusted as indices */
 static int guard_record(ipin_enc_guard *guard,const ipin_frame *fr,
                         unsigned char *plain_buf,ipin_frame *out){
-  size_t i,n; unsigned char key[16];
+  size_t i,slot,bucket,base; unsigned char key[16]; unsigned h=2166136261u;
   if(guard->next>=IPIN_ENC_GUARD_MAX) guard->next=0;
   if(guard->count>IPIN_ENC_GUARD_MAX) guard->count=IPIN_ENC_GUARD_MAX;
   guard_key(fr,key);
-  n=guard->count;
-  for(i=0;i<n;i++){
+  for(i=0;i<IPIN_ENC_GUARD_MAX;i++){
     if(!memcmp(guard->seen[i],key,16)){
       wipe(plain_buf,out->plen+1);
       return 0; /* replay */
     }
   }
-  memcpy(guard->seen[guard->next],key,16);
-  guard->next=(guard->next+1)%IPIN_ENC_GUARD_MAX;
-  if(guard->count<IPIN_ENC_GUARD_MAX) guard->count++;
+  /* Per-sender buckets (16x16): one sender flooding valid frames
+     evicts only its own bucket, not every other sender's replay
+     records. Sybil senders can still collide into a bucket, so
+     this bounds but does not close the wrap window. */
+  for(i=0;fr->sender[i];i++){ h^=(unsigned char)fr->sender[i]; h*=16777619u; }
+  bucket=h%16; base=bucket*16; slot=base+16;
+  for(i=base;i<base+16;i++){
+    size_t k; int empty=1;
+    for(k=0;k<16;k++) if(guard->seen[i][k]){ empty=0; break; }
+    if(empty){ slot=i; break; }
+  }
+  if(slot>=base+16) slot=base+(key[0]%16); /* bucket full: evict own */
+  else if(guard->count<IPIN_ENC_GUARD_MAX) guard->count++;
+  memcpy(guard->seen[slot],key,16);
+  guard->next=(slot+1)%IPIN_ENC_GUARD_MAX;
   return 1;
 }
 int ipin_unpack_encrypted_g(const ipin_identity *me,
@@ -665,17 +679,17 @@ static int fs_peer_key_ok(const ipin_fs_peer_key *peer){
   if(!fs_window_ok(peer->not_before,peer->not_after)) return 0;
   return 1;
 }
-int ipin_fs_session_init_at(const ipin_identity *owner,
+static int fs_session_init_impl(const ipin_identity *owner,
                             unsigned long long epoch,
                             const unsigned char seed[32],
                             unsigned long long not_before,
                             unsigned long long not_after,
-                            unsigned long long now,
+                            unsigned long long now, int check_now,
                             ipin_fs_session *out){
   ipin_fs_session tmp;
   if(!owner||!seed||!out) return 0;
   if(epoch==0||!fs_window_ok(not_before,not_after)) return 0;
-  if(now&&(now<not_before||now>=not_after)) return 0;
+  if(check_now&&(now==0||now<not_before||now>=not_after)) return 0;
   if(!id57(owner->id,IPIN_ID_MAX)) return 0;
   if(all_zero(seed,32)) return 0; /* caller-bug tripwire */
   memset(&tmp,0,sizeof tmp);
@@ -692,14 +706,24 @@ int ipin_fs_session_init_at(const ipin_identity *owner,
   wipe(&tmp,sizeof tmp);
   return 1;
 }
+int ipin_fs_session_init_at(const ipin_identity *owner,
+                            unsigned long long epoch,
+                            const unsigned char seed[32],
+                            unsigned long long not_before,
+                            unsigned long long not_after,
+                            unsigned long long now,
+                            ipin_fs_session *out){
+  return fs_session_init_impl(owner,epoch,seed,not_before,not_after,
+                              now,1,out);
+}
 int ipin_fs_session_init(const ipin_identity *owner,
                          unsigned long long epoch,
                          const unsigned char seed[32],
                          unsigned long long not_before,
                          unsigned long long not_after,
                          ipin_fs_session *out){
-  return ipin_fs_session_init_at(owner,epoch,seed,not_before,
-                                 not_after,0,out);
+  return fs_session_init_impl(owner,epoch,seed,not_before,
+                              not_after,0,0,out);
 }
 void ipin_fs_session_wipe(ipin_fs_session *s){
   if(s) wipe(s,sizeof *s);
@@ -809,13 +833,13 @@ static void enc3_aad(const char sender_id[IPIN_ID_LEN],
   memcpy(p,eph_pub,32); p+=32;
   memcpy(p,nonce,24);
 }
-size_t ipin_pack_encrypted3_at(const ipin_identity *me,
+static size_t pack_encrypted3_impl(const ipin_identity *me,
                                const ipin_fs_peer_key *peer,
                                int inner_type,
                                const unsigned char *payload,size_t plen,
                                const unsigned char eph_seed[32],
                                const unsigned char nonce[24],
-                               unsigned long long now,
+                               unsigned long long now, int check_now,
                                unsigned char *out,size_t outcap){
   unsigned char eph_pub[32],eph_priv[64],shared[32];
   unsigned char key[32],aad[ENC3_AAD_LEN];
@@ -825,7 +849,8 @@ size_t ipin_pack_encrypted3_at(const ipin_identity *me,
   if(plen&&!payload) return 0;
   if(!inner_type_ok(inner_type)) return 0;
   if(!fs_peer_key_ok(peer)) return 0; /* uninitialised/partial pk */
-  if(now&&(now<peer->not_before||now>=peer->not_after)) return 0;
+  if(check_now&&(now==0||now<peer->not_before||now>=peer->not_after))
+    return 0;
   if(all_zero(eph_seed,32)||all_zero(nonce,24)) return 0;
   if(!id57(me->id,IPIN_ID_MAX)) return 0;
   if((unsigned long long)plen >
@@ -848,8 +873,11 @@ size_t ipin_pack_encrypted3_at(const ipin_identity *me,
   if(plen) memmove(env+65,payload,plen);
   enc3_aad(me->id,peer->owner_id,peer->epoch,peer->pub,eph_pub,
            nonce,aad);
-  ipin_aead_encrypt(key,nonce,aad,sizeof aad,env+64,1+plen,env+64,
-                    env+64+1+plen);
+  if(!ipin_aead_encrypt(key,nonce,aad,sizeof aad,env+64,1+plen,env+64,
+                    env+64+1+plen)){
+    wipe(out,outcap); wipe(eph_priv,sizeof eph_priv);
+    wipe(shared,sizeof shared); wipe(key,sizeof key); return 0;
+  }
   write_head(out,IPIN_MSG_ENCRYPTED3,me->id,env_len);
   frame_len=IPIN_FRAME_HEAD+env_len+IPIN_SIG_LEN;
   wipe(eph_priv,sizeof eph_priv); wipe(shared,sizeof shared);
@@ -858,6 +886,17 @@ size_t ipin_pack_encrypted3_at(const ipin_identity *me,
                 out+IPIN_FRAME_HEAD+env_len)) return 0;
   return frame_len;
 }
+size_t ipin_pack_encrypted3_at(const ipin_identity *me,
+                               const ipin_fs_peer_key *peer,
+                               int inner_type,
+                               const unsigned char *payload,size_t plen,
+                               const unsigned char eph_seed[32],
+                               const unsigned char nonce[24],
+                               unsigned long long now,
+                               unsigned char *out,size_t outcap){
+  return pack_encrypted3_impl(me,peer,inner_type,payload,plen,
+                              eph_seed,nonce,now,1,out,outcap);
+}
 size_t ipin_pack_encrypted3(const ipin_identity *me,
                             const ipin_fs_peer_key *peer,
                             int inner_type,
@@ -865,10 +904,11 @@ size_t ipin_pack_encrypted3(const ipin_identity *me,
                             const unsigned char eph_seed[32],
                             const unsigned char nonce[24],
                             unsigned char *out,size_t outcap){
-  return ipin_pack_encrypted3_at(me,peer,inner_type,payload,plen,
-                                 eph_seed,nonce,0,out,outcap);
+  return pack_encrypted3_impl(me,peer,inner_type,payload,plen,
+                              eph_seed,nonce,0,0,out,outcap);
 }
-static int unpack_encrypted33(const ipin_fs_session *s,
+static int unpack_encrypted33_at(const ipin_fs_session *s,
+                              unsigned long long now, int check_now,
                               const ipin_frame *fr,
                               unsigned char *plain_buf,size_t plain_cap,
                               ipin_frame *out){
@@ -879,6 +919,8 @@ static int unpack_encrypted33(const ipin_fs_session *s,
   if(all_zero(s->pub,32)||all_zero(s->priv,64)) return 0;
   if(!id57(s->owner_id,IPIN_ID_LEN+1)) return 0;
   if(!fs_window_ok(s->not_before,s->not_after)) return 0;
+  if(check_now&&(now==0||now<s->not_before||now>=s->not_after))
+    return 0; /* expired epoch must not decrypt */
   if(fr->plen<IPIN_ENC3_OVERHEAD+1) return 0;
   env=fr->payload; ct_len=fr->plen-IPIN_ENC3_OVERHEAD;
   if(ct_len>plain_cap) return 0;
@@ -908,7 +950,18 @@ int ipin_unpack_encrypted3(const ipin_fs_session *s,
   if(!s||!plain_buf||!out) return 0;
   if(!ipin_unpack(buf,len,&fr)) return 0;
   if(fr.type!=IPIN_MSG_ENCRYPTED3) return 0;
-  return unpack_encrypted33(s,&fr,plain_buf,plain_cap,out);
+  return unpack_encrypted33_at(s,0,0,&fr,plain_buf,plain_cap,out);
+}
+int ipin_unpack_encrypted3_at(const ipin_fs_session *s,
+                           unsigned long long now,
+                           const unsigned char *buf,size_t len,
+                           unsigned char *plain_buf,size_t plain_cap,
+                           ipin_frame *out){
+  ipin_frame fr;
+  if(!s||!plain_buf||!out) return 0;
+  if(!ipin_unpack(buf,len,&fr)) return 0;
+  if(fr.type!=IPIN_MSG_ENCRYPTED3) return 0;
+  return unpack_encrypted33_at(s,now,1,&fr,plain_buf,plain_cap,out);
 }
 int ipin_unpack_encrypted3_g(const ipin_fs_session *s,
                              const unsigned char *buf,size_t len,
@@ -918,7 +971,20 @@ int ipin_unpack_encrypted3_g(const ipin_fs_session *s,
   if(!s||!plain_buf||!out) return 0;
   if(!ipin_unpack(buf,len,&fr)) return 0;
   if(fr.type!=IPIN_MSG_ENCRYPTED3) return 0;
-  ok=unpack_encrypted33(s,&fr,plain_buf,plain_cap,out);
+  ok=unpack_encrypted33_at(s,0,0,&fr,plain_buf,plain_cap,out);
   if(!ok||!guard) return ok;
+  return guard_record(guard,&fr,plain_buf,out);
+}
+int ipin_unpack_encrypted3_g_at(const ipin_fs_session *s,
+                             unsigned long long now,
+                             const unsigned char *buf,size_t len,
+                             unsigned char *plain_buf,size_t plain_cap,
+                             ipin_frame *out,ipin_enc_guard *guard){
+  ipin_frame fr; int ok;
+  if(!s||!plain_buf||!out||!guard) return 0;
+  if(!ipin_unpack(buf,len,&fr)) return 0;
+  if(fr.type!=IPIN_MSG_ENCRYPTED3) return 0;
+  ok=unpack_encrypted33_at(s,now,1,&fr,plain_buf,plain_cap,out);
+  if(!ok) return ok;
   return guard_record(guard,&fr,plain_buf,out);
 }

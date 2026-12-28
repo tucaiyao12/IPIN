@@ -89,7 +89,10 @@ int main(void) {
         && ipin_join_approve_decide(1,2,1, 1,1,-1)
         == IPIN_JOIN_DENY_REPLAY);
   /* reject: authorized + fresh, confirmation not required */
-  CHECK("reject ok no confirm", ipin_join_approve_decide(1,2,2, 1,0,1) == 0);
+  CHECK("legacy reject assumes approved, needs confirm",
+        ipin_join_approve_decide(1,2,2, 1,0,1) == IPIN_JOIN_DENY_CONFIRM);
+  CHECK("pending reject ok no confirm",
+        ipin_join_approve_decide_state(1,2,2, 1,0,1,0) == 0);
   CHECK("reject ok with confirm",
         ipin_join_approve_decide(2,3,2, 1,1,1) == 0);
   CHECK("reject unauthorized",

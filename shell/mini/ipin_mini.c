@@ -282,9 +282,9 @@ static int handle_cap_call(ipin_mini *m, const ipin_frame *fr) {
         || (m->owner_id[0] && !strcmp(signer, m->owner_id));
     }
     /* shared pool is off on mini: shared=0, confirm=2 grants nothing */
-    verdict = ipin_cap_decide2(cap, levels, caller, mode, allow, 0,
+    verdict = ipin_cap_decide3(cap, levels, caller, mode, allow, 0,
                                ipin_cap_list_has(m->l3_enabled, cap),
-                               args, req == 3 ? proof_owner : proof_sig);
+                               args, proof_owner, 0);
   }
   if (verdict != IPIN_CAP_ALLOW) {
     char msg[64]; size_t mo = app(msg, sizeof msg, 0,

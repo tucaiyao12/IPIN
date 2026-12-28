@@ -2,6 +2,7 @@
 #include "sha512.h"
 #include "ge.h"
 #include "sc.h"
+static void wipe(void *p, size_t n){ volatile unsigned char *v=(volatile unsigned char*)p; while(n--) *v++=0; }
 
 
 void ed25519_sign(unsigned char *signature, const unsigned char *message, size_t message_len, const unsigned char *public_key, const unsigned char *private_key) {
@@ -28,4 +29,5 @@ void ed25519_sign(unsigned char *signature, const unsigned char *message, size_t
 
     sc_reduce(hram);
     sc_muladd(signature + 32, hram, private_key, r);
+    wipe(r, sizeof r); wipe(hram, sizeof hram); wipe(&hash, sizeof hash);
 }

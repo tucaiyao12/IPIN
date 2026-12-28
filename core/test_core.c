@@ -14,5 +14,9 @@ int main(void) {
   ipin_sign(&a, (const unsigned char *)msg, strlen(msg), sig);
   printf("verify real: %d\n", ipin_verify_id(a.id, (const unsigned char *)msg, strlen(msg), sig));
   printf("verify fake msg: %d\n", ipin_verify_id(a.id, (const unsigned char *)"other", 5, sig));
+  { unsigned char pub[32];
+    if (ipin_pub_from_id("ipin1aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", pub)) return 1;
+    if (ipin_pub_from_id("ipin15x7777777777777777777777777777777777777777777777757q", pub)) return 1;
+    printf("fake/non-canonical id rejected: yes\n"); }
   return 0;
 }

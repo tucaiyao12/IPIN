@@ -32,6 +32,8 @@ static int uname(struct utsname*u){DWORD n=sizeof u->nodename;GetComputerNameA(u
 #include "../../core/sha512.h"
 #ifdef _WIN32
 #define rmdir _rmdir
+#include <io.h>
+#include <fcntl.h>
 #endif
 
 static char HOME_DIR[512];
@@ -39,11 +41,119 @@ static ipin_identity ME;
 static char MY_NAME[64];
 static unsigned char MY_SEED[32]; static int HAVE_SEED=0;
 
+static int HOME_OK=0;   /* home dir verified: ours, not a link, 0700/ACL */
+static int HOME_ACL_OK=0;
+/* Create/verify a private dir. Pre-existing loose dirs owned by us
+   are tightened (0700 / ACL); a symlink/junction, a non-dir, or a
+   dir owned by someone else is refused (return 0) -- never write a
+   seed into a directory another user controls. */
+static int secure_dir(const char *path){
+#ifdef _WIN32
+  DWORD attr;
+  _mkdir(path);
+  attr=GetFileAttributesA(path);
+  if(attr==INVALID_FILE_ATTRIBUTES) return 0;
+  if(!(attr&FILE_ATTRIBUTE_DIRECTORY)) return 0;
+  if(attr&FILE_ATTRIBUTE_REPARSE_POINT) return 0; /* junction/symlink */
+  return 1; /* Windows ACL deferred (owner decision 2026-12-27) */
+#else
+  struct stat st;
+  if(mkdir(path,0700)!=0&&errno!=EEXIST) return 0;
+  if(lstat(path,&st)!=0) return 0;
+  if(S_ISLNK(st.st_mode)||!S_ISDIR(st.st_mode)) return 0;
+  if(st.st_uid!=getuid()) return 0;
+  if((st.st_mode&0777)!=0700&&chmod(path,0700)!=0) return 0;
+  if(lstat(path,&st)!=0||(st.st_mode&077)!=0) return 0;
+  return 1;
+#endif
+}
 static void home_init(void){
   const char *h=getenv("IPIN_HOME");
   if(h&&h[0]) snprintf(HOME_DIR,sizeof HOME_DIR,"%s",h);
   else snprintf(HOME_DIR,sizeof HOME_DIR,".ipin");
-  mkdir(HOME_DIR,0700);
+  HOME_ACL_OK=secure_dir(HOME_DIR);
+  HOME_OK=HOME_ACL_OK;
+  if(!HOME_OK)
+    fprintf(stderr,"ipin: home %s is not a private dir owned by "
+            "this user (symlink/loose/foreign); refusing\n",HOME_DIR);
+}
+/* Random-name O_EXCL tmp next to target: a pre-planted symlink at
+   "<path>.tmp" can no longer redirect seed/store writes. */
+static FILE *open_tmp_excl(const char *path,char *tmp,size_t cap){
+  int i;
+  for(i=0;i<16;i++){
+    unsigned char r[8]; int j; char hex[17];
+#ifdef _WIN32
+    HCRYPTPROV hp;
+    if(!CryptAcquireContextA(&hp,0,0,PROV_RSA_FULL,
+                             CRYPT_VERIFYCONTEXT)) return 0;
+    if(!CryptGenRandom(hp,8,r)){ CryptReleaseContext(hp,0); return 0; }
+    CryptReleaseContext(hp,0);
+#else
+    FILE *u=fopen("/dev/urandom","rb");
+    if(!u||fread(r,1,8,u)!=8){ if(u) fclose(u); return 0; }
+    fclose(u);
+#endif
+    for(j=0;j<8;j++) snprintf(hex+j*2,3,"%02x",r[j]);
+    if(snprintf(tmp,cap,"%s.tmp-%s-%ld",path,hex,
+#ifdef _WIN32
+                (long)GetCurrentProcessId()
+#else
+                (long)getpid()
+#endif
+               )>=(int)cap) return 0;
+#ifdef _WIN32
+    { HANDLE fh=CreateFileA(tmp,GENERIC_WRITE,0,0,CREATE_NEW,
+                            FILE_ATTRIBUTE_NORMAL,0);
+      int fd; FILE *f;
+      if(fh==INVALID_HANDLE_VALUE) continue;
+      fd=_open_osfhandle((intptr_t)fh,0);
+      if(fd<0){ CloseHandle(fh); remove(tmp); return 0; }
+      f=_fdopen(fd,"wb");
+      if(!f){ _close(fd); remove(tmp); return 0; }
+      return f; }
+#else
+    { int fd=open(tmp,O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW,0600);
+      FILE *f;
+      if(fd<0){ if(errno==EEXIST) continue; return 0; }
+      f=fdopen(fd,"wb");
+      if(!f){ close(fd); remove(tmp); return 0; }
+      return f; }
+#endif
+  }
+  return 0;
+}
+static int fsync_file(FILE *f){
+  if(fflush(f)!=0) return 0;
+#ifdef _WIN32
+  return _commit(_fileno(f))==0;
+#elif defined(__APPLE__)
+  return fsync(fileno(f))==0;
+#else
+  return fdatasync(fileno(f))==0;
+#endif
+}
+static int fsync_parent_dir(const char *path){
+#ifdef _WIN32
+  (void)path; return 1; /* MoveFileEx+WRITE_THROUGH used instead */
+#else
+  char dir[700]; const char *slash=strrchr(path,'/'); int dfd,ok;
+  if(slash&&slash!=path)
+    snprintf(dir,sizeof dir,"%.*s",(int)(slash-path),path);
+  else snprintf(dir,sizeof dir,"%s",slash?"/":".");
+  dfd=open(dir,O_RDONLY);
+  if(dfd<0) return 0;
+  ok=fsync(dfd)==0; close(dfd); return ok;
+#endif
+}
+static int rename_replace(const char *tmp,const char *path){
+#ifdef _WIN32
+  return MoveFileExA(tmp,path,MOVEFILE_REPLACE_EXISTING
+                     |MOVEFILE_WRITE_THROUGH)?1:0;
+#else
+  if(rename(tmp,path)!=0) return 0;
+  return fsync_parent_dir(path);
+#endif
 }
 static void path_of(char *out,size_t cap,const char *file){
   snprintf(out,cap,"%s/%s",HOME_DIR,file);
@@ -59,7 +169,17 @@ static void path_of(char *out,size_t cap,const char *file){
 #define SEED_DPAPI_MAGIC "IPINSEED-DPAPI1"
 #define SEED_DPAPI_MAGIC_LEN 16 /* incl. NUL */
 static int seed_file_read(const char *path,unsigned char seed[32]){
-  FILE *f=fopen(path,"rb"); unsigned char buf[4096]; size_t n; int extra;
+  FILE *f; unsigned char buf[4096]; size_t n; int extra;
+#ifndef _WIN32
+  { int fd=open(path,O_RDONLY|O_NOFOLLOW); struct stat st;
+    if(fd<0) return 0;
+    if(fstat(fd,&st)!=0||!S_ISREG(st.st_mode)||st.st_uid!=getuid()){
+      close(fd); return 0; }
+    if((st.st_mode&077)!=0) fchmod(fd,0600); /* tighten loose seed */
+    f=fdopen(fd,"rb"); if(!f){ close(fd); return 0; } }
+#else
+  f=fopen(path,"rb");
+#endif
   if(!f) return 0;
   n=fread(buf,1,sizeof buf,f); extra=fgetc(f); fclose(f);
   if(extra!=EOF) return 0; /* oversize: corrupt, never truncate */
@@ -85,35 +205,67 @@ static int seed_file_read(const char *path,unsigned char seed[32]){
   return 0;
 }
 static int seed_file_write(const char *path,const unsigned char seed[32]){
-  char tmp[640]; FILE *f; int ok=1;
-  snprintf(tmp,sizeof tmp,"%s.tmp",path);
+  char tmp[700]; FILE *f; int ok=1;
+  f=open_tmp_excl(path,tmp,sizeof tmp);
+  if(!f) return 0;
 #ifdef _WIN32
-  DATA_BLOB in,out;
-  in.cbData=32; in.pbData=(BYTE*)seed;
-  if(!CryptProtectData(&in,NULL,NULL,NULL,NULL,
-                       CRYPTPROTECT_UI_FORBIDDEN,&out)) return 0;
-  f=fopen(tmp,"wb"); if(!f){ LocalFree(out.pbData); return 0; }
-  if(fwrite(SEED_DPAPI_MAGIC,1,SEED_DPAPI_MAGIC_LEN,f)!=SEED_DPAPI_MAGIC_LEN) ok=0;
-  if(ok&&fwrite(out.pbData,1,out.cbData,f)!=out.cbData) ok=0;
-  LocalFree(out.pbData);
+  { DATA_BLOB in,out;
+    in.cbData=32; in.pbData=(BYTE*)seed;
+    if(!CryptProtectData(&in,NULL,NULL,NULL,NULL,
+                         CRYPTPROTECT_UI_FORBIDDEN,&out)){
+      fclose(f); remove(tmp); return 0; }
+    if(fwrite(SEED_DPAPI_MAGIC,1,SEED_DPAPI_MAGIC_LEN,f)
+       !=SEED_DPAPI_MAGIC_LEN) ok=0;
+    if(ok&&fwrite(out.pbData,1,out.cbData,f)!=out.cbData) ok=0;
+    LocalFree(out.pbData); }
 #else
-  f=fopen(tmp,"wb"); if(!f) return 0;
   if(fwrite(seed,1,32,f)!=32) ok=0;
 #endif
-  if(ok&&fflush(f)!=0) ok=0;
+  if(ok&&!fsync_file(f)) ok=0;
   if(fclose(f)!=0) ok=0;
   if(!ok){ remove(tmp); return 0; }
+#ifndef _WIN32
   chmod(tmp,0600);
-#ifdef _WIN32
-  if(!MoveFileExA(tmp,path,MOVEFILE_REPLACE_EXISTING)){ remove(tmp); return 0; }
-#else
-  if(rename(tmp,path)!=0){ remove(tmp); return 0; }
 #endif
+  if(!rename_replace(tmp,path)){ remove(tmp); return 0; }
+#ifndef _WIN32
   chmod(path,0600);
+#endif
   return 1;
+}
+/* Custody/host-trust declaration (spec 23.3): honest, self-reported.
+   dpapi/keystore custody = T2, private-dir plaintext = T1,
+   anything else/missing = T0. Never claim above evidence. */
+static const char *seed_custody_str(void){
+  char p[600]; FILE *f; unsigned char head[16]; size_t n; long size;
+  path_of(p,sizeof p,"seed");
+  f=fopen(p,"rb"); if(!f) return "missing";
+  n=fread(head,1,sizeof head,f);
+  fseek(f,0,SEEK_END); size=ftell(f); fclose(f);
+  if(n==16&&!memcmp(head,SEED_DPAPI_MAGIC,16))
+    return size>16&&size<=4096?"dpapi":"dpapi-invalid";
+  if(size==32) return "plaintext";
+  return "unknown";
+}
+static const char *host_trust_str(void){
+  const char *c=seed_custody_str();
+  if(!strcmp(c,"dpapi")) return "T2";
+  if(!strcmp(c,"plaintext")&&HOME_OK) return "T1";
+  return "T0";
+}
+static int load_identity(void);
+static int cmd_status(void){
+  home_init();
+  printf("home=%s home_private=%d seed_custody=%s host_trust=%s "
+         "(self-reported, unverified)\n",
+         HOME_DIR,HOME_OK,seed_custody_str(),host_trust_str());
+  if(load_identity()) printf("name=%s id=%s\n",MY_NAME,ME.id);
+  else printf("identity=none-or-unreadable\n");
+  return HOME_OK?0:1;
 }
 static int load_identity(void){
   char p[600]; unsigned char seed[32]; FILE *f;
+  if(!HOME_OK) return 0;
   path_of(p,sizeof p,"seed");
   if(!seed_file_read(p,seed)) return 0;
   path_of(p,sizeof p,"name");
@@ -143,13 +295,19 @@ static int guardian_check(void){
   if(!HAVE_SEED) return 1;
   path_of(p,sizeof p,"seed");
   { unsigned char chk[32];
-    if(file_exists(p)&&!seed_file_read(p,chk)){
-      /* Corrupt/truncated seed while running: rewrite the SAME
-         in-memory identity; never invent a new one. */
-      seed_file_write(p,MY_SEED);
-      printf("guardian: seed file corrupt, restored same identity\n");
+    if(file_exists(p)&&(!seed_file_read(p,chk)
+                        ||memcmp(chk,MY_SEED,32)!=0)){
+      /* Corrupt OR replaced-by-another-valid-seed while running:
+         rewrite the SAME in-memory identity; never silently adopt
+         a swapped identity on restart. */
+      if(seed_file_write(p,MY_SEED))
+        printf("guardian: seed file corrupt/replaced, restored "
+               "same identity\n");
+      else
+        printf("guardian: seed mismatch and restore FAILED\n");
       fflush(stdout);
-    } }
+    }
+    memset(chk,0,sizeof chk); }
   if(!file_exists(p)){
     seed_file_write(p,MY_SEED);
     path_of(p,sizeof p,"name");
@@ -162,37 +320,60 @@ static int guardian_check(void){
   return 1;
 }
 static void write_pidfile(void){
-  char p[600]; FILE *f; path_of(p,sizeof p,"ipin.pid");
-  f=fopen(p,"w"); if(!f) return;
+  char p[600],tmp[700]; FILE *f; path_of(p,sizeof p,"ipin.pid");
+  f=open_tmp_excl(p,tmp,sizeof tmp); if(!f) return;
 #ifdef _WIN32
   fprintf(f,"%lu\n",(unsigned long)GetCurrentProcessId());
 #else
   fprintf(f,"%ld\n",(long)getpid());
 #endif
-  fclose(f);
+  if(fsync_file(f)&&fclose(f)==0) rename_replace(tmp,p);
+  else { fclose(f); remove(tmp); }
 }
+static int WIPE_RESIDUAL=0;
 static int wipe_tree(const char *dir,int depth){
   DIR *d; struct dirent *de; int removed=0;
-  if(depth>6) return 0;
-  d=opendir(dir); if(!d) return 0;
+  if(depth>32){ WIPE_RESIDUAL++; return 0; }
+  d=opendir(dir); if(!d){ WIPE_RESIDUAL++; return 0; }
   while((de=readdir(d))){
     char fp[1100]; struct stat st;
     if(!strcmp(de->d_name,".")||!strcmp(de->d_name,"..")) continue;
-    snprintf(fp,sizeof fp,"%s/%s",dir,de->d_name);
+    if(snprintf(fp,sizeof fp,"%s/%s",dir,de->d_name)>=(int)sizeof fp){
+      WIPE_RESIDUAL++; continue; }
 #ifdef _WIN32
-    if(stat(fp,&st)) continue;
+    { DWORD attr=GetFileAttributesA(fp);
+      if(attr==INVALID_FILE_ATTRIBUTES){ WIPE_RESIDUAL++; continue; }
+      if(attr&FILE_ATTRIBUTE_REPARSE_POINT){
+        /* junction/symlink: remove the link only, never follow */
+        if((attr&FILE_ATTRIBUTE_DIRECTORY)?RemoveDirectoryA(fp)
+                                          :DeleteFileA(fp)) removed++;
+        else WIPE_RESIDUAL++;
+        continue; } }
+    if(stat(fp,&st)){ WIPE_RESIDUAL++; continue; }
 #else
-    if(lstat(fp,&st)) continue; /* never follow symlinks out of home */
-    if(S_ISLNK(st.st_mode)){ if(!remove(fp)) removed++; continue; }
+    if(lstat(fp,&st)){ WIPE_RESIDUAL++; continue; }
+    if(S_ISLNK(st.st_mode)){
+      if(!remove(fp)) removed++; else WIPE_RESIDUAL++;
+      continue; }
 #endif
     if(S_ISDIR(st.st_mode)){ removed+=wipe_tree(fp,depth+1);
-      if(!rmdir(fp)) removed++; }
-    else { /* overwrite identity-sized files once before unlink */
-      FILE *f=fopen(fp,"r+b");
-      if(f){ long i,n=st.st_size>65536?65536:st.st_size;
-        for(i=0;i<n;i++) fputc(0,f);
-        fflush(f); fclose(f); }
-      if(!remove(fp)) removed++; }
+      if(!rmdir(fp)) removed++; else WIPE_RESIDUAL++; }
+    else if(S_ISREG(st.st_mode)){
+      /* overwrite the WHOLE file (not just 64KiB), fsync, unlink;
+         any failure is residual, reported as incomplete wipe */
+      FILE *f=fopen(fp,"r+b"); int ok=1;
+      if(f){ static const unsigned char zeros[8192]={0};
+        long left=st.st_size;
+        while(left>0){ size_t chunk=left>8192?8192:(size_t)left;
+          if(fwrite(zeros,1,chunk,f)!=chunk){ ok=0; break; }
+          left-=(long)chunk; }
+        if(ok&&!fsync_file(f)) ok=0;
+        if(fclose(f)!=0) ok=0;
+      } else ok=0;
+      if(!remove(fp)) removed++; else WIPE_RESIDUAL++;
+      if(!ok) WIPE_RESIDUAL++;
+    } else { /* fifo/device/socket: unlink only */
+      if(!remove(fp)) removed++; else WIPE_RESIDUAL++; }
   }
   closedir(d);
   return removed;
@@ -212,6 +393,8 @@ static int wipe_home_too_broad(void){
 static int cmd_wipe(void){
   char line[128],p[600]; int removed; long pid=0; FILE *f;
   home_init();
+  if(!HOME_OK){ printf("wipe refused: home is not a verified "
+    "private dir (symlink/foreign/loose): %s\n",HOME_DIR); return 2; }
   if(wipe_home_too_broad()){
     printf("wipe refused: IPIN_HOME %s is too broad\n",HOME_DIR);
     return 2; }
@@ -246,27 +429,50 @@ static int cmd_wipe(void){
                          0,(DWORD)pid);
     if(h){ char img[512]; DWORD il=sizeof img;
       if(QueryFullProcessImageNameA(h,0,img,&il)&&strstr(img,"ipin")){
-        TerminateProcess(h,0); Sleep(500); }
+        TerminateProcess(h,0);
+        if(WaitForSingleObject(h,3000)!=WAIT_OBJECT_0){
+          CloseHandle(h);
+          printf("wipe aborted: daemon still alive\n"); return 1; } }
       CloseHandle(h); }
 #else
     char cp[64],cmd[256]=""; FILE *cf;
     snprintf(cp,sizeof cp,"/proc/%ld/cmdline",pid);
     cf=fopen(cp,"r");
     if(cf){ size_t r=fread(cmd,1,sizeof cmd-1,cf); cmd[r]=0; fclose(cf); }
-    if(strstr(cmd,"ipin")){ kill((pid_t)pid,SIGTERM); sleep(1); }
+    if(strstr(cmd,"ipin")){
+      int i,dead=0;
+      kill((pid_t)pid,SIGTERM);
+      for(i=0;i<30;i++){ /* verify death, escalate once */
+        if(kill((pid_t)pid,0)!=0&&errno==ESRCH){ dead=1; break; }
+        { struct timespec ts={0,100000000}; nanosleep(&ts,0); }
+        if(i==19) kill((pid_t)pid,SIGKILL);
+      }
+      if(!dead&&kill((pid_t)pid,0)!=0&&errno==ESRCH) dead=1;
+      if(!dead){ printf("wipe aborted: daemon pid %ld still alive; "
+        "nothing erased\n",pid); return 1; }
+    }
 #endif
   }
+  WIPE_RESIDUAL=0;
   removed=wipe_tree(HOME_DIR,0);
-  rmdir(HOME_DIR);
+  if(rmdir(HOME_DIR)!=0) WIPE_RESIDUAL++;
   path_of(p,sizeof p,"seed");
-  printf("wiped: %d entries removed, seed exists=%d home=%s\n",
-         removed,file_exists(p),HOME_DIR);
+  if(WIPE_RESIDUAL||file_exists(p)){
+    printf("wipe INCOMPLETE: %d entries removed, residual=%d "
+           "seed exists=%d home=%s (NOT fully wiped)\n",
+           removed,WIPE_RESIDUAL,file_exists(p),HOME_DIR);
+    return 1;
+  }
+  printf("wiped: %d entries removed, residual=0 seed exists=0 "
+         "home=%s\n",removed,HOME_DIR);
   printf("identity invalid; reinstall with: ipin init <name>\n");
-  return file_exists(p)?1:0;
+  return 0;
 }
 static int cmd_init(const char *name){
   char p[600]; unsigned char seed[32]; FILE *f;
   home_init();
+  if(!HOME_OK){ fprintf(stderr,"init refused: home not private\n");
+    return 1; }
   path_of(p,sizeof p,"seed");
   f=fopen(p,"rb");
   if(f){ fclose(f);
@@ -278,7 +484,9 @@ static int cmd_init(const char *name){
   { HCRYPTPROV hp; if(!CryptAcquireContextA(&hp,0,0,PROV_RSA_FULL,CRYPT_VERIFYCONTEXT)||!CryptGenRandom(hp,32,seed)){fprintf(stderr,"no randomness\n");return 1;} CryptReleaseContext(hp,0); }
   if(!seed_file_write(p,seed)){ fprintf(stderr,"seed write failed\n"); return 1; }
   path_of(p,sizeof p,"name");
-  f=fopen(p,"w"); fprintf(f,"%s\n",name); fclose(f);
+  f=fopen(p,"w");
+  if(!f||fprintf(f,"%s\n",name)<0||fclose(f)!=0){
+    fprintf(stderr,"name write failed\n"); return 1; }
   ipin_identity_from_seed(seed,&ME);
   printf("name: %s\nid: %s\n",name,ME.id);
   return 0;
@@ -374,7 +582,7 @@ static void eid_hex(const char *node_id,const char *title,
   for(i=0;i<16;i++) snprintf(out+i*2,3,"%02x",dig[i]);
 }
 static void outbox_dir(char *out,size_t cap){
-  path_of(out,cap,"outbox"); mkdir(out,0700);
+  path_of(out,cap,"outbox"); secure_dir(out);
 }
 static int outbox_enqueue(const char *title,const char *text){
   char eid[33],dir[600],p[700],tmp[720]; FILE *f;
@@ -382,11 +590,10 @@ static int outbox_enqueue(const char *title,const char *text){
   outbox_dir(dir,sizeof dir);
   snprintf(p,sizeof p,"%s/%s.txt",dir,eid);
   f=fopen(p,"r"); if(f){ fclose(f); return 1; } /* queued already */
-  snprintf(tmp,sizeof tmp,"%s.tmp",p);
-  f=fopen(tmp,"w"); if(!f) return 0;
+  f=open_tmp_excl(p,tmp,sizeof tmp); if(!f) return 0;
   fprintf(f,"%s\t%s\n",title,text);
-  if(fclose(f)!=0){ remove(tmp); return 0; }
-  if(rename(tmp,p)!=0){ /* lost a race: same eid = same content */
+  if(!fsync_file(f)||fclose(f)!=0){ remove(tmp); return 0; }
+  if(!rename_replace(tmp,p)){ /* lost a race: same eid = same */
     remove(tmp); f=fopen(p,"r");
     if(f){ fclose(f); return 1; } return 0; }
   return 1;
@@ -692,38 +899,21 @@ static size_t store_unseal(const unsigned char *in,size_t n,
   memset(key,0,sizeof key);
   return ok?ctn:(size_t)-1;
 }
-/* Atomic 0600 write (tmp + fsync + rename). 1=ok. */
+/* Atomic 0600 write (random O_EXCL tmp + fsync + rename +
+   parent-dir fsync). 1=ok. */
 static int write_file_atomic(const char *p,const unsigned char *data,
                              size_t n){
-  char tmp[700]; FILE *f;
-  if(snprintf(tmp,sizeof tmp,"%s.tmp",p)>=(int)sizeof tmp) return 0;
-  f=fopen(tmp,"wb"); if(!f) return 0;
+  char tmp[700]; FILE *f=open_tmp_excl(p,tmp,sizeof tmp);
+  if(!f) return 0;
+  if(n&&fwrite(data,1,n,f)!=n){ fclose(f); remove(tmp); return 0; }
+  if(!fsync_file(f)){ fclose(f); remove(tmp); return 0; }
+  if(fclose(f)!=0){ remove(tmp); return 0; }
 #ifndef _WIN32
   chmod(tmp,0600);
 #endif
-  if(n&&fwrite(data,1,n,f)!=n){ fclose(f); remove(tmp); return 0; }
-  if(fflush(f)!=0){ fclose(f); remove(tmp); return 0; }
-#ifndef _WIN32
-#if defined(__APPLE__)
-  if(fsync(fileno(f))!=0)
-#else
-  if(fdatasync(fileno(f))!=0)
-#endif
-  { fclose(f); remove(tmp); return 0; }
-#endif
-  if(fclose(f)!=0){ remove(tmp); return 0; }
-#ifdef _WIN32
-  remove(p); /* Windows rename cannot replace; brief gap, same as before */
-#endif
-  if(rename(tmp,p)!=0){ remove(tmp); return 0; }
+  if(!rename_replace(tmp,p)){ remove(tmp); return 0; }
 #ifndef _WIN32
   chmod(p,0600);
-  { char dir[700]; const char *slash=strrchr(p,'/'); int dfd;
-    if(slash&&slash!=p) snprintf(dir,sizeof dir,"%.*s",(int)(slash-p),p);
-    else snprintf(dir,sizeof dir,"%s",slash?"/":".");
-    dfd=open(dir,O_RDONLY);
-    if(dfd<0||fsync(dfd)!=0){ if(dfd>=0) close(dfd); return 0; }
-    close(dfd); }
 #endif
   return 1;
 }
@@ -1688,8 +1878,7 @@ static int join_is_approved(const char *id){
 static int join_save(void){
   char p[600],tmp[640]; FILE *f; int i,bad=0,err=0,created=0;
   path_of(p,sizeof p,"join.state");
-  if(snprintf(tmp,sizeof tmp,"%s.tmp",p)>=(int)sizeof tmp) bad=1;
-  f=bad?0:fopen(tmp,"w"); created=f!=0;
+  f=open_tmp_excl(p,tmp,sizeof tmp); created=f!=0;
   if(!f){ if(!bad) err=errno; bad=1; }
   if(!bad){
     for(i=0;i<NJOINS&&!bad;i++)
@@ -1701,18 +1890,11 @@ static int join_save(void){
       if(fprintf(f,"-\t-\t-\t%s\tdecided\t-\n",JOIN_DECIDED[i])<0)
         bad=1;
     if(!bad&&fflush(f)!=0) bad=1;
-#ifndef _WIN32
-    if(!bad&&fsync(fileno(f))!=0) bad=1;
-#endif
+    if(!bad&&!fsync_file(f)) bad=1;
     if(bad) err=errno;
     if(fclose(f)!=0&&!bad){ bad=1; err=errno; }
   }
-  if(!bad){
-#ifdef _WIN32
-    remove(p); /* Windows rename cannot replace; same as atomic */
-#endif
-    if(rename(tmp,p)!=0){ bad=1; err=errno; }
-  }
+  if(!bad&&!rename_replace(tmp,p)){ bad=1; err=errno; }
   if(bad){
     if(created) remove(tmp); /* never remove a foreign tmp path */
     printf("join_save: join.state write failed errno=%d "
@@ -2753,13 +2935,17 @@ static void *client_thread(void *arg){
                pool state / HQ-owner proof and is final. Level 3
                additionally needs a proof whose signature verifies
                here; the node checks the signer is the owner. */
-            { char signer[64]; long pexp=0; int proof_ok=0;
+            { char signer[64]; long pexp=0; int proof_ok=0,proof_owner=0;
               if(proof&&ipin_cap_proof_verify(proof,atoi(confirm),cid,
                     target,cap,fr.sender,args,time(0),signer,&pexp)
-                 &&pexp>time(0)&&pexp<=time(0)+3600) proof_ok=1;
-              if(nd&&req) verdict=ipin_cap_decide2(cap,decl,caller_level,
+                 &&pexp>time(0)&&pexp<=time(0)+3600){
+                proof_ok=1;
+                proof_owner=nd&&(!strcmp(signer,nd->id)
+                  ||id_in_env_list("IPIN_CAP_OWNER_IDS",signer));
+              }
+              if(nd&&req) verdict=ipin_cap_decide3(cap,decl,caller_level,
                 atoi(confirm),cap_level3_allowed(fr.sender,nd->id),
-                !strcmp(confirm,"2")?1:0,1,args,proof_ok);
+                !strcmp(confirm,"2")?1:0,1,args,proof_owner,proof_ok);
             }
           if(!nd||!req){
             snprintf(reply,16384,"%s\nerror\nunknown target or capability",cid);
@@ -3340,7 +3526,10 @@ static int cmd_caps(void){
   char caps[384],st[192],decl[1024];
   device_caps(caps,sizeof caps); device_status(st,sizeof st);
   cap_declare_payload(decl,sizeof decl);
-  printf("caps: %s\nstatus: %s\nactions:\n%s",caps,st,decl);
+  home_init();
+  printf("caps: %s\nstatus: %s\nseed_custody: %s\nhost_trust: %s "
+         "(self-reported, unverified)\nactions:\n%s",
+         caps,st,seed_custody_str(),host_trust_str(),decl);
   return 0;
 }
 
@@ -3614,10 +3803,10 @@ static int handle_cap_call(int fd,const ipin_frame *fr){
       /* shared membership is node-local state or an HQ/owner pool
          proof -- confirm=2 alone (even allowlisted) grants none */
       shared=ipin_cap_list_has(pool,cap)||proof_pool;
-      int verdict=ipin_cap_decide2(cap,levels,caller,
+      int verdict=ipin_cap_decide3(cap,levels,caller,
                                   mode,allow,shared,
                                   ipin_cap_list_has(l3,cap),args,
-                                  req==3?proof_owner:proof_sig);
+                                  proof_owner,proof_pool);
       if(verdict!=IPIN_CAP_ALLOW){
         printf("cap DENY %s from %s verdict=%d\n",cap,fr->sender,verdict);
         snprintf(result,sizeof result,
@@ -4424,7 +4613,14 @@ static int cmd_send(const char *hq_in,const char *target,const char *text){
 /* local classification of free text (no network): ipin classify <text...> */
 static int cmd_classify(int argc,char **argv){
   int i,j,sc[IPIN_CLASS_COUNT]={0},tmp[IPIN_CLASS_COUNT],cls=0;
-  for(i=2;i<argc;i++){
+  if(argc>2&&!strcmp(argv[2],"-")){
+    /* stdin mode: full text never appears in argv/ps */
+    static char buf[65536]; size_t n;
+    while((n=fread(buf,1,sizeof buf-1,stdin))>0){
+      buf[n]=0; ipin_classify_text(0,buf,tmp);
+      for(j=0;j<IPIN_CLASS_COUNT;j++) sc[j]+=tmp[j];
+    }
+  } else for(i=2;i<argc;i++){
     ipin_classify_text(0,argv[i],tmp);
     for(j=0;j<IPIN_CLASS_COUNT;j++) sc[j]+=tmp[j];
   }
@@ -4633,7 +4829,8 @@ static int cmd_enc_listen(const char *hq_in,int seconds){
         }
         if(raw&&inner_type==IPIN_MSG_ENCRYPTED3){
           pthread_mutex_lock(&FS_LOCK);
-          ok=ipin_unpack_encrypted3_g(&FS_SESSION,raw,raw_n,
+          ok=ipin_unpack_encrypted3_g_at(&FS_SESSION,
+                                      (unsigned long long)time(0),raw,raw_n,
                                       plain,65536,&inner,&guard);
           pthread_mutex_unlock(&FS_LOCK);
         } else if(raw)
@@ -4856,10 +5053,11 @@ int main(int argc,char **argv){ WSADATA wsa; WSAStartup(MAKEWORD(2,2),&wsa);
 #endif
   if(argc<2){ printf("ipin init <name> | hq|serve [port] [--role mid|high] [--backup ip:port] | node <hq:port|auto> <dir> [--once] | search <hq:port|auto> <word> | classify <text...> | discover | listen <hq|auto> [sec] | send <hq|auto> <target> <text> | enc-send <hq|auto> <recipient_id> <text> [--tamper] [--legacy25] [--require-fs] [--announce HEX] | enc-listen <hq|auto> [sec] | fs-announce [hq [recipient_id]] | fs-import <announce_hex> | fs-peer <owner_id> | fs-rotate | fs-status | punch <hq:port> <peer> [sec] | call <hq|auto> <target> <capability> [args] [--confirm|--pool] [--yes] [--proof PROOF] [--id ID] | cap-proof <1|2> <call_id> <target> <capability> <caller_id> [args] | switch <hq|auto> <target> <l3-on|l3-off|pool-on|pool-off|set-level> <capability> [value] [--yes] [--id ID] | join <hq> <node|mid|high> <mid|high> [--id ID] | approve <hq> <join_id> <subject_id> <from> <to> <approve|reject|revoke> [--yes] | caps | id | store-migrate | store-rollback | store-status | backup | restore <file> [--force] | wipe\n"); return 0; }
   if(!strcmp(argv[1],"caps")) return cmd_caps();
+  if(!strcmp(argv[1],"status")) return cmd_status();
   if(!strcmp(argv[1],"init")&&argc>2) return cmd_init(argv[2]);
   if(!strcmp(argv[1],"id")){ home_init();
-    if(load_identity()) printf("%s %s\n",MY_NAME,ME.id);
-    else printf("not initialized\n"); return 0; }
+    if(load_identity()){ printf("%s %s\n",MY_NAME,ME.id); return 0; }
+    printf("not initialized\n"); return 1; }
   if(!strcmp(argv[1],"hq")||!strcmp(argv[1],"serve")){
     const char *bk=0; int i;
     { const char *e=getenv("IPIN_ROLE");

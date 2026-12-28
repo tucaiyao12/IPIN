@@ -5,7 +5,7 @@
 >
 > Two parts: **IPIN** is the protocol (identity, frame format, permission tiers, tags, capability calls — machine-independent); **IPIN Grid** is the reference system that implements it (node/middle/high layers, tool, short address + password, backup/recovery). 两个部分：IPIN 是协议，IPIN Grid 是照协议做的信互系统。
 
-> **Status: PARTIAL.** Protocol internal-standard audit rounds R1–R6 complete (no high/medium findings left); IPIN Grid audit R1–R4 fixes applied. Ordinary-person validation, system adaptation (Windows DPAPI / Android Keystore), and external security audit are not done. Numbers below are measured and dated; anything not measured is marked unverified.
+> **Status: PARTIAL.** Protocol internal-standard audit rounds R1–R7 complete (known findings fixed, isolated tests pass); IPIN Grid audit R1–R5 fixes merged (2026-12-28), tool menu 1–11 (12–16 marked half-finished). Ordinary-person end-to-end validation, Windows real-device check, short-address/PAKE/offsite production backends, and system adaptation (Windows DPAPI / Android Keystore) are not done. Numbers below are measured and dated; anything not measured is marked unverified.
 
 **IPIN by Tu Caiyao Ciallo~(∠・ω<)**
 
@@ -50,7 +50,7 @@ IPIN Grid is the reference access/call system built on the protocol; the protoco
 | Live-node scale | 1,000 live nodes (1 high + 256 middle shards, single-machine loopback, simulated lights): query 1000/1000, fetch-original 1000/1000, level-2 status 1000/1000, replay/stranger/level-3 rejections 1000/1000 (2026-12-27, PARTIAL — loopback, no WAN) | `notes/1000live-integrated-2026-12-26.md` |
 | Phone service continuity | Meizu 20, 2026-12-26 11:03 → 2026-12-27 11:03: max heartbeat gap 50 s, no full outage; process restarted 16 times by Android, guardian recovered. Service continuity, not single-process stability | `ACCEPTANCE.md` |
 | Middle layer holds tags only | Three-layer end-to-end test: middle-layer body/title leak scan = 0 (2026-12-26, PARTIAL) | `notes/acceptance-matrix-2026-12-26.md` |
-| Security audit | Protocol R1–R6 and Grid R1–R4 internal standard audits with adversarial probes; known high/medium findings fixed. No external audit yet | `notes/audit-ipin-*.md` |
+| Security audit | Protocol R1–R7 and Grid R1–R5 internal standard audits with adversarial probes; known high/medium findings fixed | `notes/audit-ipin-*.md` |
 
 Directory/registered nodes are never counted as live nodes. Simulated results are labeled simulated.
 
@@ -68,7 +68,7 @@ Directory/registered nodes are never counted as live nodes. Simulated results ar
 - Ordinary-person one-click validation not yet passed end to end.
 - System adaptation deferred: Windows DPAPI live-seed migration, Android Keystore, macOS Keychain unverified.
 - PAKE remote login, HQ short-address registry, offsite 10-day backup recovery: implemented and isolation-tested, not deployed to production.
-- No external security audit; vendored Ed25519 not line-audited; constant-time not measured.
+- Vendored Ed25519 not line-audited; constant-time not measured.
 - Signatures prove who sent data, not that the content is true.
 - ESP32 real hardware, Meizu BLE peripheral leg, LoRa radio unverified.
 

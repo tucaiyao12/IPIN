@@ -57,6 +57,7 @@ import os
 import re
 import secrets
 import copy
+import functools
 import shutil
 import threading
 import struct
@@ -482,6 +483,19 @@ def _write_private(path, data):
         pass
 
 
+
+def _store_locked(method):
+    """R5 A-H4: serialise every BackupStore entry point on the
+    instance RLock. Without it expire() (retention sweep, or a
+    worker thread) could delete chunks/manifests while a put()
+    was still writing them, or a restore() was reading them."""
+    @functools.wraps(method)
+    def wrapper(self, *a, **kw):
+        with self._lock:
+            return method(self, *a, **kw)
+    return wrapper
+
+
 class BackupStore:
     """Encrypted, versioned, incremental backup in one directory
     (local disk or an HQ file backend: the backend only ever sees
@@ -504,6 +518,8 @@ class BackupStore:
                        (retention_days, "retention_days")):
             if not isinstance(_v, int) or isinstance(_v, bool) or _v < 1:
                 raise GridError("%s must be a positive int" % _n)
+        # R5 A-H4: re-entrant lock guarding all backup dir IO
+        self._lock = threading.RLock()
         self.retention_days = retention_days
         self.root = root
         self._seed = seed
@@ -649,6 +665,7 @@ class BackupStore:
         return json.dumps(c, sort_keys=True,
                           separators=(",", ":")).encode()
 
+    @_store_locked
     def versions(self):
         out = []
         d = os.path.join(self.root, "manifests")
@@ -666,6 +683,7 @@ class BackupStore:
         return out
 
     # -- write
+    @_store_locked
     def put(self, files, now=None):
         """files: {name: bytes}. Returns (version, new_chunks)."""
         if not isinstance(files, dict) or not files:
@@ -739,6 +757,7 @@ class BackupStore:
         self._prune(now=now)
         return version, new_chunks
 
+    @_store_locked
     def _prune(self, now=None):
         # Rolling retention (default 10d, configurable per-device
         # policy): expired versions really go, including their
@@ -815,6 +834,7 @@ class BackupStore:
                         os.remove(fp)
             self._delete_unreferenced_chunks(cutoff=cutoff)
 
+    @_store_locked
     def _delete_unreferenced_chunks(self, cutoff=None):
         """Delete chunk files no retained manifest references.
         With every retained manifest readable, all unreferenced
@@ -863,6 +883,7 @@ class BackupStore:
                     os.remove(fp); removed += 1
         return removed
 
+    @_store_locked
     def expire(self, now=None):
         """Apply retention now (real deletion); returns versions left."""
         now = int(time.time()) if now is None else now
@@ -895,6 +916,7 @@ class BackupStore:
         return a
 
     # -- read
+    @_store_locked
     def restore(self, version=None, known_head_hash=None,
                 min_version=0, now=None):
         """Restore one version (default head) to {name: bytes}.
@@ -977,11 +999,13 @@ class BackupStore:
         return out
 
     # -- sync state (three states only: backed_up/pending/failed)
+    @_store_locked
     def mark_pending(self, reason="changed"):
         _write_private(os.path.join(self.root, "sync-state.json"),
                        json.dumps({"state": "pending",
                                    "reason": reason}).encode())
 
+    @_store_locked
     def sync_to(self, other_root):
         """Copy ciphertext to a second backend (own device / HQ).
         Returns state string; failure is reported, never faked."""
@@ -1113,6 +1137,7 @@ class BackupStore:
                 pass  # reporting failure must not crash the caller
             return "failed"
 
+    @_store_locked
     def status(self, now=None):
         """Measured status: head/manifest/chunks are re-read now;
         a stale sync-state.json claiming backed_up is downgraded
@@ -1365,13 +1390,40 @@ class RemoteLogin:
         self.max_sessions_per_identity = \
             max_sessions_per_identity
 
-    def register(self, envelope):
+    def register(self, envelope, password=None):
         with self._lock:
-            return self._register(envelope)
+            return self._register(envelope, password)
 
-    def _register(self, envelope):
+    def _register(self, envelope, password=None):
         if not envelope_shape_ok(envelope):
             raise GridError("malformed envelope; not registered")
+        # R5 A-H3: registration used to trust any structurally
+        # valid envelope. A stranger could register a forged
+        # envelope carrying a victim's fingerprint (different
+        # blob); the "password changed" path below then revoked
+        # the victim's sessions, and by_name/by_address were
+        # swapped to the attacker's claims. Proof of ownership is
+        # now required: the caller must open THIS envelope with
+        # its password. unwrap_seed checks the blob MAC/AAD
+        # (name+address+short) and that fingerprint ==
+        # identity_fingerprint(seed), so a forged fingerprint or a
+        # transplanted envelope cannot pass. (In-process state
+        # machine: a network deployment must present the same
+        # proof through PAKE -- see pake_login_transport.)
+        if not isinstance(password, str) or not password:
+            raise GridError("registration requires proof of "
+                            "ownership (the envelope password); "
+                            "not registered")
+        try:
+            seed = unwrap_seed(envelope, password)
+        except GridError:
+            raise GridError("registration refused: password does "
+                            "not open this envelope (ownership "
+                            "not proven)")
+        if not hmac.compare_digest(identity_fingerprint(seed),
+                                   envelope.get("fingerprint", "")):
+            raise GridError("registration refused: fingerprint "
+                            "does not match the envelope seed")
         envelope = copy.deepcopy(envelope)  # caller mutation
         # after registration must not rewrite the stored envelope
         name = normalize_name(envelope["name"])
@@ -1596,21 +1648,25 @@ class RemoteLogin:
 
     def _fail(self, ident, now):
         if len(self.failures) >= 10000 and ident not in self.failures:
-            # Bound memory under identifier-spray: drop unlocked
-            # rows first, then the oldest locked unknown rows.
-            # A known account's row is never evicted to make room
-            # for spray (that would reset its lockout).
-            self.failures = {k: v for k, v in self.failures.items()
-                             if v[1] > now}
+            # Identifier-spray (R5 H9): NEVER evict a live failure
+            # row to make room. The old eviction dropped every
+            # unlocked row, so spraying 10000 unknown identifiers
+            # reset a victim's pre-lockout count (guess 4, spray,
+            # guess 4... never locks). Only truly stale rows
+            # (lock passed AND idle a full day, same rule as
+            # _purge_expired) may go; if the table is still full
+            # of live rows, fail closed for NEW identifiers
+            # instead of forgetting anyone's count. Trade-off:
+            # a sprayer can delay first-failure logins for new
+            # identifiers until rows go stale -- but they could
+            # already lock any known account directly, and no
+            # guess is ever un-counted.
+            self.failures = {
+                k: v for k, v in self.failures.items()
+                if isinstance(v, list) and len(v) > 2
+                and not (v[1] <= now and now - v[2] > 86400)}
             if len(self.failures) >= 10000:
-                for k in sorted(
-                        (k for k in self.failures
-                         if k.startswith("unknown:")),
-                        key=lambda k: self.failures[k][2]
-                        if len(self.failures[k]) > 2 else 0):
-                    if len(self.failures) < 10000:
-                        break
-                    self.failures.pop(k, None)
+                raise GridError("too many failures; try later")
         count = self.failures.get(ident, [0, 0, 0])[0]
         count += 1
         locked = now + min(self.lockout *

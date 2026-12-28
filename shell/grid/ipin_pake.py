@@ -291,7 +291,13 @@ class PakeClient:
         return msg, state
 
     def enroll_finish(self, state, response, seed,
-                      expected_server_pub=None):
+                      expected_server_pub=None, record_seq=None):
+        # record_seq is the anti-replay counter signed into the
+        # record (R5: an old owner-signed record replayed after a
+        # password change rolled the password back). Default is
+        # microsecond time; a client that persisted the server's
+        # last accepted seq should pass last+1 explicitly (clock
+        # rollback must not make re-enrollment impossible).
         short, password = state["short"], state["password"]
         beta = _elem_from(response["beta"])
         server_pub = _elem_from(response["server_pub"])
@@ -330,7 +336,12 @@ class PakeClient:
             "seed_envelope": _b64(seed_envelope),
             "release_secret": _b64(release_secret),
             "ksf": dict(_KSF), "created": int(time.time()),
+            "record_seq": (int(record_seq) if record_seq is not None
+                           else time.time_ns() // 1000),
         }
+        if type(record["record_seq"]) is not int or \
+                record["record_seq"] < 1:
+            raise GridError("record_seq must be a positive int")
         record["owner_sig"] = state["signer"].sign(
             record_msg(record)).hex()
         return record
@@ -431,7 +442,13 @@ class PakeServer:
     held in memory here; persistence/transport to HQ is not
     connected (PARTIAL)."""
 
-    def __init__(self, oprf_seed, static_seed, remote_login=None):
+    def __init__(self, oprf_seed, static_seed, remote_login=None,
+                 registry=None, registry_id=None):
+        # registry (ShortAddressRegistry) or a pinned registry_id
+        # + binding in the record: when either is supplied,
+        # enrollment is refused unless the short address is
+        # registry-bound to this long ID (first-come squatting
+        # closed). Neither supplied = legacy first-come, PARTIAL.
         for name, value in (("oprf_seed", oprf_seed),
                             ("static_seed", static_seed)):
             if not isinstance(value, (bytes, bytearray)) or \
@@ -444,9 +461,33 @@ class PakeServer:
         self.server_pub = _b64(_elem_bytes(pow(_GEN, self._s, _P)))
         self.remote = remote_login or G.RemoteLogin()
         self.records = {}        # short canonical -> record
+        self._seq_highwater = {}  # long_id -> max record_seq seen
+        self.registry = registry
+        self.registry_id = registry_id or \
+            getattr(registry, "registry_id", None)
         self._pending = {}       # pending_id -> login state
         self._session_keys = {}  # token -> {key, short, fingerprint}
         self._lock = threading.RLock()
+
+    def _check_registry(self, short, long_id, binding=None):
+        if self.registry is None and self.registry_id is None:
+            return
+        if self.registry is not None:
+            bound = self.registry.binding_for(short)
+            if bound is None or bound.get("long_id") != long_id:
+                raise GridError(
+                    "short address is not registry-bound to this "
+                    "identity; refusing")
+            return
+        # Pinned-registry mode: caller presents the binding.
+        import ipin_registry as _reg
+        if not _reg.verify_binding(binding, self.registry_id) or \
+                G.normalize_short_address(
+                    binding["short_address"]) != short or \
+                binding.get("long_id") != long_id:
+            raise GridError(
+                "short address binding does not verify against "
+                "the pinned registry; refusing")
 
     # -- enrollment
     def enroll_evaluate(self, msg, now=None):
@@ -461,6 +502,8 @@ class PakeServer:
                     msg.get("owner_sig", "")):
                 raise GridError("enrollment not authorized by "
                                 "long-ID owner")
+            self._check_registry(short, long_id,
+                                 msg.get("binding"))
             existing = self.records.get(short)
             if existing is not None and \
                     existing["long_id"] != long_id:
@@ -482,11 +525,32 @@ class PakeServer:
                                      record_msg(record),
                                      record.get("owner_sig", "")):
                 raise GridError("record not signed by long-ID owner")
+            self._check_registry(short, record["long_id"],
+                                 record.get("binding"))
             existing = self.records.get(short)
             if existing is not None and \
                     existing["long_id"] != record["long_id"]:
                 raise GridError("short address registered to "
                                 "another identity")
+            # Anti-replay (R5): a captured old record is still
+            # owner-signed, so signature alone cannot stop it
+            # rolling the password back after a change. Only a
+            # strictly higher record_seq than any ever accepted
+            # for this identity may replace the record; an exact
+            # re-store of the current record is an idempotent
+            # retry and changes nothing.
+            seq = record["record_seq"]
+            if existing is not None and existing == record:
+                return {"short_address": record["short_address"],
+                        "long_id": record["long_id"],
+                        "record_seq": seq, "unchanged": True}
+            if seq <= self._seq_highwater.get(record["long_id"], 0):
+                raise GridError(
+                    "stale/replayed PAKE record refused "
+                    "(record_seq %d not above %d); re-enroll "
+                    "with a higher record_seq"
+                    % (seq, self._seq_highwater.get(
+                        record["long_id"], 0)))
             # One short per long ID on this server: re-enrolling
             # the same identity under a new short drops the old
             # record (password change / rotation).
@@ -495,6 +559,7 @@ class PakeServer:
                         old_short != short:
                     del self.records[old_short]
             self.records[short] = record
+            self._seq_highwater[record["long_id"]] = seq
             self.remote.clear_failures("pake-enroll:" + short)
             self.remote.clear_failures("pake:" + short)
             # Password/record change revokes live sessions.
@@ -504,7 +569,8 @@ class PakeServer:
                     self.remote.revoke(token, now)
                     self._session_keys.pop(token, None)
             return {"short_address": record["short_address"],
-                    "long_id": record["long_id"]}
+                    "long_id": record["long_id"],
+                    "record_seq": seq}
 
     def _validate_record(self, record):
         if not isinstance(record, dict) or \
@@ -528,6 +594,14 @@ class PakeServer:
         _ub64(record["release_secret"], 32)
         if not G._kdf_params_ok(record.get("ksf")):
             raise GridError("ksf params out of bounds")
+        # record_seq is mandatory now: a seq-less record cannot
+        # be ordered against a newer one, so accepting it would
+        # reopen the replay rollback. Pre-fix records must be
+        # re-enrolled (enroll_finish always emits a seq).
+        if type(record.get("record_seq")) is not int or \
+                not (1 <= record["record_seq"] < 2 ** 63):
+            raise GridError(
+                "PAKE record has no valid record_seq; re-enroll")
         return record
 
     # -- login
@@ -580,7 +654,17 @@ class PakeServer:
             server_mac = hmac.new(server_mac_key, transcript,
                                   hashlib.sha256).hexdigest()
             if len(self._pending) >= _MAX_PENDING:
-                raise GridError("too many pending logins; try later")
+                # R5: a full pending table used to refuse every new
+                # login ("too many pending logins; try later"); an
+                # attacker starting cheap bogus handshakes could
+                # therefore lock legitimate accounts out for the
+                # whole TTL window. Evict the OLDEST pending entry
+                # (closest to expiry) and accept the new handshake:
+                # a flood only costs the flooder their own oldest
+                # attempts.
+                oldest = min(self._pending,
+                             key=lambda p: self._pending[p]["expires"])
+                del self._pending[oldest]
             pending_id = secrets.token_hex(16)
             self._pending[pending_id] = {
                 "short": short, "device_id": device_id,
@@ -671,3 +755,48 @@ class PakeServer:
         with self._lock:
             return json.loads(json.dumps(
                 list(self.records.values())))
+
+    def export_state(self):
+        """Records + seq high-water marks. Persist THIS, not
+        records alone: without the high-water marks a restart
+        forgets which seqs were superseded and an old record
+        replay becomes possible again."""
+        with self._lock:
+            return {"records": self.export_records(),
+                    "seq_highwater": dict(self._seq_highwater)}
+
+    def import_state(self, state):
+        """Restore export_state() output. Every record is
+        re-validated and its owner signature re-verified; a
+        record at/below its identity's high-water mark (other
+        than the current one) is refused, fail-closed."""
+        with self._lock:
+            if self.records:
+                raise GridError("import into a non-empty server "
+                                "refused")
+            highwater = {}
+            for long_id, seq in (state.get("seq_highwater")
+                                 or {}).items():
+                if not G.is_address(long_id) or \
+                        type(seq) is not int or seq < 0:
+                    raise GridError("bad seq high-water state")
+                highwater[long_id] = seq
+            loaded = {}
+            for raw in state.get("records") or []:
+                record = self._validate_record(raw)
+                short = G.normalize_short_address(
+                    record["short_address"])
+                if not _verify_owner_sig(
+                        record["long_id"], record_msg(record),
+                        record.get("owner_sig", "")):
+                    raise GridError("record not signed by "
+                                    "long-ID owner")
+                if short in loaded:
+                    raise GridError("duplicate short in state")
+                loaded[short] = record
+                highwater[record["long_id"]] = max(
+                    highwater.get(record["long_id"], 0),
+                    record["record_seq"])
+            self.records = loaded
+            self._seq_highwater = highwater
+            return {"records": len(loaded)}

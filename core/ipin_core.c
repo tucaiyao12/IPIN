@@ -37,7 +37,23 @@ static int id_decode(const char *s, unsigned char pub[32]) {
   }
   if (o != 32) return 0;
   id_encode(pub, canon);
-  return strcmp(canon, s - 5) == 0; /* rejects nonzero padding bits */
+  if (strcmp(canon, s - 5) != 0) return 0; /* nonzero padding bits */
+  /* An id is a public key, not any 32 bytes: reject non-curve,
+     non-canonical (y>=p / negative zero, in ge decode) and
+     small-order encodings so fake ids cannot occupy registries
+     or alias a real identity. */
+  { ge_p3 A; ge_p2 p; ge_p1p1 t; unsigned char enc[32]; int i, is_id;
+    if (ge_frombytes_negate_vartime(&A, pub) != 0) return 0;
+    ge_p3_to_p2(&p, &A);
+    for (i = 0; i < 3; i++) {
+      ge_p2_dbl(&t, &p); ge_p1p1_to_p2(&p, &t);
+    }
+    ge_tobytes(enc, &p);
+    is_id = (enc[0] == 1);
+    for (i = 1; i < 32; i++) is_id &= (enc[i] == 0);
+    if (is_id) return 0;
+  }
+  return 1;
 }
 int ipin_identity_from_seed(const unsigned char seed[32], ipin_identity *out) {
   int i; unsigned char d = 0;

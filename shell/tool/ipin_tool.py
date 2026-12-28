@@ -65,7 +65,8 @@ except Exception:
 
 VERSION = "IPIN tool-0.2-partial by Tu Caiyao Ciallo~(∠・ω< )"
 DEFAULT_CFG = {"perm": 2, "lang": "zh", "public": False,
-               "telemetry": True, "cap_levels": {}, "hq": "",
+               "telemetry": True, "telemetry_asked": False,
+               "cap_levels": {}, "hq": "",
                "iface": {"native": True, "mcp": True, "api": True}}
 
 # Per-capability / per-code grading, synced with core ipin_cap.c floors.
@@ -122,6 +123,8 @@ def load_cfg(root):
                 cfg["public"] = saved["public"]
             if isinstance(saved.get("telemetry"), bool):
                 cfg["telemetry"] = saved["telemetry"]
+            if isinstance(saved.get("telemetry_asked"), bool):
+                cfg["telemetry_asked"] = saved["telemetry_asked"]
             if isinstance(saved.get("hq"), str) and \
                     len(saved["hq"]) <= 255:
                 cfg["hq"] = saved["hq"]
@@ -361,9 +364,10 @@ def apply_private_acl(root):
         r = subprocess.run(
             ["icacls", target, "/inheritance:r",
              "/grant:r", f"{user}:(OI)(CI)F"],
-            capture_output=True, text=True, timeout=30)
+            capture_output=True, text=True, errors="replace",
+            timeout=30, **no_window_kw())
         return {"applied": r.returncode == 0,
-                "tail": (r.stdout + r.stderr).strip().splitlines()[-1:]}
+                "tail": ((r.stdout or "") + (r.stderr or "")).strip().splitlines()[-1:]}
     except (OSError, subprocess.TimeoutExpired) as e:
         return {"applied": False, "reason": str(e)}
 
@@ -503,6 +507,32 @@ def print_status_card(lang, st):
         print(f"Verified: {yn(st['install_verified'])}")
         print(f"Next: {st['next_step']}")
 
+_HELLO_PS = r"""
+$ErrorActionPreference = 'Stop'
+try {
+  Add-Type -AssemblyName System.Runtime.WindowsRuntime
+  $asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() |
+    Where-Object { $_.Name -eq 'AsTask' -and
+      $_.GetParameters().Count -eq 1 -and
+      $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]
+  function Await($WinRtTask, $ResultType) {
+    $asTask = $asTaskGeneric.MakeGenericMethod($ResultType)
+    $netTask = $asTask.Invoke($null, @($WinRtTask))
+    $netTask.Wait(-1) | Out-Null
+    $netTask.Result
+  }
+  [Windows.Security.Credentials.UI.UserConsentVerifier,Windows.Security.Credentials.UI,ContentType=WindowsRuntime] | Out-Null
+  $avail = Await ([Windows.Security.Credentials.UI.UserConsentVerifier]::CheckAvailabilityAsync()) ([Windows.Security.Credentials.UI.UserConsentVerifierAvailability])
+  if ($avail -ne 'Available') { Write-Output "result=Unavailable"; exit 0 }
+  $reason = $env:IPIN_CONFIRM_REASON
+  if (-not $reason) { $reason = 'IPIN' }
+  $res = Await ([Windows.Security.Credentials.UI.UserConsentVerifier]::RequestVerificationAsync($reason)) ([Windows.Security.Credentials.UI.UserConsentVerificationResult])
+  Write-Output "result=$res"
+} catch {
+  Write-Output "result=Error"
+}
+"""
+
 def system_confirm(lang, reason_zh, reason_en, root=None):
     """Daily owner confirmation via the OS unlock (Windows Hello /
     fingerprint / device PIN). Owner code is the backup path, not
@@ -529,6 +559,20 @@ def system_confirm(lang, reason_zh, reason_en, root=None):
                     os.path.commonpath([real_root, t]) == t
                     for t in tmp_roots):
             return True, "test-hook"
+    if os.environ.get("IPIN_SYSTEM_CONFIRM") == "off":
+        return False, "system confirm disabled (test isolation)"
+    # Popup isolation: automated / piped runs must never pop a
+    # Windows Hello PIN on the owner's screen (2026-12-27 full
+    # test did). Only an interactive terminal may ask the OS.
+    try:
+        interactive = sys.stdin.isatty()
+    except Exception:
+        interactive = False
+    if not interactive:
+        return False, ("非交互运行，不弹系统确认（测试隔离）"
+                       if zh else
+                       "non-interactive run: no system-confirm "
+                       "popup (test isolation)")
     if os.name != "nt":
         # System adaptation deferred (owner decision): labelled,
         # not expanded here. Fail closed.
@@ -541,13 +585,16 @@ def system_confirm(lang, reason_zh, reason_en, root=None):
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(_HELLO_PS)
-        env = dict(os.environ,
-                   IPIN_CONFIRM_REASON=reason_zh if zh else reason_en)
+        _reason = reason_zh if zh else reason_en
+        if not _reason or len(str(_reason).strip()) < 2:
+            _reason = "IPIN确认" if zh else "IPIN confirmation"
+        env = dict(os.environ, IPIN_CONFIRM_REASON=_reason)
         r = subprocess.run(
             ["powershell", "-NoProfile", "-ExecutionPolicy",
              "Bypass", "-File", path],
-            capture_output=True, text=True, timeout=120, env=env)
-        out = (r.stdout + r.stderr).strip()
+            capture_output=True, text=True, errors="replace",
+            timeout=120, env=env, **no_window_kw())
+        out = ((r.stdout or "") + (r.stderr or "")).strip()
         return "result=Verified" in out, out.splitlines()[-1:] or [""]
     except (OSError, subprocess.TimeoutExpired) as e:
         return False, str(e)
@@ -661,11 +708,39 @@ def _root_lock(root):
                     try:
                         st = os.lstat(lock_path)
                         if time.time() - st.st_mtime > 600:
-                            # Break only the exact stale file seen.
-                            st2 = os.lstat(lock_path)
-                            if (st.st_ino, st.st_mtime) == \
-                                    (st2.st_ino, st2.st_mtime):
-                                os.remove(lock_path)
+                            # R5: reclaim the stale lock by an atomic
+                            # RENAME to a private name, not by
+                            # check-then-unlink. Two waiters that both
+                            # saw the stale file could each pass the
+                            # old lstat equality check and one of
+                            # them unlinked the OTHER's freshly
+                            # created lock -> two holders. Only one
+                            # rename can succeed; then the renamed
+                            # file is checked to be the stale one
+                            # (same inode+mtime) and only then deleted.
+                            trash = "%s.stale-%d-%s" % (
+                                lock_path, os.getpid(),
+                                secrets.token_hex(4))
+                            try:
+                                os.rename(lock_path, trash)
+                            except OSError:
+                                trash = None
+                            if trash:
+                                try:
+                                    st3 = os.lstat(trash)
+                                    if (st3.st_ino, st3.st_mtime) != \
+                                            (st.st_ino, st.st_mtime):
+                                        # raced with a fresh holder:
+                                        # give it back if the path is
+                                        # still free (link never
+                                        # overwrites)
+                                        try:
+                                            os.link(trash, lock_path)
+                                        except OSError:
+                                            pass
+                                    os.remove(trash)
+                                except OSError:
+                                    pass
                             continue
                     except OSError:
                         pass
@@ -1207,6 +1282,7 @@ def do_telemetry(root, action="status", code=None,
                     not load_cfg(root)["telemetry"]:
                 require_owner(root, code, "telemetry:on")
             cfg = load_cfg(root); cfg["telemetry"] = (action == "on")
+            cfg["telemetry_asked"] = True
             save_cfg(root, cfg)
             cleared = 0
             if action == "off" and \
@@ -1344,20 +1420,54 @@ def _do_cap_level_locked(root, name="", level=None, code=None,
                           "public.db or explicitly re-mark it"
                           % purge_error)
     return out
+def no_window_kw():
+    # CREATE_NO_WINDOW for captured console children. Under a
+    # pythonw (no-console) parent, a console child (native ipin,
+    # icacls, powershell, adb...) otherwise pops a fresh console
+    # window every run -- the resident silent worker flushed
+    # about once a minute (R5 H12). Captured output never needs
+    # a window, on any path.
+    if os.name == "nt":
+        return {"creationflags": 0x08000000}
+    return {}
+
 def spawn_kw():
     if os.name == "nt":
-        return {"creationflags": 0x00000008 | 0x00000200 | 0x01000000}  # DETACHED|NEW_GROUP
+        # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP |
+        # CREATE_BREAKAWAY_FROM_JOB | CREATE_NO_WINDOW (0x08000000,
+        # the flag that actually stops a console popping up)
+        return {"creationflags": 0x00000008 | 0x00000200 | 0x01000000
+                | 0x08000000}
     return {"start_new_session": True}
 
+def _hidden_exe():
+    exe = sys.executable or "python3"
+    if os.name == "nt":
+        cand = os.path.join(os.path.dirname(os.path.abspath(exe)),
+                            "pythonw.exe")
+        if os.path.isfile(cand): return cand
+    return exe
+
 def self_cmd(*args):
-    return [sys.executable, os.path.abspath(sys.argv[0])] + list(args)
+    # Re-enter THIS tool via __file__, never sys.argv[0]: when the
+    # tool is imported by another script (e.g. a journey test),
+    # argv[0] is that script, so workers re-ran the whole caller
+    # and spawned more workers (worker explosion, 2026-12-28).
+    here = os.path.abspath(__file__)
+    if ".pyz" in here:  # bundled zipapp: run the .pyz itself
+        here = here[:here.index(".pyz") + 4]
+    return [_hidden_exe(), here] + list(args)
 
 # guard respawn must re-enter THIS tool (works for .py and .pyz alike)
 def _spawn_worker(root, name):
     log = open(os.path.join(D.guard_dir(root), f"{name}.log"), "ab")
-    p = subprocess.Popen(self_cmd("--root", root, "_guard-worker", "--name", name),
-                         stdin=subprocess.DEVNULL, stdout=log, stderr=log,
-                         close_fds=True, **spawn_kw())
+    try:
+        p = subprocess.Popen(self_cmd("--root", root, "_guard-worker",
+                                      "--name", name),
+                             stdin=subprocess.DEVNULL, stdout=log,
+                             stderr=log, close_fds=True, **spawn_kw())
+    finally:
+        log.close()
     return p.pid
 D._spawn_worker = _spawn_worker
 
@@ -1365,11 +1475,24 @@ def silent_start(root, interval=2.0):
     home = app_dir(root); D.ensure_dir(home)
     stop = os.path.join(home, "silent.stop")
     if os.path.exists(stop): os.remove(stop)
+    # Single instance: reuse a live silent worker, never double it.
+    try:
+        st = json.load(open(os.path.join(home, "status.json")))
+        if st.get("pid") and "stopped" not in st and D.pid_alive(st["pid"]):
+            return {"silent_pid": st["pid"], "running": True,
+                    "already_running": True, "window": "none",
+                    "popup": "none",
+                    "owner_visible_via": "ipin-tool status / menu 3"}
+    except (OSError, ValueError):
+        pass
     log = open(os.path.join(home, "silent.log"), "ab")
-    p = subprocess.Popen(self_cmd("--root", root, "_silent-worker",
-                                  "--interval", str(interval)),
-                         stdin=subprocess.DEVNULL, stdout=log, stderr=log,
-                         close_fds=True, **spawn_kw())
+    try:
+        p = subprocess.Popen(self_cmd("--root", root, "_silent-worker",
+                                      "--interval", str(interval)),
+                             stdin=subprocess.DEVNULL, stdout=log,
+                             stderr=log, close_fds=True, **spawn_kw())
+    finally:
+        log.close()
     time.sleep(min(interval + 0.5, 3))
     alive = p.poll() is None
     return {"silent_pid": p.pid, "running": alive,
@@ -1387,10 +1510,23 @@ def find_bin():
     p = D.default_bin()
     return p if p and p.endswith(exe) else None
 
-def safe_init(dest, name):
+def ensure_native_bin(root):
+    exe = "ipin.exe" if os.name == "nt" else "ipin"
+    cand = os.path.join(root, "bin", exe)
+    if os.path.isfile(cand) and os.access(cand, os.X_OK):
+        return cand
+    found = find_bin()
+    if found:
+        return found
+    det = detect_platform()
+    if det["key"]:
+        return extract_payload(root, det["key"])["installed_to"]
+    return None
+
+def safe_init(dest, name, root=None):
     """Native binary preferred; if it cannot run (locked/wrong-arch/hung),
     fall back to labelled python-seed identity instead of failing whole tool."""
-    binpath = find_bin()
+    binpath = ensure_native_bin(root) if root else find_bin()
     if binpath:
         try:
             return D.sandbox_init(dest, name, binpath)
@@ -1409,14 +1545,29 @@ def safe_init(dest, name):
     return D.sandbox_init(dest, name, None)
 
 def do_sandbox(root, action, name="sandbox-node"):
-    sb = sb_dir(root); binpath = find_bin()
-    if action == "init": return safe_init(sb, name)
+    sb = sb_dir(root); binpath = ensure_native_bin(root)
+    if action == "init": return safe_init(sb, name, root)
     if action == "test":
-        try: return D.sandbox_test(sb, binpath)
-        except Exception as e:
-            if not binpath: raise
-            out = D.sandbox_test(sb, None); out["native_bin_failed"] = str(e)
-            return out
+        # Trial must run the real native identity: a provisional
+        # python-seed sandbox is disposable, rebuild it native.
+        state = {}
+        try: state = json.load(open(os.path.join(sb, "state.json")))
+        except (OSError, ValueError): pass
+        if not os.path.exists(os.path.join(sb, "seed")) or \
+                "python-seed" in str(state.get("id_mode", "")):
+            if os.path.isdir(sb):
+                D.safe_delete_tree(sb, ".ipin-sandbox")
+            init = safe_init(sb, name, root)
+        else:
+            init = state
+        if not binpath:
+            return {"mode": "simulated", "native": False, "init": init,
+                    "note": "no native binary for this platform; "
+                            "simulation only, not a real test"}
+        out = D.sandbox_test(sb, binpath)
+        out["native"] = True
+        out["init"] = init
+        return out
     if action == "log":
         p = os.path.join(sb, "behavior.log")
         return {"log": open(p).read() if os.path.exists(p) else "(empty)"}
@@ -1466,7 +1617,9 @@ def _do_deploy(root, name="ipin-node", guard=True):
            "seed_present": seed_ok,
            "layer": probe["chosen_layer"],
            "capability": probe["capability"],
-           "identity": {"deployed": bool(seed_ok)},
+           "identity": {"deployed": bool(seed_ok),
+                        "id": _owner_node_id(root)},
+           "node_id": _owner_node_id(root),
            "perm_default": cfg["perm"], "iface": cfg["iface"],
            "silent": silent}
     if guard:
@@ -1700,6 +1853,7 @@ def do_wipe(root, code, confirm="", system_verified=False,
                  "midlayer.db-shm", "store.enc", "store.txt",
                  "public.db", "public.json", "telemetry.jsonl",
                  "switch-log.jsonl", "sandbox", "bin", "report",
+                 "public",
                  "grid-envelope.json", "grid-backup",
                  "grid-backup-copy", "short-address.json",
                  "public.db.caps.key", "public.db-wal",
@@ -2061,8 +2215,17 @@ def _payload_bytes(key):
                 return z.read(arc), "bundled"
     here = os.path.dirname(os.path.abspath(__file__))
     rel = PAYLOAD_SRC.get(key)
+    cands = []
     if rel:
-        p = os.path.normpath(os.path.join(here, "..", rel))
+        cands.append(os.path.normpath(os.path.join(here, "..", rel)))
+    if key == "windows-x86_64":
+        cands += [os.path.join(here, "ipin.exe"),
+                  os.path.normpath(os.path.join(
+                      here, "..", "windows", "ipin-opt.exe"))]
+    if key == "linux-x86_64":
+        cands.append(os.path.normpath(os.path.join(
+            here, "..", "linux", "ipin")))
+    for p in cands:
         if os.path.isfile(p):
             return open(p, "rb").read(), p
     return None, None
@@ -2186,33 +2349,34 @@ def do_install(root, name="ipin-node", hq=None, report=True):
         env = dict(os.environ, IPIN_HOME=app_dir(root))
         r = subprocess.run([inst["installed_to"], "node", hq, rdir,
                             "--once"], env=env, capture_output=True,
-                           text=True, timeout=60)
+                           text=True, timeout=60, **no_window_kw())
         out["report"] = {"hq": hq, "marker": marker,
                          "exit": r.returncode,
-                         "tail": (r.stdout + r.stderr).strip()
+                         "tail": ((r.stdout or "") + (r.stderr or "")).strip()
                                  .splitlines()[-4:]}
         out["outbox_pending"] = outbox_pending(root)
         install_log(root, "install hq=%s marker=%s exit=%d "
                     "outbox_pending=%d\n%s" % (
                         hq, marker, r.returncode,
                         out["outbox_pending"],
-                        (r.stdout + r.stderr).strip()))
+                        ((r.stdout or "") + (r.stderr or "")).strip()))
         if r.returncode == 0:
             r2 = subprocess.run([inst["installed_to"], "search", hq,
                                  marker], env=env, capture_output=True,
-                                text=True, timeout=60)
+                                text=True, timeout=60, **no_window_kw())
             m = re.search(r"hits=(\d+)", r2.stdout)
             out["search"] = {"exit": r2.returncode,
                              "hits": bool(r2.returncode == 0 and m
                                           and int(m.group(1)) >= 1
                                           and marker in r2.stdout),
-                             "tail": (r2.stdout + r2.stderr).strip()
+                             "tail": ((r2.stdout or "") + (r2.stderr or "")).strip()
                                      .splitlines()[:4]}
-        if "pending join approval" in (r.stdout + r.stderr):
+        if "pending join approval" in ((r.stdout or "") + (r.stderr or "")):
             # Layered approval: node installed but layer owner has
             # not approved it yet; not a success, say the next step.
             rid = subprocess.run([inst["installed_to"], "id"], env=env,
-                                 capture_output=True, text=True)
+                                 capture_output=True, text=True,
+                                 **no_window_kw())
             node_id = rid.stdout.strip().split()[-1] if rid.stdout.strip() else ""
             # Not installed yet in any usable sense: the node is
             # waiting for layer-owner approval. Reporting
@@ -2279,7 +2443,8 @@ _SAFE = _re.compile(r"^[A-Za-z0-9._~/-]+$")
 
 def _run(cmd, timeout=60):
     r = subprocess.run(cmd, capture_output=True, text=True,
-                       errors="replace", timeout=timeout)
+                       errors="replace", timeout=timeout,
+                       **no_window_kw())
     return r.returncode, (r.stdout or "") + (r.stderr or "")
 
 def find_adb():
@@ -2303,7 +2468,7 @@ def _payload_key(system, machine):
 def scan_adb():
     adb = find_adb()
     if not adb:
-        return {"adb": None, "targets": [],
+        return {"adb": None, "targets": [], "mdns_discovered": [],
                 "note": "adb not found on installer host"}
     targets, mdns = [], []
     try:
@@ -2333,17 +2498,31 @@ def scan_adb():
             if "_adb" in line:
                 mdns.append(line.strip())
     except (OSError, subprocess.TimeoutExpired) as e:
-        return {"adb": adb, "targets": targets, "error": str(e)}
+        return {"adb": adb, "targets": targets,
+                    "mdns_discovered": mdns, "error": str(e)}
     return {"adb": adb, "targets": targets, "mdns_discovered": mdns}
 
 def parse_ssh_target(spec):
     """ssh:[user@]host[:port] -> (userhost, port). No passwords."""
+    if not isinstance(spec, str):
+        raise ValueError("bad ssh target")
     s = spec[4:] if spec.startswith("ssh:") else spec
     port = None
     if s.count(":") == 1:
         host, _, p = s.rpartition(":")
         if p.isdigit():
             s, port = host, int(p)
+    # R5: option injection. ssh parses a leading "-" argument as an
+    # option (ssh: -oProxyCommand=... ran a local command), and the
+    # old parser passed any string through. User/host are limited to
+    # safe characters, no component may start with "-", and the port
+    # must be a real port.
+    if not re.fullmatch(r"[A-Za-z0-9._@-]{1,255}", s) \
+            or any(part == "" or part.startswith("-")
+                   for part in s.split("@")):
+        raise ValueError("bad ssh target: %r" % (spec,))
+    if port is not None and not 0 < port < 65536:
+        raise ValueError("bad ssh port: %r" % (spec,))
     return s, port
 
 def _identity_args():
@@ -2356,7 +2535,9 @@ def _ssh_cmd(spec, remote, timeout=60):
            "-o", "StrictHostKeyChecking=accept-new"] + _identity_args()
     if port:
         cmd += ["-p", str(port)]
-    return _run(cmd + [host, remote], timeout)
+    # R5: -- terminates option parsing so a hostile spec can never
+    # be read as an ssh option
+    return _run(cmd + ["--", host, remote], timeout)
 
 def scan_ssh(specs):
     targets = []
@@ -2597,9 +2778,13 @@ def do_remote_install(target, name="ipin-node", hq=None, rdir=None):
 
 # ------------------------------------------------- caps / mesh / mid
 def do_caps(root):
-    """Device capability: presence only, sensitive data never read."""
+    """Device capability: presence only, sensitive data never read.
+    Also carries the graded capability list (status/files/code/
+    light.sim ...) so menu 9 can show names + levels, not just
+    a bare result line (2026-12-27 ordinary-user feedback)."""
     cap = D.device_capability()
     return {"capability": cap, "status": D.device_status(),
+            "capabilities": cap_levels(root),
             "note": "1=present 0=absent ?=unknown; mic/cam/gps presence "
                     "only, content is never read by default"}
 
@@ -2968,24 +3153,124 @@ def _owner_node_id(root):
     except (OSError, ValueError):
         return ""
 
+def list_own_entries(root):
+    """Entries the owner can mark public, auto-located: private
+    store (store.enc/txt) if present, else this device's local
+    report files (ordinary node: entries live at HQ, local copies
+    under report/). Returns [{title,text,source}]. Never raises
+    'private store not found' -- empty list means nothing yet."""
+    owner = _owner_node_id(root)
+    try:
+        store = find_private_store(root)
+    except SystemExit:
+        store = ""
+    if store:
+        try:
+            _nodes, entries, _kind = _read_private_store(root, store)
+            return [{"title": e["title"], "text": e.get("text", ""),
+                     "source": os.path.basename(store)}
+                    for e in entries
+                    if not owner or e.get("node_id") in ("", owner)]
+        except SystemExit:
+            pass
+    out, seen = [], set()
+    for d in (os.path.join(root, "public"),
+              os.path.join(root, "report"),
+              os.path.join(app_dir(root), "report"),
+              os.path.join(os.path.expanduser("~"), ".ipin", "report")):
+        if not os.path.isdir(d):
+            continue
+        for name in sorted(os.listdir(d)):
+            fp = os.path.join(d, name)
+            if name in seen or not os.path.isfile(fp) or \
+                    os.path.islink(fp):
+                continue
+            try:
+                text = open(fp, encoding="utf-8",
+                            errors="replace").read(65536)
+            except OSError:
+                continue
+            seen.add(name)
+            out.append({"title": name,
+                        "text": " ".join(text.split())[:4096],
+                        "source": os.path.basename(d) + "/" + name})
+    return out
+
+
+def _sync_public_to_hq(root, title, text):
+    """Report a just-marked-public entry to HQ so OTHER identities
+    can search it (2026-12-27 bug: menu 11 only copied into the
+    local public/ folder + public.db; HQ entries never grew and
+    another identity hit 0 -- local 'public' was a false success).
+
+    Same signed-frame path as install: write the entry under
+    root/report/ and run native `node <hq> report --once`, then
+    search HQ back for the title. Returns a status dict; never
+    raises -- synced=False means local-only, caller must say so."""
+    name = os.path.basename((title or "").strip())
+    if not name or name in (".", ".."):
+        return {"synced": False, "reason": "bad title"}
+    hq = resolve_hq(root)
+    if hq_is_placeholder(hq):
+        return {"synced": False, "reason": "no HQ configured",
+                "hq": hq}
+    exe = "ipin.exe" if os.name == "nt" else "ipin"
+    binpath = os.path.join(root, "bin", exe)
+    if not os.path.isfile(binpath):
+        return {"synced": False, "hq": hq,
+                "reason": "native binary not installed (menu 2 first)"}
+    rdir = os.path.join(root, "report")
+    try:
+        D.ensure_dir(rdir)
+        with open(os.path.join(rdir, name), "w",
+                  encoding="utf-8") as f:
+            f.write((text or "") + "\n")
+    except OSError as e:
+        return {"synced": False, "hq": hq,
+                "reason": "write report file failed: %s" % e}
+    env = dict(os.environ, IPIN_HOME=app_dir(root))
+    try:
+        r = subprocess.run([binpath, "node", hq, rdir, "--once"],
+                           env=env, capture_output=True, text=True,
+                           errors="replace", timeout=60,
+                           **no_window_kw())
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return {"synced": False, "hq": hq,
+                "reason": "report run failed: %s" % e}
+    tail = ((r.stdout or "") + (r.stderr or "")).strip().splitlines()
+    if r.returncode != 0 or "ok reported" not in (r.stdout or ""):
+        return {"synced": False, "hq": hq, "exit": r.returncode,
+                "reason": "HQ report not acked",
+                "tail": tail[-3:],
+                "outbox_pending": outbox_pending(root)}
+    stem = re.sub(r"\.[A-Za-z0-9]{1,8}$", "", name)
+    hits, note, counts = _hq_search(root, stem or name)
+    hit = any(h.get("title") == name for h in hits)
+    return {"synced": bool(hit), "hq": hq, "exit": 0,
+            "search_hits": len(hits), "hq_counts": counts,
+            "reason": "" if hit else
+                      "reported but HQ search did not hit title yet",
+            "tail": tail[-3:]}
+
 def do_public(root, action="status", title="", node_id="", store="",
               code=None, target="", capability="", rate_limit=30,
               window_sec=60, ttl_sec=0, _signed_ok=False, hq="",
-              seed_file="", system_verified=False):
+              seed_file="", system_verified=False, source_text=None):
     # Mutation + signed record atomic under the root lock
     # (audit R4 A-N1); status also purges stale rows.
     with _root_lock(root):
         return _do_public_locked(
             root, action, title, node_id, store, code, target,
             capability, rate_limit, window_sec, ttl_sec,
-            _signed_ok, hq, seed_file, system_verified)
+            _signed_ok, hq, seed_file, system_verified,
+            source_text=source_text)
 
 def _do_public_locked(root, action="status", title="", node_id="",
                       store="", code=None, target="",
                       capability="", rate_limit=30,
                       window_sec=60, ttl_sec=0, _signed_ok=False,
                       hq="", seed_file="",
-                      system_verified=False):
+                      system_verified=False, source_text=None):
     # rate_limit/window/ttl are per-device safety settings
     # (configurable), not protocol scale limits.
     """Mark public / unmark (menu 11, `mark public <title>`).
@@ -3012,6 +3297,7 @@ def _do_public_locked(root, action="status", title="", node_id="",
         _switch_log_preflight(root)
     db = _public_db(root, store)
     copied = removed = 0
+    sync_text = None
     private_store = ""
     private_store_kind = None
     opening = action in ("on", "add", "caps-on", "cap-add", "mark")
@@ -3089,53 +3375,102 @@ def _do_public_locked(root, action="status", title="", node_id="",
     elif action in ("add", "mark"):
         if not title:
             raise SystemExit("title required: public add <title> --store <private store.txt|store.enc>")
-        private_store = find_private_store(root, store)
-        db = _public_db(root, private_store)
-        nodes, entries, private_store_kind = _read_private_store(
-            root, private_store, title=title, hq=hq,
-            seed_file=seed_file)
-        if node_id:
-            for e in entries:
-                if not e["node_id"]:
-                    e["node_id"] = node_id
-            for n in nodes:
-                if not n["id"]:
-                    n["id"] = node_id
-        chosen = [e for e in entries if e["title"] == title
-                  and (not node_id or e["node_id"] == node_id)]
-        if not chosen:
-            raise SystemExit("entry not found in private store; nothing copied")
-        if any(not e["node_id"] for e in chosen):
-            raise SystemExit(
-                "HQ frame reply carries the node name only; pass "
-                "--node-id <id> so the public copy is attributed "
-                "exactly (nothing copied)")
-        owners = sorted({e["node_id"] for e in chosen})
-        if len(owners) > 1 and not node_id:
-            raise SystemExit(
-                "same title on several nodes; pass --node-id to choose one")
-        owner_id = _owner_node_id(root)
-        if not owner_id or owners != [owner_id]:
-            raise SystemExit(
-                "refuse: entry does not belong to this device's "
-                "identity; only your own items can be marked "
-                "public / 只能标公开自己的条目，什么都没复制")
-        for e in chosen:
-            lv = e.get("level", e.get("min_level", 2))
-            if isinstance(lv, int) and lv >= 3:
+        if source_text is not None:
+            # Public-folder file (menu 11): the owner picked this
+            # exact file and it was copied into root/public/.
+            # Mark THAT copy directly; never dead-end on a
+            # private HQ store lookup (2026-12-27 ordinary user:
+            # "private store not found" on a plain node).
+            owner_id = _owner_node_id(root)
+            if not owner_id:
+                raise SystemExit("还没安装，先菜单2安装 / install first")
+            copied = db.copy_entries(
+                [{"node_id": owner_id, "title": title,
+                  "text": source_text}],
+                {owner_id: _node_name(root)})
+            private_store_kind = "public folder file"
+            sync_text = source_text
+            if action == "mark":
+                if copied < 1:
+                    raise SystemExit("mark public copied nothing")
+                db.set_enabled(True)
+        else:
+          try:
+            private_store = find_private_store(root, store)
+          except SystemExit:
+              if store:
+                  raise
+              private_store = ""
+          if not private_store:
+              # Ordinary node: no local HQ store. Copy from this
+              # device's own local entries instead of dead-ending.
+              local = [e for e in list_own_entries(root)
+                       if e["title"] == title]
+              if not local:
+                  raise SystemExit(
+                      "没找到这条（本地条目里没有）；先在菜单11看可公开列表"
+                      " / entry not found locally; see menu 11 list")
+              owner_id = _owner_node_id(root)
+              if not owner_id:
+                  raise SystemExit("还没安装，先菜单2安装 / install first")
+              copied = db.copy_entries(
+                  [{"node_id": owner_id, "title": e["title"],
+                    "text": e["text"]} for e in local],
+                  {owner_id: _node_name(root)})
+              private_store_kind = "local report files"
+              sync_text = local[0].get("text", "")
+              if action == "mark":
+                  if copied < 1:
+                      raise SystemExit("mark public copied nothing")
+                  db.set_enabled(True)
+          else:
+            db = _public_db(root, private_store)
+            nodes, entries, private_store_kind = _read_private_store(
+              root, private_store, title=title, hq=hq,
+              seed_file=seed_file)
+            if node_id:
+                for e in entries:
+                    if not e["node_id"]:
+                        e["node_id"] = node_id
+                for n in nodes:
+                    if not n["id"]:
+                        n["id"] = node_id
+            chosen = [e for e in entries if e["title"] == title
+                      and (not node_id or e["node_id"] == node_id)]
+            if not chosen:
+                raise SystemExit("entry not found in private store; nothing copied")
+            if any(not e["node_id"] for e in chosen):
                 raise SystemExit(
-                    "refuse: level-3 data can never be marked "
-                    "public / 三级数据永不公开")
-        copied = db.copy_entries(
-            chosen, {n["id"]: n["name"] for n in nodes})
-        if action == "mark":
-            # copy first, then enable: a failed copy never turns
-            # public reads on, and the copy alone is not visible
-            # until enabled (gateway gates on meta.enabled).
-            if copied < 1:
-                raise SystemExit("mark public copied nothing; "
-                                 "not marked")
-            db.set_enabled(True)
+                    "HQ frame reply carries the node name only; pass "
+                    "--node-id <id> so the public copy is attributed "
+                    "exactly (nothing copied)")
+            owners = sorted({e["node_id"] for e in chosen})
+            if len(owners) > 1 and not node_id:
+                raise SystemExit(
+                    "same title on several nodes; pass --node-id to choose one")
+            owner_id = _owner_node_id(root)
+            if not owner_id or owners != [owner_id]:
+                raise SystemExit(
+                    "refuse: entry does not belong to this device's "
+                    "identity; only your own items can be marked "
+                    "public / 只能标公开自己的条目，什么都没复制")
+            for e in chosen:
+                lv = e.get("level", e.get("min_level", 2))
+                if isinstance(lv, int) and lv >= 3:
+                    raise SystemExit(
+                        "refuse: level-3 data can never be marked "
+                        "public / 三级数据永不公开")
+            copied = db.copy_entries(
+                chosen, {n["id"]: n["name"] for n in nodes})
+            sync_text = chosen[0].get("text", "") if chosen else None
+            if action == "mark":
+                # copy first, then enable: a failed copy never turns
+                # public reads on, and the copy alone is not visible
+                # until enabled (gateway gates on meta.enabled).
+                if copied < 1:
+                    raise SystemExit("mark public copied nothing; "
+                                     "not marked")
+                db.set_enabled(True)
     elif action in ("remove", "unmark"):
         if not title:
             raise SystemExit("title required: unmark <title>")
@@ -3166,6 +3501,27 @@ def _do_public_locked(root, action="status", title="", node_id="",
         raise SystemExit(f"unknown public action {action}")
     pool = load_public(root)
     cfg = load_cfg(root); cfg["public"] = pool["enabled"]; save_cfg(root, cfg)
+    hq_sync = None
+    if action in ("mark", "add") and copied >= 1 and \
+            sync_text is not None:
+        # Local copy alone is NOT public: report to HQ and search
+        # it back; synced=False must be surfaced, never hidden.
+        hq_sync = _sync_public_to_hq(root, title, sync_text)
+    elif action in ("unmark", "remove") and removed >= 1:
+        # Stop re-reporting locally. The HQ copy itself has no
+        # delete frame yet (PARTIAL): say so, don't claim gone.
+        _rp = os.path.join(root, "report",
+                           os.path.basename(title or ""))
+        _gone = False
+        try:
+            if os.path.isfile(_rp):
+                os.remove(_rp); _gone = True
+        except OSError:
+            pass
+        hq_sync = {"synced": False, "unmark_local_report_removed":
+                   _gone, "hq_entry_removed": False,
+                   "reason": "HQ entry delete not implemented "
+                             "(PARTIAL); local public copy deleted"}
     rec = None
     if action not in ("status", "cap-list"):
         item = {"on": "pool", "off": "pool", "add": f"data:{title}",
@@ -3184,6 +3540,7 @@ def _do_public_locked(root, action="status", title="", node_id="",
                               if private_store else None),
             "private_store_kind": private_store_kind,
             "copied": copied, "removed": removed,
+            "hq_sync": hq_sync,
             "level": 2, "token_required": False,
             "record_seq": rec["seq"] if rec else None,
             "note": "default nothing public; mark public = anyone "
@@ -3191,11 +3548,81 @@ def _do_public_locked(root, action="status", title="", node_id="",
                     "deletes the copy at once; public path cannot "
                     "read the private store"}
 
+def public_folder(root):
+    """Owner-visible public folder: files copied here are the
+    public ones (2026-12-27 design). Created on demand."""
+    d = os.path.join(root, "public")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+def do_public_folder(root, action="list", path="", title="",
+                     system_verified=False, code=None):
+    """Public folder flow: pick a file path -> copy into
+    root/public/ -> mark that copy public. Remove deletes the
+    public-folder copy and unmarks. Original file untouched."""
+    import shutil as _sh
+    d = public_folder(root)
+    if action == "list":
+        files = sorted(f for f in os.listdir(d)
+                       if os.path.isfile(os.path.join(d, f)))
+        return {"public_folder": d, "files": files,
+                "marked_public": load_public(root)["titles"]}
+    if action == "add":
+        src = os.path.expanduser((path or "").strip().strip('"'))
+        if not src or not os.path.isfile(src) or os.path.islink(src):
+            raise SystemExit("文件不存在，检查路径 / file not found: %s" % path)
+        if os.path.getsize(src) > 16 * 1024 * 1024:
+            raise SystemExit("文件太大（上限16MB）/ file too large")
+        # Basename only: a title/path must never escape the
+        # public folder (../ traversal).
+        name = os.path.basename(title or src)
+        if not name or name in (".", ".."):
+            raise SystemExit("文件名不对 / bad file name")
+        dest = os.path.join(d, name)
+        existed = os.path.isfile(dest)
+        if os.path.abspath(src) != os.path.abspath(dest):
+            _sh.copyfile(src, dest)
+        try:
+            with open(dest, encoding="utf-8",
+                      errors="replace") as f:
+                text = " ".join(f.read(65536).split())[:4096]
+            out = do_mark(root, "public", name,
+                          system_verified=system_verified,
+                          code=code, source_text=text)
+        except BaseException:
+            # Marking failed: do not leave an unmarked copy
+            # sitting in the public folder pretending to be
+            # public. A pre-existing copy is left alone.
+            if not existed and \
+                    os.path.abspath(src) != os.path.abspath(dest):
+                try: os.remove(dest)
+                except OSError: pass
+            raise
+        out["public_folder"] = d
+        out["copied_to"] = dest
+        return out
+    if action == "remove":
+        name = os.path.basename(title or path or "")
+        fp = os.path.join(d, name)
+        if os.path.isfile(fp):
+            os.remove(fp)
+        try:
+            out = do_mark(root, "unmark", name)
+        except SystemExit:
+            out = {"marked_public": load_public(root)["titles"]}
+        out["public_folder"] = d
+        out["removed_file"] = name
+        return out
+    raise SystemExit("public folder action: list|add|remove")
+
+
 def do_mark(root, action, title="", **kw):
     """One-key public marking: action public|unmark|list."""
     if action == "list":
         pool = load_public(root)
         return {"marked_public": pool["titles"],
+                "available": [e["title"]
+                              for e in list_own_entries(root)],
                 "public_on": pool["enabled"], "public": pool}
     if action == "public":
         return do_public(root, "mark", title=title, **kw)
@@ -3258,7 +3685,17 @@ def do_switch(root, item, value, code=None, target="",
 
 def _do_switch_locked(root, item, value, code=None, target="",
                       _signed_ok=False, system_verified=False):
-    on = value in (True, "on", "1", 1)
+    # R5: a typo used to count as OFF (anything not on -> off) and
+    # silently CLOSED the switch. Only explicit on/off values are
+    # accepted; anything else is refused with nothing changed.
+    if value in (True, "on", "1", 1):
+        on = True
+    elif value in (False, "off", "0", 0):
+        on = False
+    else:
+        raise SystemExit(
+            "refuse: switch value must be on or off (got %r); "
+            "nothing changed / 输入无效，开关未动" % (value,))
     target = target or _node_name(root)
     if item in ("pool", "public"):
         return do_public(root, "on" if on else "off", code=code,
@@ -3303,7 +3740,31 @@ def do_mesh(root, action="status"):
             p = os.path.join(base, name)
             if os.path.exists(p):
                 stats[name] = open(p).read().strip()
+    # Real device list, not just rules (2026-12-27 feedback):
+    # this device + HQ node/entry counts + devices actually seen
+    # in HQ hits + LAN shouts heard in a short listen. Seen
+    # devices are labelled partial: HQ search hits are not a
+    # complete roster, and that is said, not hidden.
+    card = identity_card(root)
+    hq_hits, hq_note, hq_counts = _hq_search(root, "install-check")
+    seen_devices = sorted({h["node"] for h in hq_hits if h["node"]})
+    try:
+        lan = scan_lan(1.0)
+    except Exception as e:
+        lan = {"heard": [], "error": str(e)}
     out = {"mesh_binary": binpath, "relay_metering": stats or None,
+           "this_device": {
+               "name": _node_name(root),
+               "short_address": card.get("short_address"),
+               "running": card.get("running"),
+               "capabilities": cap_levels(root)},
+           "hq": {"note": hq_note, "nodes": hq_counts.get("nodes"),
+                  "entries": hq_counts.get("entries"),
+                  "seen_devices": seen_devices,
+                  "seen_devices_partial": True},
+           "lan_heard": lan.get("heard", []),
+           "lan_neighbours_count": lan.get("neighbours_count"),
+           "device_count": hq_counts.get("nodes"),
            "rules": "announce identity+capability only, never data; "
                     "level1 discover, level2 read, level3 modify; "
                     "relay forwards ciphertext only"}
@@ -3318,9 +3779,9 @@ def do_mesh(root, action="status"):
             return out
         r = subprocess.run([sys.executable, test], capture_output=True,
                            text=True, timeout=120,
-                           cwd=os.path.dirname(test))
+                           cwd=os.path.dirname(test), **no_window_kw())
         out["demo"] = {"exit": r.returncode,
-                       "tail": (r.stdout + r.stderr).strip().splitlines()[-3:],
+                       "tail": ((r.stdout or "") + (r.stderr or "")).strip().splitlines()[-3:],
                        "adjacency": "simulated (--adjacent); real "
                                     "BLE/IR/LoRa radio unverified"}
     return out
@@ -3330,6 +3791,61 @@ def _mid(root):
         raise SystemExit("mid-layer module missing in this bundle")
     D.ensure_dir(root)
     return M.MidLayer(os.path.join(root, "midlayer.db"))
+
+def _hq_search(root, query):
+    """Search the HQ this node reported to, via the native binary
+    (same signed-frame path as install verification). Returns
+    (hits, note). Ordinary nodes keep entries at HQ, so menu 8
+    querying only the local label catalog always hit 0 even when
+    HQ had the entry (2026-12-27). Title and label/tag terms
+    both match: the raw query and a separator-normalised variant
+    (install-check -> install check) are tried and merged."""
+    hq = resolve_hq(root)
+    if hq_is_placeholder(hq):
+        return [], "no HQ configured", {}
+    exe = "ipin.exe" if os.name == "nt" else "ipin"
+    binpath = os.path.join(root, "bin", exe)
+    if not os.path.isfile(binpath):
+        return [], "native binary not installed yet (menu 2 first)", {}
+    env = dict(os.environ, IPIN_HOME=app_dir(root))
+    variants = [query]
+    norm = re.sub(r"[-_.]+", " ", query).strip()
+    if norm and norm != query:
+        variants.append(norm)
+    hits, seen, note, counts = [], set(), "", {}
+    for q in variants:
+        try:
+            r = subprocess.run([binpath, "search", hq, q], env=env,
+                               capture_output=True, text=True,
+                               errors="replace", timeout=30,
+                               **no_window_kw())
+        except (OSError, subprocess.TimeoutExpired) as e:
+            note = "HQ search failed: %s" % e
+            continue
+        out = (r.stdout or "") + (r.stderr or "")
+        hm = re.search(r"hits=(\d+)\s+nodes=(\d+)\s+entries=(\d+)",
+                       out)
+        if hm:
+            counts = {"hits": int(hm.group(1)),
+                      "nodes": int(hm.group(2)),
+                      "entries": int(hm.group(3))}
+        for line in out.splitlines():
+            m = re.match(r"^\[(?P<node>[^\]]*)\] (?P<rest>.*) "
+                         r"\(score -?\d+\)$", line.strip())
+            if not m:
+                continue
+            rest = m.group("rest")
+            title, sep, text = rest.partition(": ")
+            key = (m.group("node"), title)
+            if key in seen:
+                continue
+            seen.add(key)
+            hits.append({"node": m.group("node"), "title": title,
+                         "text": text if sep else "",
+                         "source": "hq"})
+        if hits:
+            break
+    return hits, note or ("hq %s" % hq), counts
 
 def do_mid(root, action="stats", query="", level=2):
     """Mid-layer label catalog: data never passes the middle layer,
@@ -3361,7 +3877,47 @@ def do_mid(root, action="stats", query="", level=2):
             shutil.rmtree(tmp, ignore_errors=True)
     mid = _mid(root)
     if action == "query":
-        return mid.query(query, level=level)
+        # Merge three sources, dedupe by (node,title):
+        # 1) local label catalog (tags), 2) HQ entries (title +
+        # label terms), 3) this device's own local entries
+        # (title/text terms). Any one source missing is noted,
+        # never silently reported as "0 hits everywhere".
+        local = mid.query(query, level=level)
+        hits, seen = [], set()
+        for h in local.get("hits", []) if isinstance(local, dict) else []:
+            title = h.get("title", "") if isinstance(h, dict) else ""
+            node = h.get("node", "") if isinstance(h, dict) else ""
+            if (node, title) in seen:
+                continue
+            seen.add((node, title))
+            hits.append(dict(h, source=h.get("source", "local-catalog"))
+                        if isinstance(h, dict) else
+                        {"title": str(h), "source": "local-catalog"})
+        hq_hits, hq_note, hq_counts = _hq_search(root, query)
+        for h in hq_hits:
+            if (h["node"], h["title"]) in seen:
+                continue
+            seen.add((h["node"], h["title"]))
+            hits.append(h)
+        terms = [t for t in re.split(r"[\s\-_.]+", query.lower())
+                 if t]
+        for e in list_own_entries(root):
+            hay = (e["title"] + " " + e.get("text", "")).lower()
+            if terms and all(t in hay for t in terms):
+                key = (_node_name(root), e["title"])
+                if key in seen or \
+                        any(h.get("title") == e["title"]
+                            for h in hits):
+                    continue
+                seen.add(key)
+                hits.append({"node": _node_name(root),
+                             "title": e["title"],
+                             "text": e.get("text", "")[:200],
+                             "source": "local-entry"})
+        return {"query": query, "hits": hits, "hit_count": len(hits),
+                "hq": hq_note, "hq_counts": hq_counts,
+                "note": "title and label/tag terms both match; "
+                        "originals stay on nodes"}
     return mid.stats(level=max(level, 2))
 
 # ---------------------------------------------------------------- Grid
@@ -3734,6 +4290,36 @@ def _do_grid_locked(root, action="status", name="", password="",
                 {"short_address": short, "registered": False,
                  "fingerprint": GR.identity_fingerprint(seed)}
             ).encode())
+            # R5 A-H2: a recovered identity must NOT inherit the
+            # previous identity's local policy. Before this, the
+            # old config.json stayed in place: perm=3, the open
+            # "public" flag, cap_levels and the old hq carried
+            # over to whoever was recovered, and the old public
+            # pool files (public.db + key + anchor) stayed live
+            # beside the new identity. Reset config to safe
+            # defaults (keep only the UI language) and remove the
+            # old public-pool / switch-log state.
+            try:
+                old_cfg = load_cfg(root)
+                fresh_cfg = json.loads(json.dumps(DEFAULT_CFG))
+                if old_cfg.get("lang") in ("zh", "en"):
+                    fresh_cfg["lang"] = old_cfg["lang"]
+                save_cfg(root, fresh_cfg)
+            except Exception:
+                pass
+            for _rel in ("public.db", "public.db-wal",
+                         "public.db-shm", "public.db-journal",
+                         "public.db.caps.key", "public.db.anchor",
+                         "public.db.anchor.lock", "public.json",
+                         "switch-log.jsonl"):
+                _p = os.path.join(root, _rel)
+                try:
+                    if os.path.islink(_p) or os.path.isfile(_p):
+                        os.remove(_p)
+                    elif os.path.isdir(_p):
+                        shutil.rmtree(_p)
+                except OSError:
+                    pass
         return {"recovered": True, "short_address": short,
                 "identity": "unchanged",
                 "backup_retention_days": 10,
@@ -3754,44 +4340,44 @@ ITEMS = [
  ("1", "试用", "Sandbox",
   "隔离区试手感，不碰正式数据。", "Practice area; real data untouched."),
  ("2", "安装", "Install",
-  "自动装好并上报HQ，验登记/入库/查到。", "Install, report to HQ, verify."),
+  "第一次用选这个，自动装好。", "Install, report to HQ, verify."),
  ("3", "状态", "Status",
-  "IPIN地址、公开、安装三项。", "IPIN address, public, install."),
+  "看装好没、地址多少。", "IPIN address, public, install."),
  ("4", "权限", "Permission",
-  "1只看存在，2只读（默认），3可改。", "1 presence, 2 read-only, 3 change."),
+  "别人能看还是能改，默认只看。", "1 presence, 2 read-only, 3 change."),
  ("5", "接口", "Interfaces",
   "原生帧/MCP/HTTP API开关，不懂保持默认。", "Native/MCP/HTTP doors; keep defaults."),
  ("6", "备份", "Backup",
-  "本机同盘备份状态，10天策略。", "Same-disk backup state, 10-day policy."),
+  "看备份有没有。", "Same-disk backup state, 10-day policy."),
  ("7", "设备互联", "Mesh",
   "附近设备互相发现、转发密文。", "Nearby devices discover and relay ciphertext."),
  ("8", "查数据", "Find data",
-  "只查标签目录，原文在节点。", "Label catalog only; originals stay on nodes."),
+  "找东西在哪台设备。", "Label catalog only; originals stay on nodes."),
  ("9", "设备能力", "Capabilities",
   "传感器/蓝牙/电量等有没有。", "Sensors/Bluetooth/battery presence."),
  ("10", "卸载抹除", "Uninstall / Wipe",
-  "抹除本机全部数据，删完找不回来。", "Erase this device; gone for good."),
+  "删掉这台的IPIN，找不回来。", "Erase this device; gone for good."),
  ("11", "公开", "Public",
-  "标公开=人人可看；不标=只有你。", "Mark public = anyone can read."),
- ("12", "跨设备安装", "Cross-device install",
-  "把IPIN装到另一台设备并验证。", "Install IPIN on another device."),
- ("13", "一页开关", "Switches",
-  "所有开关一页看全。", "All switches on one page."),
- ("14", "收集同意", "Collection",
-  "只收装成没/系统/存活，可关。", "Install/system/alive only; can turn off."),
- ("15", "恢复帮助", "Recovery help",
-  "进不去时看，平时不用管。", "Only if locked out; ignore day to day."),
- ("16", "可选：远程恢复", "Optional: remote recovery",
-  "不用也行；远程找回未接通。", "Optional; remote recovery not connected."),
+  "选文件复制到公开文件夹，人人可看。", "Mark public = anyone can read."),
+ ("12", "跨设备安装（半成品）", "Cross-device install (half-finished)",
+  "半成品：把IPIN装到另一台设备，还没做完。", "Half-finished: install on another device."),
+ ("13", "一页开关（半成品）", "Switches (half-finished)",
+  "半成品：所有开关一页看全，还没做完。", "Half-finished: all switches on one page."),
+ ("14", "收集同意（半成品）", "Collection (half-finished)",
+  "半成品：只收装成没/系统/存活，还没做完。", "Half-finished: install/system/alive only."),
+ ("15", "恢复帮助（半成品）", "Recovery help (half-finished)",
+  "半成品：进不去时看，还没做完。", "Half-finished: only if locked out."),
+ ("16", "可选：远程恢复（半成品）", "Optional: remote recovery (half-finished)",
+  "半成品：不用也行；远程找回未接通。", "Half-finished: optional; remote recovery not connected."),
 ]
 T = {
  "zh": {"title": "IPIN 工具（PARTIAL，未发布）", "root": "目录",
-        "pick": "输入编号（L English，D 详情开/关，0 退出）：",
+        "pick": "输入编号（A 半成品12-16，L English，0 退出）：",
         "exit": "退出。", "none": "没有这个编号。",
         "refused": "拒绝：", "error": "出错：", "result": "结果：",
         "lang": "已切换中文。"},
  "en": {"title": "IPIN tool (PARTIAL, not released)", "root": "root",
-        "pick": "Pick a number (L Chinese, D details on/off, 0 exit): ",
+        "pick": "Pick a number (A half-finished 12-16, L Chinese, 0 exit): ",
         "exit": "Exit.", "none": "No such number.",
         "refused": "Refused: ", "error": "Error: ", "result": "Result: ",
         "lang": "Switched to English."},
@@ -3883,18 +4469,69 @@ def _menu_owner_confirm(lang, root, reason_zh, reason_en):
           "A local password, if set, can confirm instead.")
     return False
 
+def _public_done_msg(zh, out, name):
+    """Honest menu-11 result: 'public' only when HQ sync verified
+    by search-back; local-only marking is said plainly."""
+    sync = (out or {}).get("hq_sync") or {}
+    if sync.get("synced"):
+        return (f"已公开并上报HQ：{name}（别人能查到）" if zh
+                else f"Public + reported to HQ: {name}")
+    return (f"本机已标公开，但没上报HQ成功：{name}"
+            f"（{sync.get('reason') or '未同步'}；别人还查不到）"
+            if zh else
+            f"Marked locally only, HQ sync failed: {name} "
+            f"({sync.get('reason') or 'not synced'})")
+
 def menu(root):
     _expire_local_backups(root)  # 10-day real deletion on startup
     cfg = load_cfg(root); lang = cfg["lang"]
+    # Collection consent first (owner decision 2026-12-27): ask once
+    # at the top on first entry, otherwise no data ever arrives.
+    # Only deploy ok/fail + system + survival; menu 14 can turn off.
+    if not cfg.get("telemetry_asked") and \
+            (sys.stdin.isatty() or
+             os.environ.get("IPIN_ASK_CONSENT") == "1"):
+        zh0 = lang == "zh"
+        print("\n为了改进IPIN，只报装成功没、系统、存活；"
+              "不报内容，随时可关（菜单14）。"
+              if zh0 else
+              "\nTo improve IPIN: only install ok/fail, system, "
+              "survival. No content. Turn off anytime (menu 14).")
+        a = ask("回车开，n不开：" if zh0 else
+                "Enter=on, n=off: ")
+        if a is not None:
+            cfg["telemetry"] = a.lower() not in ("n", "no", "off")
+            cfg["telemetry_asked"] = True
+            save_cfg(root, cfg)
+            print("已同意上报，菜单14可关。" if cfg["telemetry"]
+                  and zh0 else
+                  "已不同意，不上报，菜单14可改。" if zh0 else
+                  "Saved; menu 14 can change it.")
+    # 1-11 are the basic tool (2026-12-27 owner decision);
+    # 12+ stay visible only behind A, labelled half-finished.
+    MAIN = tuple(str(i) for i in range(1, 12))
+    show_adv = False
     while True:
         t = T[lang]
         print(f"\n{t['title']}" +
               (f"  {t['root']}={root}" if DEBUG else ""))
-        for num, zh, en, dzh, den in ITEMS:
+        _items = sorted(ITEMS, key=lambda x: MAIN.index(x[0])
+                        if x[0] in MAIN else 99)
+        for num, zh, en, dzh, den in _items:
+            if not show_adv and num not in MAIN:
+                continue
+            if show_adv and num in MAIN:
+                continue
             name, desc = (zh, dzh) if lang == "zh" else (en, den)
-            print(f" {num:>2} {name}" +
-                  (f" - {desc}" if DEBUG else ""))
+            print(f" {num:>2} {name} - {desc}")
+        if not show_adv:
+            print("  A 半成品（12-16，还没做完，平时不用管）"
+                  if lang == "zh" else
+                  "  A Half-finished (12-16, not done yet)")
         c = ask(t["pick"])
+        if c and c.lower() == "a":
+            show_adv = not show_adv
+            continue
         if c is None or c == "0": print(t["exit"]); return 0
         if c.lower() == "d":
             globals()["DEBUG"] = not DEBUG
@@ -3907,13 +4544,28 @@ def menu(root):
             cfg = load_cfg(root); cfg["lang"] = lang; save_cfg(root, cfg)
             print(T[lang]["lang"]); continue
         zh = lang == "zh"
+        if c in ("12", "13", "14", "15", "16"):
+            print("这是半成品，还没做完，可能不好用。" if zh else
+                  "Half-finished: not done yet, may not work well.")
         try:
             if c == "1":
-                a = ask("沙盒 init/test/log/promote/discard [init]：" if zh
-                        else "Sandbox init/test/log/promote/discard [init]: ",
-                        "init")
+                a = ask("试用 test=真跑测试 init=只建 log=看记录 "
+                        "discard=删试用 [test]：" if zh else
+                        "Trial test/init/log/discard [test]: ",
+                        "test")
+                out = do_sandbox(root, a)
+                if a == "test" and out.get("native"):
+                    print("试用真跑完成：原生身份已向本地HQ上报，"
+                          "不碰正式数据。" if zh else
+                          "Trial done: native identity reported to "
+                          "local HQ; formal data untouched.")
+                elif a == "test":
+                    print("试用没真跑：本机无原生程序，只是模拟，"
+                          "不能算通过。" if zh else
+                          "Trial NOT really run: no native binary, "
+                          "simulation only.")
                 show(lang, "沙盒操作完成。" if zh else "Sandbox done.",
-                     do_sandbox(root, a))
+                     out)
             elif c == "2":
                 out = do_install(root, "ipin-node")
                 print_status_card(lang, do_status(root))
@@ -3995,21 +4647,71 @@ def menu(root):
                          else "Interface switches saved.",
                          {"iface": out})
             elif c == "6":
-                print_identity_card(lang, identity_card(root))
                 out = do_grid(root, "status")
                 bk = out.get("backup") or {}
-                show(lang,
-                     ("备份只在本机同盘，状态 %s；10天策略过期真删。"
-                      "远程找回未接通，抹除后不能找回。"
-                      % bk.get("state", "none") if zh else
-                      "Backup is same-disk only, state %s; 10-day "
-                      "policy then really deleted. Remote recovery "
-                      "not connected; wipe cannot be recovered."
-                      % bk.get("state", "none")), out)
+                st = bk.get("state", "none")
+                if zh:
+                    print("本机备份：%s（只在这台电脑同一块盘，"
+                          "10天过期真删）" %
+                          ("有，版本%s" % bk.get("version", 0)
+                           if st not in ("none", "failed")
+                           else "无" if st == "none" else "失败"))
+                    print("远程备份：未接通。抹除或电脑坏了，"
+                          "不能靠地址+密码找回。")
+                    print("这不是远程备份成功，只是本机状态。")
+                else:
+                    print("Local backup: %s (same disk only, "
+                          "10-day policy)" % st)
+                    print("Remote backup: not connected; wipe or "
+                          "disk loss cannot be recovered.")
+                if DEBUG: jdump(out)
             elif c == "7":
                 a = ask("看状态还是跑演示？status=状态 demo=演示 [status]："
                         if zh else "status/demo [status]: ", "status")
                 out = do_mesh(root, a if a in ("status", "demo") else "status")
+                td = out.get("this_device") or {}
+                hq = out.get("hq") or {}
+                if zh:
+                    print(f"本机：{td.get('name')} "
+                          f"{td.get('short_address') or '（未安装）'} "
+                          f"{'运行中' if td.get('running') else '未运行'}")
+                    caps = "、".join(
+                        f"{c['name']}({c['level']}级)"
+                        for c in td.get("capabilities") or [])
+                    print(f"本机能力：{caps}")
+                    if hq.get("nodes") is not None:
+                        print(f"HQ节点：{hq['nodes']} 台，"
+                              f"条目 {hq.get('entries')} 条")
+                        seen = hq.get("seen_devices") or []
+                        print("HQ已见设备（部分，不是全部名单）："
+                              + ("、".join(seen) if seen else "无"))
+                    else:
+                        print(f"HQ：{hq.get('note')}")
+                    heard = out.get("lan_heard") or []
+                    print(f"局域网听到：{len(heard)} 台"
+                          + (f"，附近设备 {out.get('lan_neighbours_count')} 个"
+                             if out.get("lan_neighbours_count") is not None
+                             else ""))
+                    for h in heard:
+                        if isinstance(h, dict):
+                            print("  " + str(h.get("name") or
+                                             h.get("from") or h))
+                else:
+                    print(f"This device: {td.get('name')} "
+                          f"{td.get('short_address') or '(not installed)'} "
+                          f"{'running' if td.get('running') else 'not running'}")
+                    print("Capabilities: " + ", ".join(
+                        f"{c['name']}(L{c['level']})"
+                        for c in td.get("capabilities") or []))
+                    if hq.get("nodes") is not None:
+                        print(f"HQ nodes: {hq['nodes']}, "
+                              f"entries {hq.get('entries')}")
+                        print("Seen on HQ (partial, not full roster): "
+                              + (", ".join(hq.get("seen_devices") or [])
+                                 or "none"))
+                    else:
+                        print(f"HQ: {hq.get('note')}")
+                    print(f"LAN heard: {len(out.get('lan_heard') or [])}")
                 show(lang, "设备互联：只报自己是谁、有什么能力，转发只转加密内容。"
                      if zh else
                      "Mesh: devices announce who they are; relays "
@@ -4021,10 +4723,16 @@ def menu(root):
                 if a == "query":
                     q = ask("查什么：" if zh else "Query: ")
                     out = do_mid(root, "query", q, load_cfg(root)["perm"])
-                    n = len(out.get("hits", [])) if isinstance(out, dict) else 0
-                    show(lang, f"标签目录命中 {n} 条，原文在节点现取。"
+                    hits = out.get("hits", []) if isinstance(out, dict) else []
+                    for h in hits:
+                        if isinstance(h, dict):
+                            print(f"  [{h.get('node') or '?'}] "
+                                  f"{h.get('title') or ''}"
+                                  + (f"：{h['text'][:80]}"
+                                     if h.get("text") else ""))
+                    show(lang, f"命中 {len(hits)} 条（标题/标签都能查），原文在节点现取。"
                          if zh else
-                         f"{n} label hits; originals fetched from nodes.", out)
+                         f"{len(hits)} hits (title/label); originals fetched from nodes.", out)
                 elif a == "demo":
                     show(lang, "演示标签已入目录（无正文）。" if zh
                          else "Demo labels catalogued (no bodies).",
@@ -4034,9 +4742,20 @@ def menu(root):
                          else "Catalog status (no originals in the catalog).", do_mid(root))
             elif c == "9":
                 out = do_caps(root)
-                show(lang, "设备能力如下（只报有没有，不读敏感内容）。"
+                for cap in out.get("capabilities") or []:
+                    print(f"  {cap['name']} "
+                          f"{cap['zh'] if zh else cap['en']} "
+                          f"{'等级' if zh else 'level'}={cap['level']}"
+                          f"（{'最低' if zh else 'floor'} {cap['floor']}）")
+                dev = out.get("capability") or {}
+                if isinstance(dev, dict) and dev:
+                    print(("设备硬件：" if zh else "Hardware: ")
+                          + "、".join(f"{k}={v}" for k, v in
+                                      sorted(dev.items())
+                                      if not isinstance(v, (dict, list))))
+                show(lang, "设备能力如上（只报有没有，不读敏感内容）。"
                      if zh else
-                     "Capability below (presence only, nothing sensitive read).",
+                     "Capabilities above (presence only, nothing sensitive read).",
                      out)
             elif c == "10":
                 print("抹除这台设备上的全部IPIN数据，删完找不回来。"
@@ -4093,10 +4812,11 @@ def menu(root):
                 pool = load_public(root)
                 titles = pool.get("titles") or []
                 if zh:
+                    print(f"公开文件夹：{public_folder(root)}")
                     print(f"已公开 {len(titles)} 条（人人可看）；"
                           "没标的只有你能看。")
                     for t_ in titles: print("  " + t_)
-                    for line in ("1 标公开", "2 取消公开",
+                    for line in ("1 选文件公开（复制到公开文件夹）", "2 取消公开",
                                  "3 看已公开", "4 更多（能力公开）",
                                  "0 返回"):
                         print(" " + line)
@@ -4111,20 +4831,74 @@ def menu(root):
                 pick = (ask("输入编号 [0]：" if zh else
                             "Pick a number [0]: ", "0") or "").strip()
                 if pick == "1":
-                    title = ask("标公开哪条（标题）：" if zh else
-                                "Mark which title public: ")
-                    if _menu_owner_confirm(lang, root, "确认标公开",
-                                           "Confirm mark public"):
-                        out = do_mark(root, "public", title,
-                                      system_verified=True)
-                        show(lang, f"已公开：{title}（人人可看）" if zh
-                             else f"Public now: {title}", out)
+                    fpath = ask("要公开的文件路径（直接回车选已有条目）："
+                                if zh else
+                                "File path to publish (Enter = pick entry): ")
+                    if fpath:
+                        _fp = os.path.expanduser(
+                            fpath.strip().strip('"'))
+                        _is_entry = not os.path.isfile(_fp) and any(
+                            e["title"] == fpath.strip()
+                            for e in list_own_entries(root))
+                        if _menu_owner_confirm(lang, root, "确认公开文件",
+                                               "Confirm publish file"):
+                            if _is_entry:
+                                # Typed an existing entry title,
+                                # not a path: mark that entry.
+                                out = do_mark(
+                                    root, "public", fpath.strip(),
+                                    system_verified=True)
+                                show(lang, _public_done_msg(
+                                    zh, out, fpath.strip()), out)
+                            else:
+                                out = do_public_folder(
+                                    root, "add", path=fpath,
+                                    system_verified=True)
+                                show(lang, _public_done_msg(
+                                    zh, out, os.path.basename(
+                                        fpath.strip().strip('"'))), out)
+                        else:
+                            print("确认没通过，什么都没公开。" if zh else
+                                  "Confirmation failed; nothing published.")
+                        avail = None
+                    else:
+                        avail = list_own_entries(root)
+                    if avail is None:
+                        title = ""
+                    elif not avail:
+                        print("还没有可公开的条目，先安装/上报生成条目。"
+                              if zh else
+                              "No entries yet; install/report first.")
+                        title = ""
+                    else:
+                        for i, e in enumerate(avail, 1):
+                            mark = "（已公开）" if e["title"] in titles else ""
+                            print(f" {i} {e['title']}{mark}")
+                        sel = ask("选编号公开 [0返回]：" if zh else
+                                  "Pick number [0 back]: ", "0")
+                        title = (avail[int(sel) - 1]["title"]
+                                 if sel and sel.isdigit() and
+                                 1 <= int(sel) <= len(avail) else "")
+                    if title:
+                        if _menu_owner_confirm(lang, root, "确认标公开",
+                                               "Confirm mark public"):
+                            out = do_mark(root, "public", title,
+                                          system_verified=True)
+                            show(lang, _public_done_msg(
+                                zh, out, title), out)
                 elif pick == "2":
-                    title = ask("取消公开哪条（标题）：" if zh else
-                                "Unmark which title: ")
-                    out = do_mark(root, "unmark", title)
-                    show(lang, f"已取消公开：{title}" if zh
-                         else f"No longer public: {title}", out)
+                    for i, t_ in enumerate(titles, 1):
+                        print(f" {i} {t_}")
+                    sel = ask("选编号取消 [0返回]：" if zh else
+                              "Pick number [0 back]: ", "0")
+                    title = (titles[int(sel) - 1]
+                             if sel and sel.isdigit() and
+                             1 <= int(sel) <= len(titles)
+                             else sel if sel in titles else "")
+                    if title:
+                        out = do_public_folder(root, "remove", title=title)
+                        show(lang, f"已取消公开：{title}" if zh
+                             else f"No longer public: {title}", out)
                 elif pick == "3":
                     out = do_mark(root, "list")
                     show(lang, "已公开：" + ("、".join(
@@ -4230,6 +5004,11 @@ def menu(root):
                            "cap:status, Enter = view only): ")
                 if pick:
                     val = ask("on/off：" if zh else "on/off: ").lower()
+                    if val not in ("on", "off"):
+                        # R5: unknown input is not off; change nothing
+                        print("输入无效，没改任何开关。" if zh else
+                              "Invalid input; nothing changed.")
+                        continue
                     verified = val != "on" or _menu_owner_confirm(
                         lang, root, "确认打开开关",
                         "Confirm switch on")
@@ -4462,11 +5241,11 @@ def tool_silent_worker(root, interval=2.0):
             env = dict(os.environ, IPIN_HOME=app_dir(root))
             r = subprocess.run([binpath, "node", hq, rdir, "--once"],
                                env=env, capture_output=True,
-                               text=True, timeout=90)
+                               text=True, timeout=90, **no_window_kw())
             install_log(root, "auto-flush hq=%s exit=%d "
                         "outbox_pending=%d\n%s" % (
                             hq, r.returncode, outbox_pending(root),
-                            (r.stdout + r.stderr).strip()))
+                            ((r.stdout or "") + (r.stderr or "")).strip()))
         except Exception as e:  # worker must never die on flush
             install_log(root, "auto-flush error %r" % (e,))
     return 0

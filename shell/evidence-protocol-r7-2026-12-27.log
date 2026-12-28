@@ -1,0 +1,53 @@
+IPIN protocol R7 2026-12-27 Asia/Shanghai
+== aead
+ok   R2Q1 enc2 exactly-at-cap packs and unpacks
+RESULT: ALL CHECKS PASSED
+asan exit log tail:
+RESULT: ALL CHECKS PASSED
+== attack
+test_attack: 90/90 ok
+asan exit log tail:
+test_attack: 90/90 ok
+== cap
+cap policy: 99/99 ok
+asan exit log tail:
+cap policy: 99/99 ok
+== classify
+ok   other query no boost
+RESULT: ALL CHECKS PASSED
+asan exit log tail:
+RESULT: ALL CHECKS PASSED
+== core
+verify fake msg: 0
+fake/non-canonical id rejected: yes
+asan exit log tail:
+fake/non-canonical id rejected: yes
+== fs
+ok   wiped session decrypts nothing
+test_fs 62/62 ok
+asan exit log tail:
+test_fs 62/62 ok
+== join
+join approval: 68/68 ok
+asan exit log tail:
+join approval: 68/68 ok
+== keys
+ok   R2Q3 cert issue zero subject rejected
+RESULT: ALL CHECKS PASSED
+asan exit log tail:
+RESULT: ALL CHECKS PASSED
+== malformed_fuzz
+section fuzz    checks=14888 fails=0
+test_malformed_fuzz: 14888 checks, 0 fails
+asan exit log tail:
+test_malformed_fuzz: 14888 checks, 0 fails
+== property_fuzz
+property_fuzz rounds=100000 allows=13571 violations I1=0 I2=0 I3=0 I4=0 I5=0 total=0
+OK 100000 rounds invariants hold
+asan exit log tail:
+OK 100000 rounds invariants hold
+== proto
+tampered rejected: 1
+type-tamper rejected: 1
+asan exit log tail:
+type-tamper rejected: 1

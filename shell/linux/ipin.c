@@ -3,6 +3,9 @@
 #define _POSIX_C_SOURCE 200809L
 #define _DARWIN_C_SOURCE 1 /* macOS: expose struct ip_mreq */
 #define _DEFAULT_SOURCE 1
+#ifdef __APPLE__
+#define fdatasync fsync /* macOS has no fdatasync */
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -2948,13 +2951,17 @@ static void *client_thread(void *arg){
                pool state / HQ-owner proof and is final. Level 3
                additionally needs a proof whose signature verifies
                here; the node checks the signer is the owner. */
-            { char signer[64]; long pexp=0; int proof_ok=0;
+            { char signer[64]; long pexp=0; int proof_ok=0,proof_owner=0;
               if(proof&&ipin_cap_proof_verify(proof,atoi(confirm),cid,
                     target,cap,fr.sender,args,time(0),signer,&pexp)
-                 &&pexp>time(0)&&pexp<=time(0)+3600) proof_ok=1;
-              if(nd&&req) verdict=ipin_cap_decide2(cap,decl,caller_level,
+                 &&pexp>time(0)&&pexp<=time(0)+3600){
+                proof_ok=1;
+                proof_owner=nd&&(!strcmp(signer,nd->id)
+                  ||id_in_env_list("IPIN_CAP_OWNER_IDS",signer));
+              }
+              if(nd&&req) verdict=ipin_cap_decide3(cap,decl,caller_level,
                 atoi(confirm),cap_level3_allowed(fr.sender,nd->id),
-                !strcmp(confirm,"2")?1:0,1,args,proof_ok);
+                !strcmp(confirm,"2")?1:0,1,args,proof_owner,proof_ok);
             }
           if(!nd||!req){
             snprintf(reply,16384,"%s\nerror\nunknown target or capability",cid);
@@ -3812,10 +3819,10 @@ static int handle_cap_call(int fd,const ipin_frame *fr){
       /* shared membership is node-local state or an HQ/owner pool
          proof -- confirm=2 alone (even allowlisted) grants none */
       shared=ipin_cap_list_has(pool,cap)||proof_pool;
-      int verdict=ipin_cap_decide2(cap,levels,caller,
+      int verdict=ipin_cap_decide3(cap,levels,caller,
                                   mode,allow,shared,
                                   ipin_cap_list_has(l3,cap),args,
-                                  req==3?proof_owner:proof_sig);
+                                  proof_owner,proof_pool);
       if(verdict!=IPIN_CAP_ALLOW){
         printf("cap DENY %s from %s verdict=%d\n",cap,fr->sender,verdict);
         snprintf(result,sizeof result,
@@ -4838,7 +4845,8 @@ static int cmd_enc_listen(const char *hq_in,int seconds){
         }
         if(raw&&inner_type==IPIN_MSG_ENCRYPTED3){
           pthread_mutex_lock(&FS_LOCK);
-          ok=ipin_unpack_encrypted3_g(&FS_SESSION,raw,raw_n,
+          ok=ipin_unpack_encrypted3_g_at(&FS_SESSION,
+                                      (unsigned long long)time(0),raw,raw_n,
                                       plain,65536,&inner,&guard);
           pthread_mutex_unlock(&FS_LOCK);
         } else if(raw)

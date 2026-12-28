@@ -91,7 +91,7 @@ static int code_name_ok(const char *n) {
 int ipin_cap_args_ok(const char *cap, const char *args) {
   if (!cap) return 0;
   if (!args) args = "";
-  if (strlen(args) > 512 || strchr(args, '\n')) return 0;
+  if (strlen(args) > 512 || strchr(args, '\n') || strchr(args, '\r')) return 0;
   if (!strcmp(cap, "code.list") || !strcmp(cap, "status"))
     return args[0] == 0;
   if (!strcmp(cap, "files.list"))
@@ -138,10 +138,11 @@ int ipin_cap_list_has(const char *list, const char *cap) {
   return 0;
 }
 
-int ipin_cap_decide2(const char *cap, const char *owner_levels,
+int ipin_cap_decide3(const char *cap, const char *owner_levels,
                      int caller_level, int mode, int allowlisted,
                      int shared, int l3_enabled, const char *args,
-                     int proof_verified) {
+                     int owner_proof_verified,
+                     int pool_proof_verified) {
   int req = ipin_cap_level(cap, owner_levels);
   if (!req) return IPIN_CAP_DENY_UNKNOWN;
   if (mode < 0 || mode > 2) return IPIN_CAP_DENY_LEVEL;
@@ -150,7 +151,8 @@ int ipin_cap_decide2(const char *cap, const char *owner_levels,
   if ((allowlisted != 0 && allowlisted != 1)
       || (shared != 0 && shared != 1)
       || (l3_enabled != 0 && l3_enabled != 1)
-      || (proof_verified != 0 && proof_verified != 1))
+      || (owner_proof_verified != 0 && owner_proof_verified != 1)
+      || (pool_proof_verified != 0 && pool_proof_verified != 1))
     return IPIN_CAP_DENY_LEVEL;
   if (!ipin_cap_args_ok(cap, args)) return IPIN_CAP_DENY_ARGS;
   /* level-3 items are off until the owner switches that exact item
@@ -161,11 +163,16 @@ int ipin_cap_decide2(const char *cap, const char *owner_levels,
     if (!ipin_cap_pool_eligible(cap)) return IPIN_CAP_DENY_POOL;
     if (shared != 1) return IPIN_CAP_DENY_POOL; /* not pooled /
                         revoked: allowlisted callers get no bypass */
-    if (req <= 2) return IPIN_CAP_ALLOW; /* stranger pool read,
-                        rate/window gate checked by the caller */
+    if (req <= 2) {
+      /* pooled read is open only on locally verified membership;
+         a pool proof, when presented as the membership evidence,
+         is checked by the shell and reflected in shared=1. */
+      return IPIN_CAP_ALLOW;
+    }
     /* pooled level-3 item: still allowlist + owner proof */
     if (allowlisted != 1) return IPIN_CAP_DENY_ALLOWLIST;
-    if (proof_verified != 1) return IPIN_CAP_DENY_CONFIRM;
+    /* HQ/pool proof never substitutes for owner confirmation */
+    if (owner_proof_verified != 1) return IPIN_CAP_DENY_CONFIRM;
     return IPIN_CAP_ALLOW;
   }
   if (caller_level < req) return IPIN_CAP_DENY_LEVEL;
@@ -174,9 +181,24 @@ int ipin_cap_decide2(const char *cap, const char *owner_levels,
     if (allowlisted != 1) return IPIN_CAP_DENY_ALLOWLIST;
     /* confirm=1 in the payload is a self-report; execution needs
        a verified owner proof bound to this exact call */
-    if (proof_verified != 1) return IPIN_CAP_DENY_CONFIRM;
+    if (owner_proof_verified != 1) return IPIN_CAP_DENY_CONFIRM;
   }
   return IPIN_CAP_ALLOW;
+}
+int ipin_cap_decide2(const char *cap, const char *owner_levels,
+                     int caller_level, int mode, int allowlisted,
+                     int shared, int l3_enabled, const char *args,
+                     int proof_verified) {
+  /* Legacy ambiguous proof: it cannot distinguish owner from HQ,
+     so it is accepted only as owner proof in mode 1 and never
+     authorizes pooled level 3 in mode 2. Use decide3. */
+  if (mode == 2)
+    return ipin_cap_decide3(cap, owner_levels, caller_level, mode,
+                            allowlisted, shared, l3_enabled, args,
+                            0, proof_verified);
+  return ipin_cap_decide3(cap, owner_levels, caller_level, mode,
+                          allowlisted, shared, l3_enabled, args,
+                          proof_verified, 0);
 }
 
 int ipin_cap_decide(const char *cap, const char *owner_levels,
@@ -200,10 +222,14 @@ static int proof_fields_ok(int mode, const char *call_id,
   /* newline in any bound field would blur the canonical form */
   if (strchr(call_id, '\n') || strchr(target, '\n')
       || strchr(cap, '\n') || strchr(caller_id, '\n')
-      || strchr(args, '\n')) return 0;
+      || strchr(args, '\n') || strchr(call_id, '\r')
+      || strchr(target, '\r') || strchr(cap, '\r')
+      || strchr(caller_id, '\r') || strchr(args, '\r')) return 0;
   if (strlen(call_id) > 64 || strlen(target) > 63
       || strlen(cap) > 48 || strlen(caller_id) != 57
       || strlen(args) > 512) return 0;
+  { unsigned char pub[32];
+    if (!ipin_pub_from_id(caller_id, pub)) return 0; }
   return 1;
 }
 /* append helpers: return new length, or 0 on overflow */
@@ -432,8 +458,9 @@ size_t ipin_cap_replay_export(const ipin_cap_replay *r,
   int n, start, i;
   if (!r || !out || cap < IPIN_CAP_REPLAY_STATE_LEN) return 0;
   n = r->n;
-  if (n < 0) n = 0;
-  if (n > IPIN_CAP_REPLAY_MAX) n = IPIN_CAP_REPLAY_MAX;
+  if (n < 0 || n > IPIN_CAP_REPLAY_MAX) return 0; /* corrupt */
+  if (r->next < 0 || r->next >= IPIN_CAP_REPLAY_MAX) return 0;
+  if (n < IPIN_CAP_REPLAY_MAX && r->next != n) return 0;
   memcpy(out, "IPIN-REPLAY-CAPCALL-1", 21);
   out[21] = (unsigned char)(n >> 8); out[22] = (unsigned char)n;
   /* full ring: write oldest-first (starting at next). Import

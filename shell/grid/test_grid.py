@@ -120,7 +120,7 @@ try:
     # remote login state machine
     rl = G.RemoteLogin(max_failures=3, lockout=60, delay=86400,
                        session_ttl=90000)
-    rl.register(env2)
+    rl.register(env2, "NewPass1")
     check("name+address both refused",
           raises(lambda: rl.login("NewPass1", "dev1", now=100,
                                   name="tutu", address=addr)))
@@ -228,9 +228,9 @@ try:
         st6.put({"a": b"v%d" % i}, now=NOW + i)
     check("pruned chain restores", st6.restore()["a"] == b"v4")
     # address collision
-    rl2 = G.RemoteLogin(); rl2.register(env2)
+    rl2 = G.RemoteLogin(); rl2.register(env2, "NewPass1")
     env_other = G.wrap_seed("other", "Stranger9x", bytes([7])*32, addr, FAST)
-    check("address collision refused", raises(lambda: rl2.register(env_other)))
+    check("address collision refused", raises(lambda: rl2.register(env_other, "Stranger9x")))
     # forcewipe state/backup overlap + broad local
     check("state/backup overlap refused",
           raises(lambda: G.ForceWipe(local, backup, backup)))
@@ -259,7 +259,7 @@ try:
     check("recover wrong short refused",
           raises(lambda: G.recover_seed(env_s, G.new_short_address(),
                                         "Correct Horse")))
-    rl3 = G.RemoteLogin(); rl3.register(env_s)
+    rl3 = G.RemoteLogin(); rl3.register(env_s, "Correct Horse")
     check("login by short address",
           rl3.login("Correct Horse", "dev9", now=100,
                     address=short)["level"] == "read_only")
@@ -283,12 +283,12 @@ try:
     check("empty backup refused",
           raises(lambda: st7.put({})))
     # register collision must not mutate prior state
-    rl4 = G.RemoteLogin(); rl4.register(env_s)
+    rl4 = G.RemoteLogin(); rl4.register(env_s, "Correct Horse")
     env_clash = G.wrap_seed("clash", "Stranger8x", bytes([3]) * 32,
                             "ipin1" + "b" * 52, FAST,
                             short_address=short)
     check("short collision refused without mutation",
-          raises(lambda: rl4.register(env_clash))
+          raises(lambda: rl4.register(env_clash, "Stranger8x"))
           and "clash" not in rl4.by_name)
 
     # ---- audit 2026-12-27 tool+grid adversarial regressions ----
@@ -314,7 +314,7 @@ try:
     # RemoteLogin: device rotation does not reset rate limit;
     # unknown vs wrong password indistinguishable
     rl5 = G.RemoteLogin(max_failures=3, lockout=600)
-    rl5.register(env2)
+    rl5.register(env2, "NewPass1")
     msgs = set()
     for i in range(3):
         try:
@@ -330,7 +330,7 @@ try:
         msgs.add(str(e))
     check("no account enumeration in error", msgs == {"invalid credentials"}, msgs)
     # session copy tamper does not escalate stored session
-    rl6 = G.RemoteLogin(); rl6.register(env2)
+    rl6 = G.RemoteLogin(); rl6.register(env2, "NewPass1")
     sess = rl6.login("NewPass1", "devx", now=100, name="tutu")
     sess["level"] = "full"; sess["revoked"] = False
     check("returned session tamper ineffective",

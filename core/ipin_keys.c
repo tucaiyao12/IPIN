@@ -103,8 +103,9 @@ int ipin_cert_verify_msg(const unsigned char *cert_raw,size_t cert_len,
                          unsigned long long now,int expected_purpose,
                          const unsigned char *msg,size_t msg_len,
                          const unsigned char sig[64]){
-  return ipin_cert_verify_msg_from(cert_raw,cert_len,now,expected_purpose,
-                                   0,msg,msg_len,sig);
+  (void)cert_raw; (void)cert_len; (void)now; (void)expected_purpose;
+  (void)msg; (void)msg_len; (void)sig;
+  return 0; /* unpinned issuer: fail closed, use _from */
 }
 void ipin_session_guard_init(ipin_session_guard *g){ if(g) memset(g,0,sizeof *g); }
 int ipin_session_consume_from(ipin_session_guard *g,
@@ -134,14 +135,15 @@ int ipin_session_consume_from(ipin_session_guard *g,
 int ipin_session_consume(ipin_session_guard *g,
                          const unsigned char *cert_raw,size_t cert_len,
                          unsigned long long now){
-  return ipin_session_consume_from(g,cert_raw,cert_len,now,0);
+  (void)g; (void)cert_raw; (void)cert_len; (void)now;
+  return 0; /* unpinned issuer: fail closed, use _from */
 }
 size_t ipin_session_guard_export(const ipin_session_guard *g,
                                  unsigned char *out,size_t cap){
   int n;
   if(!g||!out||cap<IPIN_SESSION_STATE_LEN) return 0;
-  n=g->n; if(n<0) n=0;
-  if(n>IPIN_SESSION_GUARD_MAX) n=IPIN_SESSION_GUARD_MAX;
+  n=g->n;
+  if(n<0||n>IPIN_SESSION_GUARD_MAX) return 0; /* corrupt guard */
   memcpy(out,"IPIN-REPLAY-SESSION-1",21);
   out[21]=(unsigned char)(n>>8); out[22]=(unsigned char)n;
   memcpy(out+23,g->seen,IPIN_SESSION_GUARD_MAX*40);

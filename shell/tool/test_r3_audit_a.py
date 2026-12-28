@@ -318,7 +318,7 @@ for label, params in (("512MiB", {"n": 524288, "r": 8, "p": 1}),
 short_r = GR.new_short_address()
 env_r = GR.wrap_seed("tutu", "Correct Horse", seed,
                      "ipin1" + "a" * 52, short_address=short_r)
-rl = GR.RemoteLogin(); rl.register(env_r)
+rl = GR.RemoteLogin(); rl.register(env_r, "Correct Horse")
 for _ in range(5):
     raises(lambda: rl.login("WrongPass99", "dev", now=1000,
                             name="tutu"))
@@ -327,17 +327,17 @@ check("alias counters unified: short/long locked with name",
                               address=short_r))
       and raises(lambda: rl.login("Correct Horse", "dev", now=1001,
                                   address="ipin1" + "a" * 52)))
-rl2 = GR.RemoteLogin(); rl2.register(env_r)
+rl2 = GR.RemoteLogin(); rl2.register(env_r, "Correct Horse")
 env_r2 = GR.wrap_seed("tutu", "NewPass99x", seed,
                       "ipin1" + "a" * 52,
                       short_address=GR.new_short_address())
-rl2.register(env_r2)
+rl2.register(env_r2, "NewPass99x")
 check("re-register drops stale short+old password",
       raises(lambda: rl2.login("Correct Horse", "dev", now=2000,
                                address=short_r))
       and rl2.login("NewPass99x", "dev", now=2000,
                     name="tutu")["level"] == "read_only")
-rl3 = GR.RemoteLogin(); env_m = dict(env_r); rl3.register(env_m)
+rl3 = GR.RemoteLogin(); env_m = dict(env_r); rl3.register(env_m, "Correct Horse")
 env_m["blob"] = GR._b64(b"x" * 89)
 check("caller mutation after register does not break login",
       rl3.login("Correct Horse", "dev", now=3000,
@@ -346,7 +346,7 @@ for kw in ({"delay": -1}, {"session_ttl": 0},
            {"max_failures": 0}, {"lockout": -5}):
     check("RemoteLogin ctor rejects %s" % kw,
           raises(lambda kw=kw: GR.RemoteLogin(**kw)))
-rl4 = GR.RemoteLogin(); rl4.register(env_r)
+rl4 = GR.RemoteLogin(); rl4.register(env_r, "Correct Horse")
 res4 = []
 def wrong_login():
     res4.append(raises(lambda: rl4.login(

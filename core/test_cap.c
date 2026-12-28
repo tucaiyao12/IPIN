@@ -41,8 +41,15 @@ int main(void) {
   CHECK("code.run non-py", ipin_cap_decide("code.run", 0, 3, 1, 1, 0, 1,
         "a.sh") == IPIN_CAP_DENY_ARGS);
   /* shared pool: L3 capability item-by-item, never-pool set */
-  CHECK("pool light shared+proof ok",
-        ipin_cap_decide2("light.sim", 0, 2, 2, 1, 1, 1, "on", 1) == 0);
+  CHECK("pool light shared+owner proof ok",
+        ipin_cap_decide3("light.sim", 0, 2, 2, 1, 1, 1, "on", 1, 0) == 0);
+  CHECK("pool light HQ proof alone denied",
+        ipin_cap_decide3("light.sim", 0, 2, 2, 1, 1, 1, "on", 0, 1)
+        == IPIN_CAP_DENY_CONFIRM);
+  CHECK("legacy decide2 pooled L3 denied",
+        ipin_cap_decide2("light.sim", 0, 2, 2, 1, 1, 1, "on", 1)
+        == IPIN_CAP_DENY_CONFIRM);
+  CHECK("args CR denied", !ipin_cap_args_ok("code.write", "a.py x\ry"));
   CHECK("legacy decide never allows pooled L3 (audit P1)",
         ipin_cap_decide("light.sim", 0, 2, 2, 1, 1, 1, "on")
         == IPIN_CAP_DENY_CONFIRM);
@@ -269,6 +276,9 @@ int main(void) {
     state[21]=0; state[22]=200;
     CHECK("replay import overcount denied",
           !ipin_cap_replay_import(&r2,state,sizeof state));
+    r.n=1; r.next=0;
+    CHECK("replay export corrupt next denied",
+          ipin_cap_replay_export(&r,state,sizeof state)==0);
     r.n=9999;
     CHECK("replay corrupt guard denied",
           !ipin_cap_replay_check(&r,"call-cccccccc"));

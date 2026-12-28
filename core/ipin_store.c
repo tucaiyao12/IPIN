@@ -155,7 +155,7 @@ int ipin_store_delete(ipin_store *s,const char *node_id,
                       const char *title,const char *text){
   int i,w=0,removed=0;
   char tit[IPIN_TITLE_MAX],txt[IPIN_TEXT_MAX];
-  if(!entries_ok(s)||!node_id||!title) return -1;
+  if(!entries_ok(s)||!id_canonical(node_id)||!title) return -1;
   if(!fits(node_id,64)||!fits(title,IPIN_TITLE_MAX)
      ||(text&&!fits(text,IPIN_TEXT_MAX))) return -1;
   for(i=0;i<s->nentries;i++)
@@ -304,8 +304,22 @@ int ipin_store_deserialize(ipin_store *s,const char *buf,size_t len){
     size_t j=i; char *f[8]; int nf;
     while(j<len&&buf[j]!='\n') j++;
     if(j==i){ ipin_store_init(s); return 0; } /* empty line */
-    if(j-i>=sizeof tmp){ ipin_store_init(s); return 0; }
-    memcpy(tmp,buf+i,j-i); tmp[j-i]=0;
+    { size_t line_len=j-i, copy_len=line_len;
+      if(line_len>=sizeof tmp){
+        /* Future tail fields may be arbitrarily long: keep only
+           the known prefix (N: 7 tabs incl. status, E: 4 tabs)
+           and ignore the tail whole. A known field that itself
+           overflows tmp still rejects the whole load. */
+        int want_tabs = buf[i]=='N' ? 7 : buf[i]=='E' ? 4 : 0;
+        int tabs=0; size_t k;
+        if(!want_tabs){ ipin_store_init(s); return 0; }
+        for(k=i;k<j;k++) if(buf[k]=='\t' && ++tabs==want_tabs) break;
+        if(tabs<want_tabs){ ipin_store_init(s); return 0; }
+        copy_len=k-i;
+        if(copy_len>=sizeof tmp){ ipin_store_init(s); return 0; }
+      }
+      memcpy(tmp,buf+i,copy_len); tmp[copy_len]=0;
+    }
     if(strchr(tmp,'\r')){ ipin_store_init(s); return 0; }
     nf=split(tmp,f,8);
     if(nf<0){ ipin_store_init(s); return 0; }

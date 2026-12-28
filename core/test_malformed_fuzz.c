@@ -429,15 +429,15 @@ static void sec_cert(void) {
   { ipin_session_guard g;
     ipin_session_guard_init(&g);
     CHECK("session consume once",
-          ipin_session_consume(&g, c.raw, IPIN_CERT_LEN, 1500) == 1);
+          ipin_session_consume_from(&g, c.raw, IPIN_CERT_LEN, 1500, ME.id) == 1);
     CHECK("session replay refused",
-          ipin_session_consume(&g, c.raw, IPIN_CERT_LEN, 1500) == 0);
+          ipin_session_consume_from(&g, c.raw, IPIN_CERT_LEN, 1500, ME.id) == 0);
     g.n = -5;
     CHECK("session corrupt guard refused",
-          ipin_session_consume(&g, c.raw, IPIN_CERT_LEN, 1500) == 0);
+          ipin_session_consume_from(&g, c.raw, IPIN_CERT_LEN, 1500, ME.id) == 0);
     g.n = IPIN_SESSION_GUARD_MAX + 1;
     CHECK("session overfull guard refused",
-          ipin_session_consume(&g, c.raw, IPIN_CERT_LEN, 1500) == 0); }
+          ipin_session_consume_from(&g, c.raw, IPIN_CERT_LEN, 1500, ME.id) == 0); }
   /* guard state import abuse */
   { ipin_session_guard g; unsigned char blob[IPIN_SESSION_STATE_LEN];
     ipin_session_guard_init(&g);
@@ -546,6 +546,14 @@ static void sec_store(void) {
             ipin_store_deserialize(s2, t, strlen(t)) == 1
             && s2->nnodes == 1 && s2->nentries == 1
             && !strcmp(s2->nodes[0].status, "st2:bat=9"));
+      free(s2); }
+    { ipin_store *s2 = new_store(); static char t[8192]; size_t o;
+      o=(size_t)snprintf(t,sizeof t,"E\t%s\ttitle\ttext\t",ME.id);
+      memset(t+o,'x',4000); t[o+4000]='\n'; t[o+4001]=0;
+      CHECK("deserialize long future tail ignored",
+            ipin_store_deserialize(s2,t,strlen(t))==1&&s2->nentries==1);
+      CHECK("delete non-canonical id refused",
+            ipin_store_delete(s2,"ipin1aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","title",0)==-1);
       free(s2); }
     /* overlong field refused, not truncated */
     { ipin_store *s2 = new_store(); static char t[4096];
